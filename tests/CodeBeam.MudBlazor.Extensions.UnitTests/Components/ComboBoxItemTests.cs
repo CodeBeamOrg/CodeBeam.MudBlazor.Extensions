@@ -5,6 +5,7 @@
 using Bunit;
 using MudExtensions.UnitTests.TestComponents;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudExtensions.UnitTests.Extensions;
 
@@ -103,6 +104,24 @@ namespace MudExtensions.UnitTests.Components
             comp.Find("div.item-cherry").Click();
 
             comp.FindComponent<MudComboBox<string>>().Instance.SelectedValues.Should().BeEmpty();
+        }
+
+        /// <summary>In strict mode, blurring with a disabled item's text does not select it and clears the text.</summary>
+        [Test]
+        public async Task ComboBoxItem_StrictBlurShouldNotSelectDisabledItem()
+        {
+            var comp = Context.Render<ComboBoxItemTest>(p =>
+            {
+                p.Add(x => x.Editable, true);
+                p.Add(x => x.Strict, true);
+            });
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            await FilterAsync(comp, "Cherry");
+
+            await comp.InvokeAsync(() => combobox.Instance.HandleOnBlur(new FocusEventArgs()));
+
+            combobox.Instance.Value.Should().BeNull();
+            combobox.Instance.GetSearchString().Should().BeNullOrEmpty();
         }
 
         /// <summary>The Disabled
