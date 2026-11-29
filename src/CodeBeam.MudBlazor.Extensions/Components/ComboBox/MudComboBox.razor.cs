@@ -1229,7 +1229,7 @@ namespace MudExtensions
         /// <returns></returns>
         protected internal async Task ToggleOption(MudComboBoxItem<T>? item, bool selected)
         {
-            if (item == null)
+            if (item == null || item.Disabled)
             {
                 return;
             }

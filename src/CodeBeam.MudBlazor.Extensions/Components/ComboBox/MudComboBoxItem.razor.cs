@@ -289,6 +289,9 @@ namespace MudExtensions
         /// <returns></returns>
         protected async Task HandleOnClick()
         {
+            if (Disabled)
+                return;
+
             if (MudComboBox is not null)
             {
                 await MudComboBox.ToggleOption(this, !Selected);
