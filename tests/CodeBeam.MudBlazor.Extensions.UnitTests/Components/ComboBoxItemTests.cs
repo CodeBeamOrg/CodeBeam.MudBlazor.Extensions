@@ -5,6 +5,7 @@
 using Bunit;
 using MudExtensions.UnitTests.TestComponents;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudExtensions.UnitTests.Extensions;
 
@@ -79,6 +80,48 @@ namespace MudExtensions.UnitTests.Components
             comp.Find("div.item-banana").Click();
 
             comp.WaitForAssertion(() => comp.FindComponent<MudComboBox<string>>().Instance.Value.Should().Be("banana"));
+        }
+
+        /// <summary>Clicking a disabled item does not invoke its OnClick callback.</summary>
+        [Test]
+        public void ComboBoxItem_DisabledClickShouldNotInvokeOnClick()
+        {
+            var comp = Context.Render<ComboBoxItemTest>();
+            OpenMenu(comp);
+
+            comp.Find("div.item-cherry").Click();
+
+            comp.Instance.ClickCount.Should().Be(0);
+        }
+
+        /// <summary>In multi selection, clicking a disabled item does not select it.</summary>
+        [Test]
+        public void ComboBoxItem_MultiSelectionDisabledClickShouldNotSelect()
+        {
+            var comp = Context.Render<ComboBoxItemTest>(p => p.Add(x => x.MultiSelection, true));
+            OpenMenu(comp);
+
+            comp.Find("div.item-cherry").Click();
+
+            comp.FindComponent<MudComboBox<string>>().Instance.SelectedValues.Should().BeEmpty();
+        }
+
+        /// <summary>In strict mode, blurring with a disabled item's text does not select it and clears the text.</summary>
+        [Test]
+        public async Task ComboBoxItem_StrictBlurShouldNotSelectDisabledItem()
+        {
+            var comp = Context.Render<ComboBoxItemTest>(p =>
+            {
+                p.Add(x => x.Editable, true);
+                p.Add(x => x.Strict, true);
+            });
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            await FilterAsync(comp, "Cherry");
+
+            await comp.InvokeAsync(() => combobox.Instance.HandleOnBlur(new FocusEventArgs()));
+
+            combobox.Instance.Value.Should().BeNull();
+            combobox.Instance.GetSearchString().Should().BeNullOrEmpty();
         }
 
         /// <summary>The Disabled

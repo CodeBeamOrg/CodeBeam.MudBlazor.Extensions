@@ -323,7 +323,6 @@ namespace MudExtensions.UnitTests.Components
 
         /// <summary>Clicking a disabled item does not select it.</summary>
         [Test]
-        [Ignore("Known bug: MudComboBoxItem.HandleOnClick does not check Disabled, so disabled items can be selected.")]
         public void ComboBox_DisabledItemShouldNotBeSelectable()
         {
             var comp = Context.Render<ComboBoxFeatureTest>();
@@ -332,6 +331,19 @@ namespace MudExtensions.UnitTests.Components
             comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().Be(3));
 
             comp.FindAll("div.mud-combobox-item")[2].Click();
+
+            combobox.Instance.GetState(x => x.Value).Should().BeNullOrEmpty();
+        }
+
+        /// <summary>ToggleOption does not select a disabled item.</summary>
+        [Test]
+        public async Task ComboBox_ToggleOptionShouldIgnoreDisabledItem()
+        {
+            var comp = Context.Render<ComboBoxFeatureTest>();
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            var disabledItem = combobox.Instance.Items.Single(x => x.Disabled);
+
+            await comp.InvokeAsync(() => combobox.Instance.ToggleOption(disabledItem, true));
 
             combobox.Instance.GetState(x => x.Value).Should().BeNullOrEmpty();
         }

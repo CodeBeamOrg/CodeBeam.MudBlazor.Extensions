@@ -1062,7 +1062,7 @@ namespace MudExtensions
                 if (Strict)
                 {
                     // Check if the user-provided search string is an exact (case-insensitive) match against an item in the collection.
-                    var item = Items.FirstOrDefault(x => ConvertSet(x.Value)?.Equals(_searchString, StringComparison.OrdinalIgnoreCase) == true);
+                    var item = Items.FirstOrDefault(x => !x.Disabled && ConvertSet(x.Value)?.Equals(_searchString, StringComparison.OrdinalIgnoreCase) == true);
                     if (item is not null)
                         await ToggleOption(item, true);
 
@@ -1229,7 +1229,7 @@ namespace MudExtensions
         /// <returns></returns>
         protected internal async Task ToggleOption(MudComboBoxItem<T>? item, bool selected)
         {
-            if (item == null)
+            if (item == null || item.Disabled)
             {
                 return;
             }
