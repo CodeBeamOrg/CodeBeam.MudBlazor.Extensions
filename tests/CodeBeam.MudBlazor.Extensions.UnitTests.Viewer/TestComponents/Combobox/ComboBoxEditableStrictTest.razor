@@ -1,0 +1,21 @@
+@namespace MudExtensions.UnitTests.TestComponents
+<MudPopoverProvider></MudPopoverProvider>
+
+<MudComboBox T="string" @bind-Value="value" Editable="true" Strict="true" Modal="@Modal" Clearable="@Clearable" ForceClearable="@Clearable" OpenMenuAfterClear="@OpenMenuAfterClear">
+    <MudComboBoxItem Value="@("apple")">apple</MudComboBoxItem>
+    <MudComboBoxItem Value="@("banana")">banana</MudComboBoxItem>
+    <MudComboBoxItem Value="@("blueberry")">blueberry</MudComboBoxItem>
+</MudComboBox>
+
+@code {
+    string? value = null;
+
+    [Parameter]
+    public bool? Modal { get; set; } = true;
+
+    [Parameter]
+    public bool Clearable { get; set; }
+
+    [Parameter]
+    public bool OpenMenuAfterClear { get; set; }
+}

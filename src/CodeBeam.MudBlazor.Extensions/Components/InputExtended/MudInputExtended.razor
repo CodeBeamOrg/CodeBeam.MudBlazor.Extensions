@@ -142,7 +142,7 @@
 
     @if (ShowClearButton() || ForceClearable)
     {
-        <div @onmousedown:stopPropagation>
+        <div style="@ClearButtonStyle" @onmousedown:stopPropagation>
             <MudIconButton Class="@ClearButtonClassname"
                        Color="@Color.Default"
                        Icon="@ClearIcon"

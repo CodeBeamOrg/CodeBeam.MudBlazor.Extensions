@@ -94,6 +94,22 @@ namespace MudExtensions
             .AddStyle("display", "inline", ReadValue != null || SelectedValues?.Any() == true)
             .Build();
 
+        /// <summary>
+        /// CSS styles for the clear button wrapper.
+        /// A modal overlay covers the input, so while the menu is open the button is raised above the overlay to stay hoverable and clickable.
+        /// </summary>
+        protected string? ClearButtonStylename
+        {
+            get
+            {
+                var raised = _isOpen && GetModal();
+                return new StyleBuilder()
+                    .AddStyle("position", "relative", raised)
+                    .AddStyle("z-index", "calc(var(--mud-zindex-popover, 1200) + 2)", raised)
+                    .Build();
+            }
+        }
+
         private readonly string _elementId = string.Concat("combobox_", Guid.NewGuid().ToString().AsSpan(0, 8));
         private readonly string _popoverId = string.Concat("comboboxpopover_", Guid.NewGuid().ToString().AsSpan(0, 8));
 
@@ -909,6 +925,10 @@ namespace MudExtensions
                 return;
             }
 
+            // Editable mode: typing into a closed menu (for example after clearing) opens it, without selecting the typed text.
+            if (Editable && !MultiSelection && !_isOpen && obj.Key.Length == 1 && obj.Key[0] != 32 && !(obj.CtrlKey || obj.AltKey || obj.MetaKey))
+                _ = OpenMenuCore(selectInputText: false);
+
             switch (obj.Key)
             {
                 case " ":
@@ -1057,6 +1077,31 @@ namespace MudExtensions
         /// <returns></returns>
         protected internal async Task HandleOnBlur(FocusEventArgs obj)
         {
+            // While the menu is open, the input loses focus when the user presses an item in the popover.
+            // Committing the search string now would clear it and re-render the items before the click completes.
+            if (!_isOpen)
+                await CommitSearchStringAsync();
+
+            await OnBlurredAsync(obj);
+        }
+
+        /// <summary>
+        /// Closes the menu from an overlay interaction and commits the typed search string.
+        /// </summary>
+        protected internal async Task HandleOverlayCloseAsync()
+        {
+            // Modal overlay: raised by @onmousedown. Non-modal overlay (AutoClose): it has pointer-events none, so
+            // mousedown never reaches it and MudOverlay raises OnClosed from its global pointerdown tracking instead.
+            // The guard just keeps a repeated call from closing and committing twice.
+            if (!_isOpen)
+                return;
+
+            await CloseMenu();
+            await CommitSearchStringAsync();
+        }
+
+        private async Task CommitSearchStringAsync()
+        {
             if (!MultiSelection)
             {
                 if (Strict)
@@ -1089,8 +1134,6 @@ namespace MudExtensions
                 else
                     await UpdateComboBoxValueAsync(base.ConvertGet(_searchString), updateText: true, updateSearchString: true);
             }
-
-            await OnBlurredAsync(obj);
         }
 
         /// <summary>
@@ -1161,7 +1204,9 @@ namespace MudExtensions
         /// Opens menu.
         /// </summary>
         /// <returns></returns>
-        public async Task OpenMenu()
+        public Task OpenMenu() => OpenMenuCore(selectInputText: true);
+
+        private async Task OpenMenuCore(bool selectInputText)
         {
             if (Disabled || ReadOnly)
                 return;
@@ -1190,7 +1235,7 @@ namespace MudExtensions
                         await _searchbox.SelectAsync();
                     }
                 }
-                else
+                else if (selectInputText)
                     await _inputReference.SelectAsync();
             }
 
@@ -1346,6 +1391,8 @@ namespace MudExtensions
 
             if (OpenMenuAfterClear)
                 await OpenMenu();
+            else if (_isOpen)
+                await CloseMenu();
         }
 
         /// <summary>

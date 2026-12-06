@@ -7,6 +7,7 @@
 @inject IKeyInterceptorService KeyInterceptorService
 @inject IScrollManagerExtended ScrollManagerExtended
 
+@{var isModal = GetModal();}
 <CascadingValue Name="SubscribeToParentForm" Value="false" IsFixed="true">
     <CascadingValue Value="@this" IsFixed="true">
         <div class="mud-select-extended" id="@_elementId">
@@ -23,6 +24,7 @@
                                       HasAdornmentStart="@(AdornmentStart != null)" HasAdornmentEnd="true"
                                       Disabled="@GetDisabledState()" ReadOnly="@GetReadOnlyState()" Error="@ErrorState.Value" ErrorId="@ErrorIdState.Value"
                                       Clearable="@(Clearable && !GetReadOnlyState())" ForceClearable="@ForceClearable" OnClearButtonClick="@ClearButtonClickHandlerAsync"
+                                      ClearButtonStyle="@ClearButtonStylename"
                                       MaxLength="@MaxLength" @attributes="UserAttributes" OnBlur="@HandleOnBlur" ShrinkLabel="@(HasValue(ReadValue) || AdornmentStart != null || _isOpen || ShrinkLabel)">
 
                         <AdornmentStart>
@@ -68,6 +70,7 @@
                                 }
                                 else if (InputPresenter == ValuePresenter.ItemContent)
                                 {
+                                    var selectedItem = Items.FirstOrDefault(x => x.Value?.Equals(ReadValue) == true);
                                     if (SelectedValues is null)
                                     {
                                         <MudText Typo="Typo.body1" Class="mud-text-secondary mud-placeholder-extended">@Placeholder</MudText>
@@ -77,14 +80,14 @@
                                     {
                                         if (ReadValue is not null)
                                         {
-                                            @ItemTemplate(Items.FirstOrDefault(x => x.Value?.Equals(ReadValue) == true) ?? new MudComboBoxItem<T>())
+                                            @ItemTemplate(selectedItem ?? new MudComboBoxItem<T>())
                                         }
                                         else if (!string.IsNullOrWhiteSpace(Placeholder))
                                         {
                                             <MudText Typo="Typo.body1" Class="mud-text-secondary mud-placeholder-extended">@Placeholder</MudText>
                                         }
                                     }
-                                    else if (Items.FirstOrDefault(x => x?.Value?.Equals(ReadValue) == true)?.ChildContent is not null)
+                                    else if (selectedItem?.ChildContent is not null)
                                     {
                                         if (MultiSelection)
                                         {
@@ -98,7 +101,7 @@
                                         }
                                         else
                                         {
-                                            <MudRender>@Items.FirstOrDefault(x => x.Value?.Equals(ReadValue) == true)?.ChildContent</MudRender>
+                                            <MudRender>@selectedItem.ChildContent</MudRender>
                                         }
                                     }
                                     else
@@ -174,4 +177,9 @@
 
 </CascadingValue>
 <!-- mousedown instead of click needed to close the menu before OnLostFocus runs -->
-<MudOverlay Visible="@_isOpen" @onmousedown="@CloseMenu" Modal="@GetModal()" AutoClose="@(!GetModal())" OnClosed="@(() => CloseMenu())" LockScroll="@LockScroll" />
+<MudOverlay Visible="@_isOpen"
+            @onmousedown="@HandleOverlayCloseAsync"
+            OnClosed="@HandleOverlayCloseAsync"
+            Modal="@isModal"
+            AutoClose="@(!isModal)"
+            LockScroll="@LockScroll" />
