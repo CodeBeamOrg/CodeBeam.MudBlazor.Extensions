@@ -5,6 +5,7 @@
 using Bunit;
 using MudExtensions.UnitTests.TestComponents;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudExtensions.UnitTests.Extensions;
@@ -107,10 +108,10 @@ namespace MudExtensions.UnitTests.Components
         }
 
         /// <summary>
-        /// Click should open the Menu and selecting a value should update the bindable value.
+        /// Click should open the Menu and selecting a value should update the bindable value. Blur invokes the user's blur handler.
         /// </summary>
         [Test]
-        public async Task ComboBoxTest1()
+        public async Task ComboBox_ClickShouldOpenMenu_SelectItemShouldUpdateValue_BlurShouldInvokeUserHandler()
         {
             var comp = Context.Render<ComboBoxTest1>();
             // print the generated html
@@ -437,6 +438,165 @@ namespace MudExtensions.UnitTests.Components
             comp.WaitForAssertion(() => combobox.Instance.GetEnabledAndEligibleItems().Select(x => x.Value).Should().BeEquivalentTo(new[] { "banana" }));
         }
 
+        /// <summary>
+        /// The input blurs when an item in the popup is pressed. A blur while the menu is open must not
+        /// clear the typed filter, otherwise the list re-renders and the clicked item is never selected.
+        /// </summary>
+        [Test]
+        public async Task ComboBox_EditableStrict_BlurWhileMenuOpenShouldNotClearSearchAndItemClickShouldSelect()
+        {
+            var comp = Context.Render<ComboBoxEditableStrictTest>();
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            comp.Find("div.mud-input-control").Click();
+            comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().Be(3));
+
+            await comp.InvokeAsync(() => combobox.Instance.HandleInternalValueChanged("ban"));
+            await comp.InvokeAsync(() => combobox.Instance.ForceRenderItems());
+            comp.WaitForAssertion(() => combobox.Instance.GetEnabledAndEligibleItems().Select(x => x.Value).Should().BeEquivalentTo(new[] { "banana" }));
+
+            await comp.InvokeAsync(() => combobox.Instance.HandleOnBlur(new FocusEventArgs()));
+
+            combobox.Instance.GetSearchString().Should().Be("ban");
+            combobox.Instance.GetEnabledAndEligibleItems().Select(x => x.Value).Should().BeEquivalentTo(new[] { "banana" });
+
+            comp.FindAll("div.mud-combobox-item").Single(x => x.TextContent.Contains("banana")).Click();
+
+            comp.WaitForAssertion(() => combobox.Instance.GetState(x => x.Value).Should().Be("banana"));
+            combobox.Instance.GetSearchString().Should().Be("banana");
+        }
+
+        /// <summary>Typing a character into a closed editable combobox (e.g. after clearing) opens the menu.</summary>
+        [Test]
+        public async Task ComboBox_EditableStrict_TypingWhileClosedShouldOpenMenu()
+        {
+            var comp = Context.Render<ComboBoxEditableStrictTest>();
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().Contain("d-none"));
+
+            await comp.InvokeAsync(() => combobox.Instance.HandleKeyDownAsync(new KeyboardEventArgs { Key = "b" }));
+            await comp.InvokeAsync(() => combobox.Instance.HandleKeyUpAsync(new KeyboardEventArgs { Key = "b" }));
+
+            comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().NotContain("d-none"));
+        }
+
+        /// <summary>Modal overlay: the clear button must sit above the overlay while open, otherwise it cannot be hovered or clicked.</summary>
+        [Test]
+        public void ComboBox_EditableStrict_ModalOpenShouldRaiseClearButtonAboveOverlay()
+        {
+            var comp = Context.Render<ComboBoxEditableStrictTest>(p => p.Add(x => x.Modal, true).Add(x => x.Clearable, true));
+            var clearButtonHost = () => comp.Find("button.mud-icon-button").ParentElement!;
+            clearButtonHost().GetAttribute("style").Should().BeNullOrEmpty();
+
+            comp.Find("div.mud-input-control").Click();
+
+            comp.WaitForAssertion(() => clearButtonHost().GetAttribute("style").Should().Contain("--mud-zindex-popover"));
+            comp.Find("div.mud-overlay").MouseDown();
+            comp.WaitForAssertion(() => clearButtonHost().GetAttribute("style").Should().BeNullOrEmpty());
+        }
+
+        /// <summary>Non-modal overlay ignores pointer events, so the clear button needs no elevation.</summary>
+        [Test]
+        public void ComboBox_EditableStrict_NonModalOpenShouldNotRaiseClearButton()
+        {
+            var comp = Context.Render<ComboBoxEditableStrictTest>(p => p.Add(x => x.Modal, false).Add(x => x.Clearable, true));
+
+            comp.Find("div.mud-input-control").Click();
+
+            comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().Be(3));
+            comp.Find("button.mud-icon-button").ParentElement!.GetAttribute("style").Should().BeNullOrEmpty();
+        }
+
+        /// <summary>Clearing while the menu is open closes it, unless OpenMenuAfterClear is set.</summary>
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        public void ComboBox_EditableStrict_ClearWhileOpenShouldCloseMenuUnlessOpenMenuAfterClear(bool openMenuAfterClear, bool expectedClosed)
+        {
+            var comp = Context.Render<ComboBoxEditableStrictTest>(p => p
+                .Add(x => x.Modal, true)
+                .Add(x => x.Clearable, true)
+                .Add(x => x.OpenMenuAfterClear, openMenuAfterClear));
+            comp.Find("div.mud-input-control").Click();
+            comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().NotContain("d-none"));
+
+            comp.Find("button.mud-icon-button").MouseDown();
+
+            if (expectedClosed)
+                comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().Contain("d-none"));
+            else
+                comp.Find("div.mud-popover").ClassList.Should().NotContain("d-none");
+        }
+
+        /// <summary>Modal overlay: pressing the overlay closes the menu and discards non-matching text in strict mode.</summary>
+        [Test]
+        public async Task ComboBox_EditableStrict_ModalOverlayMouseDownShouldCloseAndDiscardNonMatchingSearch()
+        {
+            var comp = Context.Render<ComboBoxEditableStrictTest>(p => p.Add(x => x.Modal, true));
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            comp.Find("div.mud-input-control").Click();
+            comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().Be(3));
+            await comp.InvokeAsync(() => combobox.Instance.HandleInternalValueChanged("ban"));
+
+            comp.Find("div.mud-overlay").MouseDown();
+
+            comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().Contain("d-none"));
+            combobox.Instance.GetSearchString().Should().BeNullOrEmpty();
+            combobox.Instance.GetState(x => x.Value).Should().BeNullOrEmpty();
+        }
+
+        /// <summary>Modal overlay: pressing the overlay commits text that exactly matches an item.</summary>
+        [Test]
+        public async Task ComboBox_EditableStrict_ModalOverlayMouseDownShouldCommitMatchingSearch()
+        {
+            var comp = Context.Render<ComboBoxEditableStrictTest>(p => p.Add(x => x.Modal, true));
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            comp.Find("div.mud-input-control").Click();
+            comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().Be(3));
+            await comp.InvokeAsync(() => combobox.Instance.HandleInternalValueChanged("banana"));
+
+            comp.Find("div.mud-overlay").MouseDown();
+
+            comp.WaitForAssertion(() => combobox.Instance.GetState(x => x.Value).Should().Be("banana"));
+            comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().Contain("d-none"));
+        }
+
+        /// <summary>
+        /// Non-modal overlay (AutoClose): it ignores mouse events (pointer-events none) and raises OnClosed from
+        /// MudBlazor's global pointer tracking, so closing and committing must also work through OnClosed.
+        /// </summary>
+        [Test]
+        public async Task ComboBox_EditableStrict_NonModalOverlayOnClosedShouldCloseAndCommitSearch()
+        {
+            var comp = Context.Render<ComboBoxEditableStrictTest>(p => p.Add(x => x.Modal, false));
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            comp.Find("div.mud-input-control").Click();
+            comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().Be(3));
+            await comp.InvokeAsync(() => combobox.Instance.HandleInternalValueChanged("banana"));
+
+            var overlay = comp.FindComponent<MudOverlay>();
+            overlay.Instance.AutoClose.Should().BeTrue();
+            await comp.InvokeAsync(() => overlay.Instance.OnClosed.InvokeAsync());
+
+            comp.WaitForAssertion(() => combobox.Instance.GetState(x => x.Value).Should().Be("banana"));
+            comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().Contain("d-none"));
+        }
+
+        /// <summary>A repeated overlay close (for example mousedown followed by OnClosed) only closes the menu once.</summary>
+        [Test]
+        public async Task ComboBox_EditableStrict_RepeatedOverlayCloseShouldRaiseOnCloseOnce()
+        {
+            var closeCount = 0;
+            var comp = Context.Render<ComboBoxEditableStrictTest>();
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            await comp.InvokeAsync(() => combobox.Instance.OnClose = EventCallback.Factory.Create(this, () => closeCount++));
+            comp.Find("div.mud-input-control").Click();
+            comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().Be(3));
+
+            await comp.InvokeAsync(() => combobox.Instance.HandleOverlayCloseAsync());
+            await comp.InvokeAsync(() => combobox.Instance.HandleOverlayCloseAsync());
+
+            closeCount.Should().Be(1);
+        }
+
         /// <summary>ItemTemplate is used to present the selected value.</summary>
         [Test]
         public async Task ComboBox_ItemTemplateShouldRenderForSelectedValue()
@@ -601,7 +761,7 @@ namespace MudExtensions.UnitTests.Components
         /// Click should not close the menu and selecting multiple values should update the bindable value with a comma separated list.
         /// </summary>
         [Test]
-        public async Task ComboBox_MultiSelectTest1()
+        public async Task ComboBox_MultiSelect_ShouldStayOpenOnItemClickAndTrackSelectedValuesAndCheckboxes()
         {
             var comp = Context.Render<ComboBoxMultiSelectTest1>();
             // print the generated html

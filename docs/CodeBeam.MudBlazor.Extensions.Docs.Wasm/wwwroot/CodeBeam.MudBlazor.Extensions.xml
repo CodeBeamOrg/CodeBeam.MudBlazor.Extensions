@@ -116,6 +116,22 @@
             <param name="args">An object containing event data for the input operation.</param>
             <returns>A task that represents the asynchronous operation. The default implementation returns a completed task.</returns>
         </member>
+        <member name="T:MudExtensions.ChipFieldTextField`1">
+            <summary>
+            The text field rendered inside <see cref="T:MudExtensions.MudChipField`1"/>. It validates Required against the chips of
+            the chip field instead of the typed text, so it agrees with the chip field's own validation.
+            It is public only because Razor can't render internal components; it isn't meant to be used directly.
+            </summary>
+            <typeparam name="T"></typeparam>
+        </member>
+        <member name="P:MudExtensions.ChipFieldTextField`1.HasChips">
+            <summary>
+            Returns true when the parent chip field has at least one chip.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.ChipFieldTextField`1.HasValue(`0)">
+            <inheritdoc />
+        </member>
         <member name="T:MudExtensions.MudChipField`1">
             <summary>
             A Mud input component has special features to working with chips.
@@ -239,6 +255,13 @@
             Remove process of the specified chip.
             </summary>
             <param name="chip"></param>
+            <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudChipField`1.HasValue(`0)">
+            <summary>
+            The chip field has a value when it has at least one chip, so Required checks the chips instead of the typed text.
+            </summary>
+            <param name="value"></param>
             <returns></returns>
         </member>
         <member name="M:MudExtensions.MudChipField`1.ClearTextField">
@@ -514,6 +537,12 @@
         <member name="P:MudExtensions.MudComboBox`1.MockInputStylename">
             <summary>
             CSS styles for mock input.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ClearButtonStylename">
+            <summary>
+            CSS styles for the clear button wrapper.
+            A modal overlay covers the input, so while the menu is open the button is raised above the overlay to stay hoverable and clickable.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Editable">
@@ -947,6 +976,11 @@
             </summary>
             <param name="obj"></param>
             <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.HandleOverlayCloseAsync">
+            <summary>
+            Closes the menu from an overlay interaction and commits the typed search string.
+            </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.HandleInternalValueChanged(System.String)">
             <summary>
@@ -2931,6 +2965,11 @@
         <member name="P:MudExtensions.MudInputExtended`1.ForceClearable">
             <summary>
             
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudInputExtended`1.ClearButtonStyle">
+            <summary>
+            Inline style applied to the element that wraps the clear button.
             </summary>
         </member>
         <member name="P:MudExtensions.MudInputExtended`1.OnClearButtonClick">
