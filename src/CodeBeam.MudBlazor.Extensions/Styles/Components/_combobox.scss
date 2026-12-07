@@ -201,6 +201,8 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
 
 .mud-combobox-highlighter {
     background-color: transparent;
+    // The mark element is black by default, which is unreadable in dark mode.
+    color: inherit;
     font-weight: bold;
     text-decoration: underline;
 }
@@ -212,5 +214,18 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
 
     &:hover {
         background-color: var(--mud-palette-action-default-hover);
+    }
+}
+
+// A disabled or read-only combobox does nothing on a click, so it shows no pointer cursor and its selected values and chips don't react to the mouse.
+.mud-combobox-inactive {
+    &,
+    * {
+        cursor: default !important;
+    }
+
+    .mud-combobox-presenter-value,
+    .mud-chip {
+        pointer-events: none;
     }
 }

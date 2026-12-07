@@ -1,16 +1,13 @@
 @namespace MudExtensions.Docs.Examples
-<MudStack>
-    <MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined Clearable ToStringFunc=@_toString
-                 Virtualize ItemCollection=@_products MaxHeight="300" Editable
-                 @bind-Value=@_value />
+<MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined Clearable ToStringFunc=@_toString
+             Virtualize ItemCollection=@_products Editable
+             @bind-Value=@_value />
 
-    <MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined Clearable ToStringFunc=@_toString
-                 Virtualize ItemCollection=@_products MaxHeight="300" Editable
-                 MultiSelection SelectAll SelectAllText=@($"Select all {_totalItems:N0} products")
-                 LimitPresenterHeight Modal=@false
-                 @bind-SelectedValues=@_selectedValues />
-</MudStack>
-
+<MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined Clearable ToStringFunc=@_toString
+             Virtualize ItemCollection=@_products Editable
+             MultiSelection SelectAll SelectAllText=@($"Select all {_totalItems:N0} products")
+             LimitPresenterHeight Modal=@false
+             @bind-SelectedValues=@_selectedValues />
 @code {
     record Product(int Id, string Name);
     const int _totalItems = 20_000;

@@ -492,7 +492,7 @@ namespace MudExtensions.UnitTests.Components
         [Test]
         public void ComboBox_EditableStrict_ModalOpenShouldRaiseClearButtonAboveOverlay([Values] ItemsMode mode)
         {
-            var comp = Render<ComboBoxEditableStrictTest>(mode, p => p.Add(x => x.Modal, true).Add(x => x.Clearable, true));
+            var comp = Render<ComboBoxEditableStrictTest>(mode, p => p.Add(x => x.Modal, true).Add(x => x.Clearable, true).Add(x => x.InitialValue, "apple"));
             var clearButtonHost = () => comp.Find("button.mud-icon-button").ParentElement!;
             clearButtonHost().GetAttribute("style").Should().BeNullOrEmpty();
 
@@ -507,7 +507,7 @@ namespace MudExtensions.UnitTests.Components
         [Test]
         public void ComboBox_EditableStrict_NonModalOpenShouldNotRaiseClearButton([Values] ItemsMode mode)
         {
-            var comp = Render<ComboBoxEditableStrictTest>(mode, p => p.Add(x => x.Modal, false).Add(x => x.Clearable, true));
+            var comp = Render<ComboBoxEditableStrictTest>(mode, p => p.Add(x => x.Modal, false).Add(x => x.Clearable, true).Add(x => x.InitialValue, "apple"));
 
             comp.Find("div.mud-input-control").Click();
 
@@ -523,6 +523,7 @@ namespace MudExtensions.UnitTests.Components
             var comp = Render<ComboBoxEditableStrictTest>(mode, p => p
                 .Add(x => x.Modal, true)
                 .Add(x => x.Clearable, true)
+                .Add(x => x.InitialValue, "apple")
                 .Add(x => x.OpenMenuAfterClear, openMenuAfterClear));
             comp.Find("div.mud-input-control").Click();
             comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().NotContain("mud-combobox-popover-closed"));

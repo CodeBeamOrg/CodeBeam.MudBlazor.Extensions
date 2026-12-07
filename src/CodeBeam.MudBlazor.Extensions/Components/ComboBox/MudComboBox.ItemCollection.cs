@@ -558,7 +558,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
             var top = Math.Max(0, (int)(index * itemSize - MaxHeight / 2d + itemSize / 2d));
          
             // The core scroll manager scrolls the whole page when the popover is not in the DOM yet.
-            try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToOffset", _popoverId, top, 10, true); }
+            try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToOffset", _popoverId, top, 10, true, _stickyHeaderId); }
             catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
             {
                 // The popover can be gone or the circuit disconnected while scrolling, which is harmless.

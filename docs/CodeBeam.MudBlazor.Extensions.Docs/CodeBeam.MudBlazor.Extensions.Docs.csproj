@@ -37,5 +37,10 @@
 		<EmbeddedResource Include="Pages/Components/**" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Content Remove="Pages\Components\ComboBox\Examples\ComboBoxExample1.razor" />
+	  <Content Remove="Pages\Components\ComboBox\Examples\ComboBoxVisualExample.razor" />
+	</ItemGroup>
+
 
 </Project>
