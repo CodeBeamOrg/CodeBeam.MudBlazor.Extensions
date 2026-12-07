@@ -32,4 +32,8 @@
 	  <ProjectReference Include="..\..\tests\CodeBeam.MudBlazor.Extensions.UnitTests.Viewer\CodeBeam.MudBlazor.Extensions.UnitTests.Viewer.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Components\ComboBox\" />
+  </ItemGroup>
+
 </Project>

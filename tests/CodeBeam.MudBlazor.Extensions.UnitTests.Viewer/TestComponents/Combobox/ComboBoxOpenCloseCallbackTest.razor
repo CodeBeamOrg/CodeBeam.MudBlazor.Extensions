@@ -1,7 +1,8 @@
 @namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox @bind-Value="value" OnOpen="@(() => OpenCount++)" OnClose="@(() => CloseCount++)" Editable="true">
+<MudComboBox T="string" @bind-Value="value" OnOpen="@(() => OpenCount++)" OnClose="@(() => CloseCount++)" Editable="true" ItemCollection="@ItemValues">
     <NoItemsContent><span class="no-items-marker">Nothing here</span></NoItemsContent>
     <ChildContent>
         <MudComboBoxItem Value="@("apple")">apple</MudComboBoxItem>
@@ -11,6 +12,10 @@
 
 @code {
     string? value = null;
+
+    readonly string?[] _items = ["apple", "banana"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
 
     public int OpenCount { get; set; }
 

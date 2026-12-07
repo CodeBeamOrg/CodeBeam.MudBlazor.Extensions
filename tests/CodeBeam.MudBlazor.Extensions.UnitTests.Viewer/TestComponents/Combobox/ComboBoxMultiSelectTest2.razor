@@ -1,12 +1,14 @@
 ﻿@namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox Label="Select Item" 
-    MultiSelection="true" 
-    T="string" 
-    Delimiter="^"
-    SelectAll="true"
-    @bind-SelectedValues="@SelectedItems">
+<MudComboBox Label="Select Item"
+             MultiSelection="true"
+             T="string"
+             Delimiter="^"
+             SelectAll="true"
+             ItemCollection="@ItemValues"
+             @bind-SelectedValues="@SelectedItems">
 
     @foreach (var item in AllItems)
     {
@@ -16,12 +18,15 @@
 
 @code {
     public static string __description__ = "Test for the Select All option";
-    private List<string> AllItems = new();    
+    private List<string> AllItems = new();
+    private ICollection<string?>? ItemValues => UseItemCollection ? _itemValues : null;
+    private string?[] _itemValues = [];
     private IEnumerable<string> SelectedItems = new HashSet<string>();
     protected override void OnInitialized()
     {
         AllItems.Add("FirstA");
         AllItems.Add("SecondA");
         AllItems.Add("ThirdA");
+        _itemValues = [.. AllItems];
     }
 }

@@ -1,0 +1,575 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using MudBlazor;
+using System.Runtime.InteropServices;
+
+namespace MudExtensions
+{
+    // ItemCollection (and virtualization) support. In this mode the component is value driven: selection, text,
+    // filtering, keyboard navigation and scrolling work on the collection, never on the rendered item components,
+    // because a virtualized list only renders the items that are currently in view.
+    public partial class MudComboBox<T>
+    {
+        [Inject]
+        private IJSRuntime JsRuntime { get; set; } = null!;
+
+        // Collection mode counterpart of _lastActivatedItem: the last activated value and whether it is highlighted now.
+        private T? _anchorValue;
+        private bool _hasAnchor;
+        private bool _anchorActive;
+
+        // Membership lookup of the collection, so checking selected values does not scan the collection on every selection change.
+        private HashSet<T?>? _collectionLookup;
+        private ICollection<T?>? _collectionLookupSource;
+        private int _collectionLookupSourceCount;
+        private IEqualityComparer<T?>? _collectionLookupComparer;
+
+        private ICollection<T?>? _eligibleCache;
+        private ICollection<T?>? _eligibleCacheSource;
+        private int _eligibleCacheSourceCount;
+        private string? _eligibleCacheSearch;
+        private Func<T?, string?, string?, bool>? _eligibleCacheSearchFunc;
+        private Func<T?, string?>? _eligibleCacheToStringFunc;
+
+        private List<CollectionRow>? _rowCache;
+        private ICollection<T?>? _rowCacheSource;
+        private int _rowCacheSourceCount;
+        private Func<T?, string?>? _rowCacheGroupBy;
+        private bool _rowCacheExpandable;
+        private bool _rowCacheInitiallyExpanded;
+        private bool _rowCacheFiltering;
+
+        // The groups the user collapsed or expanded, by group name. Other groups have the initial state.
+        private readonly Dictionary<string, bool> _groupExpandedState = new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// A row of the grouped list: a group header, or the value of an item.
+        /// </summary>
+        private sealed record CollectionRow(bool IsHeader, T? Value, string? Header, IReadOnlyList<T?>? Values = null, bool InGroup = false, bool Expanded = true);
+
+        /// <summary>
+        /// Compares two values with the combobox comparer, or the default equality comparer when none is set.
+        /// </summary>
+        internal bool ValuesEqual(T? left, T? right) => (_comparer ?? EqualityComparer<T?>.Default).Equals(left, right);
+
+        /// <summary>
+        /// The height of an item in pixels, used by virtualization and to scroll to items that are not rendered.
+        /// An item with a checkbox is as tall as the checkbox needs, which can exceed the height of the density.
+        /// </summary>
+        internal float GetEffectiveItemSize()
+        {
+            if (ItemSize is { } itemSize)
+                return itemSize;
+
+            var density = GetDensityItemSize();
+            if (!MultiSelection || !ShowCheckbox)
+                return density;
+
+            // A dense checkbox is its icon plus 4px padding on each side. The item adds its own vertical padding per density.
+            var checkBox = CheckBoxSize switch
+            {
+                Size.Small => 28f,
+                Size.Large => 44f,
+                _ => 32f
+            };
+            var padding = Dense switch
+            {
+                Dense.Slim => 4f,
+                Dense.Superslim => 0f,
+                _ => 8f
+            };
+            return Math.Max(density, padding + checkBox);
+        }
+
+        /// <summary>
+        /// The minimum height of an item for the density. Group headers use it.
+        /// </summary>
+        internal float GetDensityItemSize() => Dense switch
+        {
+            Dense.Comfort => 40f,
+            Dense.Slim => 32f,
+            Dense.Superslim => 24f,
+            _ => 48f
+        };
+
+        /// <summary>
+        /// Whether the value is selected: part of the selected values in multi selection, otherwise equal to the current value.
+        /// </summary>
+        internal bool IsValueSelected(T? value)
+            => MultiSelection
+                ? SelectedValues?.Contains(value) == true
+                : ValuesEqual(ReadValue, value);
+
+        private bool CollectionContains(T? value)
+            => ItemCollection is not null && ItemCollection.Contains(value, _comparer);
+
+        /// <summary>
+        /// The values of the collection as a set. It is rebuilt when the collection instance, its size or the comparer changes.
+        /// </summary>
+        private HashSet<T?> GetCollectionLookup()
+        {
+            var source = ItemCollection!;
+            if (_collectionLookup is null
+                || !ReferenceEquals(_collectionLookupSource, source)
+                || _collectionLookupSourceCount != source.Count
+                || !ReferenceEquals(_collectionLookupComparer, _comparer))
+            {
+                _collectionLookup = new HashSet<T?>(source, _comparer);
+                _collectionLookupSource = source;
+                _collectionLookupSourceCount = source.Count;
+                _collectionLookupComparer = _comparer;
+            }
+            return _collectionLookup;
+        }
+
+        /// <summary>
+        /// Shared filter logic of the item components and the collection. The text is the item text, if any.
+        /// </summary>
+        internal bool IsValueEligible(T? value, string? text)
+        {
+            if (!HasActiveFilter)
+                return true;
+
+            var search = GetSearchString() ?? string.Empty;
+            if (SearchFunc is not null)
+                return SearchFunc.Invoke(value, text, search);
+
+            if (!string.IsNullOrWhiteSpace(text))
+                return text.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+            return ConverterSetCore(value)?.Contains(search, StringComparison.OrdinalIgnoreCase) == true;
+        }
+
+        /// <summary>
+        /// The items of the collection that match the current search. This is the collection itself when no filter applies.
+        /// </summary>
+        internal ICollection<T?>? GetEligibleCollection()
+        {
+            var source = ItemCollection;
+            if (source is null)
+                return null;
+
+            if (!HasActiveFilter)
+                return source;
+
+            if (_eligibleCache is not null
+                && ReferenceEquals(_eligibleCacheSource, source)
+                && _eligibleCacheSourceCount == source.Count
+                && _eligibleCacheSearch == _searchString
+                && _eligibleCacheSearchFunc == SearchFunc
+                && _eligibleCacheToStringFunc == ToStringFunc)
+            {
+                return _eligibleCache;
+            }
+
+            _eligibleCache = [.. source.Where(x => IsValueEligible(x, null))];
+            _eligibleCacheSource = source;
+            _eligibleCacheSourceCount = source.Count;
+            _eligibleCacheSearch = _searchString;
+            _eligibleCacheSearchFunc = SearchFunc;
+            _eligibleCacheToStringFunc = ToStringFunc;
+            return _eligibleCache;
+        }
+
+        private bool HasEligibleCollectionItems() => GetEligibleCollection()?.Count > 0;
+
+        /// <summary>
+        /// The rows to render when <see cref="GroupBy"/> is set: the eligible values, ordered by group, each group preceded by its header.
+        /// A group without eligible values has no header.
+        /// </summary>
+        private List<CollectionRow> GetDisplayRows()
+        {
+            var source = GetEligibleCollection();
+            var groupBy = GroupBy;
+            if (source is null || groupBy is null)
+                return [];
+
+            var expandable = GroupExpandable;
+            var initiallyExpanded = GroupInitiallyExpanded;
+            // A filter shows the groups expanded, otherwise the matches would be hidden.
+            var filtering = HasActiveFilter;
+
+            if (_rowCache is not null
+                && ReferenceEquals(_rowCacheSource, source)
+                && _rowCacheSourceCount == source.Count
+                && _rowCacheGroupBy == groupBy
+                && _rowCacheExpandable == expandable
+                && _rowCacheInitiallyExpanded == initiallyExpanded
+                && _rowCacheFiltering == filtering)
+            {
+                return _rowCache;
+            }
+
+            if (_rowCacheInitiallyExpanded != initiallyExpanded)
+                _groupExpandedState.Clear();
+
+            var groups = new Dictionary<string, List<T?>>(StringComparer.Ordinal);
+            var order = new List<string>();
+            foreach (var value in source)
+            {
+                // Items without a name share the empty key, which has no header.
+                var key = groupBy(value) ?? string.Empty;
+                if (!groups.TryGetValue(key, out var members))
+                {
+                    members = [];
+                    groups[key] = members;
+                    order.Add(key);
+                }
+                members.Add(value);
+            }
+
+            var rows = new List<CollectionRow>(source.Count + order.Count);
+            foreach (var key in order)
+            {
+                var expanded = !expandable || filtering || (_groupExpandedState.TryGetValue(key, out var state) ? state : initiallyExpanded);
+                if (key.Length > 0)
+                    rows.Add(new CollectionRow(true, default, key, groups[key], Expanded: expanded));
+
+                // The values of a collapsed group stay available to its header checkbox, but have no rows.
+                if (key.Length == 0 || expanded)
+                {
+                    foreach (var value in groups[key])
+                        rows.Add(new CollectionRow(false, value, null, null, key.Length > 0));
+                }
+            }
+
+            _rowCache = rows;
+            _rowCacheSource = source;
+            _rowCacheSourceCount = source.Count;
+            _rowCacheGroupBy = groupBy;
+            _rowCacheExpandable = expandable;
+            _rowCacheInitiallyExpanded = initiallyExpanded;
+            _rowCacheFiltering = filtering;
+            return rows;
+        }
+
+        private void SetGroupExpanded(string? group, bool expanded)
+        {
+            if (group is null)
+                return;
+
+            _groupExpandedState[group] = expanded;
+            _rowCache = null;
+        }
+
+        /// <summary>
+        /// The eligible values in the order they are shown, which is the group order when <see cref="GroupBy"/> is set.
+        /// </summary>
+        private IEnumerable<T?> GetOrderedEligibleValues()
+        {
+            if (GroupBy is null)
+                return GetEligibleCollection() ?? [];
+
+            return GetDisplayRows().Where(x => !x.IsHeader).Select(x => x.Value);
+        }
+
+        private List<T?> GetNavigableValues()
+        {
+            var result = new List<T?>(GetEligibleCollection()?.Count ?? 0);
+            foreach (var value in GetOrderedEligibleValues())
+            {
+                if (ItemDisabledFunc?.Invoke(value) != true)
+                    result.Add(value);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// The selected values and the chip text of each, in collection (or item) order.
+        /// </summary>
+        private List<(T? Value, string? Text)> GetChipEntries()
+        {
+            string? ChipText(T? value, string? itemText = null)
+                => ToStringFunc is not null ? ToStringFunc.Invoke(value)
+                : string.IsNullOrWhiteSpace(itemText) ? ConvertSet(value) : itemText;
+
+            if (ItemCollection is not null)
+                return [.. GetSelectedCollectionValues().Select(x => (x, ChipText(x)))];
+
+            return [.. Items
+                .Where(x => MultiSelection ? SelectedValues?.Contains(x.Value) == true : ReadValue?.Equals(x.Value) == true)
+                .Select(x => (x.Value, ChipText(x.Value, x.Text)))];
+        }
+
+        private static void SetItemSelected(MudComboBoxItem<T>? item, bool selected)
+        {
+            if (item is null || item.Selected == selected)
+                return;
+
+            item.Selected = selected;
+            // Not every caller is a click on the item, so nothing else would render the item with its new state.
+            item.RenderAsync().CatchAndLog();
+        }
+
+        private int IndexOfValue(IEnumerable<T?> values, T? value)
+        {
+            var index = 0;
+            foreach (var candidate in values)
+            {
+                if (ValuesEqual(candidate, value))
+                    return index;
+                index++;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// The collection values to show as chips, in collection order.
+        /// </summary>
+        private List<T?> GetSelectedCollectionValues()
+        {
+            if (ItemCollection is null)
+                return [];
+
+            return MultiSelection
+                ? [.. ItemCollection.Where(x => SelectedValues?.Contains(x) == true)]
+                : [.. ItemCollection.Where(x => ReadValue is not null && ValuesEqual(ReadValue, x))];
+        }
+
+        private List<string?> GetSelectedCollectionTexts() => [.. GetSelectedTextValues().Select(ConvertSet)];
+
+        // The selected values in selection order that the default multi selection text shows. The collection is not scanned, only looked up.
+        private List<T?> GetSelectedTextValues()
+        {
+            var values = new List<T?>();
+            if (ItemCollection is null)
+                return values;
+
+            if (Strict)
+            {
+                var lookup = GetCollectionLookup();
+                foreach (var value in SelectedValues)
+                {
+                    if (lookup.Contains(value))
+                        values.Add(value);
+                }
+            }
+            else
+            {
+                values.AddRange(SelectedValues);
+            }
+            return values;
+        }
+
+#pragma warning disable BL0005 // Parameters are populated on an unrendered context object for ItemTemplate.
+        /// <summary>
+        /// Resolves the selected item for ItemContent presentation without requiring it to be rendered.
+        /// </summary>
+        private MudComboBoxItem<T>? GetSelectedPresentationItem()
+        {
+            if (ItemCollection is null)
+                return Items.FirstOrDefault(x => x.Value?.Equals(ReadValue) == true);
+
+            var rendered = ReadValue is null ? null : FindRenderedItem(ReadValue);
+            if (rendered is not null)
+                return rendered;
+
+            if (ReadValue is null || !CollectionContains(ReadValue))
+                return null;
+
+            return new MudComboBoxItem<T> { Value = ReadValue, Text = ConverterSetCore(ReadValue) };
+        }
+#pragma warning restore BL0005
+
+        private MudComboBoxItem<T>? FindRenderedItem(T? value)
+        {
+            foreach (var item in CollectionsMarshal.AsSpan(Items))
+            {
+                if (ValuesEqual(item.Value, value))
+                    return item;
+            }
+            return null;
+        }
+
+        #region Active (Hilight)
+
+        /// <summary>
+        /// Whether the value is the highlighted anchor item.
+        /// </summary>
+        internal bool IsAnchorActive(T? value) => _hasAnchor && _anchorActive && ValuesEqual(_anchorValue, value);
+
+        private void RefreshActiveState(MudComboBoxItem<T>? item)
+        {
+            if (item is null)
+                return;
+
+            item.SetActive(IsAnchorActive(item.Value));
+            item.ForceUpdate().CatchAndLog();
+        }
+
+        private void SetAnchor(T? value, bool active)
+        {
+            var previous = _hasAnchor ? FindRenderedItem(_anchorValue) : null;
+            _anchorValue = value;
+            _hasAnchor = true;
+            _anchorActive = active;
+
+            RefreshActiveState(previous);
+            RefreshActiveState(FindRenderedItem(value));
+        }
+
+        private void ClearAnchor()
+        {
+            var previous = _hasAnchor ? FindRenderedItem(_anchorValue) : null;
+            _hasAnchor = false;
+            _anchorActive = false;
+            _anchorValue = default;
+            RefreshActiveState(previous);
+        }
+
+        private void SetAnchorActive(bool active)
+        {
+            if (!_hasAnchor)
+                return;
+
+            _anchorActive = active;
+            RefreshActiveState(FindRenderedItem(_anchorValue));
+        }
+
+        private async Task ActivateValueAsync(T? value)
+        {
+            SetAnchor(value, true);
+            await ScrollToValueAsync(value);
+        }
+
+        private bool IsActiveOptionSelected()
+            => ItemCollection is null
+                ? _lastActivatedItem?.Selected == true
+                : _hasAnchor && IsValueSelected(_anchorValue);
+
+        private Task ToggleActiveOptionAsync(bool selected)
+        {
+            if (ItemCollection is null)
+                return ToggleOption(_lastActivatedItem, selected);
+
+            return _hasAnchor
+                ? ToggleOptionCoreAsync(_anchorValue, selected, FindRenderedItem(_anchorValue))
+                : Task.CompletedTask;
+        }
+
+        private void ReactivateActiveOption()
+        {
+            if (ItemCollection is null)
+                _lastActivatedItem?.SetActive(true);
+            else
+                SetAnchorActive(true);
+        }
+
+        private async Task ActivateFirstCollectionItemAsync(string? firstLetter)
+        {
+            DeactiveAllItems();
+
+            if (string.IsNullOrWhiteSpace(firstLetter))
+            {
+                await ActivateEdgeCollectionItemAsync(last: false);
+                return;
+            }
+
+            if (Editable)
+                return;
+
+            var matches = (GroupBy is null ? ItemCollection! : GetOrderedEligibleValues())
+                .Where(x => ConvertSet(x)?.StartsWith(firstLetter, StringComparison.OrdinalIgnoreCase) == true)
+                .ToList();
+
+            if (matches.Count == 0)
+            {
+                if (_hasAnchor)
+                {
+                    SetAnchorActive(true);
+                    await ScrollToValueAsync(_anchorValue);
+                }
+                return;
+            }
+
+            // Pressing the same letter again goes to the next match and wraps around at the end.
+            var index = _hasAnchor ? IndexOfValue(matches, _anchorValue) : -1;
+            await ActivateValueAsync(matches[(index + 1) % matches.Count]);
+        }
+
+        private async Task ActivateAdjacentCollectionItemAsync(int changeCount)
+        {
+            DeactiveAllItems();
+
+            var items = GetNavigableValues();
+            if (items.Count == 0)
+                return;
+
+            var indexUpperMax = items.Count - 1;
+            var index = _hasAnchor ? IndexOfValue(items, _anchorValue) : -1;
+
+            if (changeCount < 0)
+            {
+                if (index == 0)
+                    index = indexUpperMax;
+                else if (index + changeCount < 0)
+                    index = 0;
+                else
+                    index += changeCount;
+            }
+            else
+            {
+                if (index == indexUpperMax)
+                    index = 0;
+                else if (index + changeCount > indexUpperMax)
+                    index = indexUpperMax;
+                else
+                    index += changeCount;
+            }
+
+            await ActivateValueAsync(items[index]);
+        }
+
+        private async Task ActivateLastCollectionItemAsync()
+        {
+            DeactiveAllItems();
+            await ActivateEdgeCollectionItemAsync(last: true);
+        }
+
+        private async Task ActivateEdgeCollectionItemAsync(bool last)
+        {
+            var items = GetNavigableValues();
+            if (items.Count == 0)
+            {
+                ClearAnchor();
+                return;
+            }
+
+            await ActivateValueAsync(last ? items[^1] : items[0]);
+        }
+
+        /// <summary>
+        /// Scrolls the value to the middle of the popover. A rendered item is located in the DOM,
+        /// an item that is not rendered yet (virtualization) is located from its index and the item size.
+        /// </summary>
+        private async ValueTask ScrollToValueAsync(T? value)
+        {
+            var item = FindRenderedItem(value);
+            if (item is not null)
+            {
+                await ScrollToMiddleAsync(item);
+                return;
+            }
+
+            var values = GetEligibleCollection();
+            if (values is null)
+                return;
+
+            // With groups the headers are rows too, so the index is the row index.
+            var index = GroupBy is null
+                ? IndexOfValue(values, value)
+                : GetDisplayRows().FindIndex(x => !x.IsHeader && ValuesEqual(x.Value, value));
+            if (index < 0)
+                return;
+
+            var itemSize = GetEffectiveItemSize();
+            var top = Math.Max(0, (int)(index * itemSize - MaxHeight / 2d + itemSize / 2d));
+         
+            // The core scroll manager scrolls the whole page when the popover is not in the DOM yet.
+            try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToOffset", _popoverId, top, 10, true); }
+            catch { }
+        }
+
+        #endregion
+    }
+}

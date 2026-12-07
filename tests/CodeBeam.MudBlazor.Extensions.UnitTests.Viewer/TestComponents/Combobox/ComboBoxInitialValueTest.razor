@@ -1,14 +1,22 @@
 ﻿@namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox @bind-Value="SelectedValue" @bind-SelectedValues="SelectedValues" MultiSelection="MultiSelection">
-    <MudComboBoxItem Value="@("1")"/>
-    <MudComboBoxItem Value="@("2")"/>
-    <MudComboBoxItem Value="@("3")"/>
-    <MudComboBoxItem Value="@("4")" Disabled="true"/>
+<MudComboBox T="string" @bind-Value="SelectedValue" @bind-SelectedValues="SelectedValues" MultiSelection="MultiSelection"
+             ItemCollection="@ItemValues" ItemDisabledFunc="@DisabledFunc">
+    <MudComboBoxItem Value="@("1")" />
+    <MudComboBoxItem Value="@("2")" />
+    <MudComboBoxItem Value="@("3")" />
+    <MudComboBoxItem Value="@("4")" Disabled="true" />
 </MudComboBox>
 
 @code {
+    readonly string?[] _items = ["1", "2", "3", "4"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
+
+    Func<string?, bool>? DisabledFunc => UseItemCollection ? (x => x == "4") : null;
+
     [Parameter]
     public string? SelectedValue { get; set; }
     [Parameter]

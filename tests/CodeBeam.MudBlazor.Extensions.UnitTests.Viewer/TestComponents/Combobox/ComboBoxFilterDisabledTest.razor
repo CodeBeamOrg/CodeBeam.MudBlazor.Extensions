@@ -1,11 +1,16 @@
 @namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox T="string" @bind-Value="value" Editable="true" EnableFilter="false">
+<MudComboBox T="string" @bind-Value="value" Editable="true" EnableFilter="false" ItemCollection="@ItemValues">
     <MudComboBoxItem Value="@("apple")">apple</MudComboBoxItem>
     <MudComboBoxItem Value="@("banana")">banana</MudComboBoxItem>
 </MudComboBox>
 
 @code {
     string? value = null;
+
+    readonly string?[] _items = ["apple", "banana"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
 }

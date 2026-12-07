@@ -1,8 +1,10 @@
 @namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
 <MudComboBox T="string" @bind-Value="value" Highlight="@Highlight" HighlightClass="@HighlightClass" Required="@Required" RequiredError="Value is required"
-             Label="@Label" Placeholder="@Placeholder" HelperText="@HelperText" Bordered="@Bordered" Class="@ComboClass" Disabled="@Disabled">
+             Label="@Label" Placeholder="@Placeholder" HelperText="@HelperText" Bordered="@Bordered" Class="@ComboClass" Disabled="@Disabled"
+             ItemCollection="@ItemValues" ItemDisabledFunc="@DisabledFunc" ToStringFunc="@TextFunc">
     <MudComboBoxItem Value="@("apple")" Text="Apple" />
     <MudComboBoxItem Value="@("banana")" Text="Banana" />
     <MudComboBoxItem Value="@("cherry")" Text="Cherry" Disabled="true" />
@@ -10,6 +12,14 @@
 
 @code {
     string? value = null;
+
+    readonly string?[] _items = ["apple", "banana", "cherry"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
+
+    Func<string?, bool>? DisabledFunc => UseItemCollection ? (x => x == "cherry") : null;
+
+    Func<string?, string?>? TextFunc => UseItemCollection ? (x => x is null ? null : char.ToUpper(x[0]) + x[1..]) : null;
 
     [Parameter] public bool Highlight { get; set; }
 
