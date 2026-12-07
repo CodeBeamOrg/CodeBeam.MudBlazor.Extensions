@@ -4,16 +4,16 @@
 
 @if (MudComboBox is not null)
 {
-    <div tabindex="0" @attributes="@UserAttributes" id="@ItemId" class="@Classname" @onclick="@HandleOnClick" @onclick:stopPropagation="true" style="@ItemStyle">
+    <div tabindex="0" @attributes=@UserAttributes id=@ItemId class=@Classname @onclick=@HandleOnClick @onclick:stopPropagation style=@ItemStyle>
 
         @if (MudComboBox.MultiSelection && MudComboBox.ShowCheckbox)
         {
             <MudCheckBox Class="me-4" Dense
-                         @bind-Value="@Selected" @onclick="@HandleOnClick"
+                         @bind-Value=@Selected @onclick=@HandleOnClick
                          Size="@(CheckBoxSize ?? MudComboBox.CheckBoxSize)"
                          Color="@(CheckBoxCheckedColor ?? MudComboBox.EffectiveCheckBoxCheckedColor)"
                          UnCheckedColor="@(CheckBoxUnCheckedColor ?? MudComboBox.EffectiveCheckBoxUnCheckedColor)"
-                         Disabled="@Disabled" />
+                         Disabled=@IsDisabled />
         }
 
         <MudText Typo="MudComboBox.GetTypo()" Color="@(TextColor ?? MudComboBox.TextColor)">
@@ -23,7 +23,7 @@
             }
             else
             {
-                <MudHighlighter Text="@DisplayString" HighlightedText="@(MudComboBox.Highlight ? MudComboBox.GetSearchString() : null)" Class="@HighlighterClassname" />
+                <MudHighlighter Text=@DisplayString HighlightedText="@(MudComboBox.Highlight ? MudComboBox.GetSearchString() : null)" Class=@HighlighterClassname />
             }
         </MudText>
     </div>

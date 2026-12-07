@@ -15,7 +15,7 @@ namespace MudExtensions
         // The indentation of the items under the header, like the children of a tree node.
         internal const string ItemIndent = "2rem";
 
-        private readonly List<MudComboBoxItem<T>> _items = [];
+        readonly List<MudComboBoxItem<T>> _items = [];
 
         /// <summary>
         /// The text of the group header.
@@ -76,28 +76,52 @@ namespace MudExtensions
         public EventCallback<bool> ExpandedChanged { get; set; }
 
         [CascadingParameter]
-        private MudComboBox<T>? MudComboBox { get; set; }
+MudComboBox<T>? MudComboBox { get; set; }
 
-        private bool _expanded;
+        bool _expanded;
 
         // In multi selection the header has a checkbox to select or unselect the whole group.
-        private bool ShowCheckbox => MudComboBox?.MultiSelection == true;
+        bool ShowCheckbox
+        {
+            get
+            {
+                return MudComboBox?.MultiSelection == true;
+            }
+        }
 
         // Whether the header has something to click.
-        private bool HasHeaderAction => ShowCheckbox || Expandable;
+        bool HasHeaderAction
+        {
+            get
+            {
+                return ShowCheckbox || Expandable;
+            }
+        }
 
         // The header shows the items of a collapsed group while the combobox filters, otherwise the matches would be hidden.
-        private bool IsExpanded => !Expandable || MudComboBox?.HasActiveFilter == true || (Expanded ?? _expanded);
+        bool IsExpanded
+        {
+            get
+            {
+                return !Expandable || MudComboBox?.HasActiveFilter == true || (Expanded ?? _expanded);
+            }
+        }
 
-        internal bool IsCollapsed => !IsExpanded;
+        internal bool IsCollapsed
+        {
+            get
+            {
+                return !IsExpanded;
+            }
+        }
 
-        private async Task ToggleExpandedAsync()
+        Task ToggleExpandedAsync()
         {
             var expanded = !(Expanded ?? _expanded);
             if (Expanded is null)
                 _expanded = expanded;
 
-            await ExpandedChanged.InvokeAsync(expanded);
+            return ExpandedChanged.InvokeAsync(expanded);
         }
 
         /// <inheritdoc />
@@ -107,48 +131,66 @@ namespace MudExtensions
             _expanded = InitiallyExpanded;
         }
 
-        private string? HeaderStyle => new StyleBuilder()
-            .AddStyle("display", "flex", HasHeaderAction)
-            .AddStyle("align-items", "center", HasHeaderAction)
-            .AddStyle("cursor", "pointer", HasHeaderAction)
-            // The checkbox or expand icon must not make the header taller than an item.
-            .AddStyle("padding-top", "0", HasHeaderAction)
-            .AddStyle("padding-bottom", "0", HasHeaderAction)
-            // The sticky class of the subheader has top -8px for a list with padding, but the combobox list has none, so the header would stick 8px above the top.
-            .AddStyle("top", "var(--mud-combobox-sticky-top, 0px)", Sticky && MudComboBox?.HasStickyHeader == true)
-            .AddStyle("top", "0", Sticky && MudComboBox?.HasStickyHeader != true)
-            .AddStyle(Style)
-            .Build();
+        string? HeaderStyle
+        {
+            get
+            {
+                return new StyleBuilder()
+                    .AddStyle("display", "flex", HasHeaderAction)
+                    .AddStyle("align-items", "center", HasHeaderAction)
+                    .AddStyle("cursor", "pointer", HasHeaderAction)
+                    // The checkbox or expand icon must not make the header taller than an item.
+                    .AddStyle("padding-top", "0", HasHeaderAction)
+                    .AddStyle("padding-bottom", "0", HasHeaderAction)
+                    // The sticky class of the subheader has top -8px for a list with padding, but the combobox list has none, so the header would stick 8px above the top.
+                    .AddStyle("top", "var(--mud-combobox-sticky-top, 0px)", Sticky && MudComboBox?.HasStickyHeader == true)
+                    .AddStyle("top", "0", Sticky && MudComboBox?.HasStickyHeader != true)
+                    .AddStyle(Style)
+                    .Build();
+            }
+        }
 
         // A click on the header collapses or expands an expandable group; otherwise, in multi selection, it toggles the group. The click must not reach the combobox, like the clicks on items.
-        private Dictionary<string, object>? HeaderAttributes => HasHeaderAction
-            ? new Dictionary<string, object>
+        Dictionary<string, object>? HeaderAttributes
+        {
+            get
             {
-                ["onclick"] = EventCallback.Factory.Create<MouseEventArgs>(this, () => Expandable ? ToggleExpandedAsync() : MudComboBox!.ToggleGroupAsync(GetSelectableValues())),
-                ["__internal_stopPropagation_onclick"] = true
+                return HasHeaderAction
+                    ? new Dictionary<string, object>
+                    {
+                        ["onclick"] = EventCallback.Factory.Create<MouseEventArgs>(this, () => Expandable ? ToggleExpandedAsync() : MudComboBox!.ToggleGroupAsync(GetSelectableValues())),
+                        ["__internal_stopPropagation_onclick"] = true
+                    }
+                    : null;
             }
-            : null;
+        }
 
-        private string? HeaderClassname => new CssBuilder()
-            .AddClass("d-none", !HasEligibleItems())
-            // Not taller than an item of the combobox, whatever the density.
-            .AddClass("mud-combobox-item-group-header", HasHeaderAction)
-            .AddClass(Class)
-            .Build();
+        string? HeaderClassname
+        {
+            get
+            {
+                return new CssBuilder()
+                    .AddClass("d-none", !HasEligibleItems())
+                    // Not taller than an item of the combobox, whatever the density.
+                    .AddClass("mud-combobox-item-group-header", HasHeaderAction)
+                    .AddClass(Class)
+                    .Build();
+            }
+        }
 
         // The values that are enabled and match the current search. A value that is not shown can't be selected through the group.
-        private IReadOnlyList<T?> GetSelectableValues()
+        IReadOnlyList<T?> GetSelectableValues()
         {
             var disabledFunc = MudComboBox?.ItemDisabledFunc;
             if (Values is not null)
                 return [.. Values.Where(x => disabledFunc?.Invoke(x) != true)];
 
             return [.. _items
-                .Where(x => x.Eligible && !x.Disabled && disabledFunc?.Invoke(x.Value) != true)
+                .Where(x => x.Eligible && !x.IsDisabled)
                 .Select(x => x.Value)];
         }
 
-        private bool HasEligibleItems()
+        bool HasEligibleItems()
         {
             // The values of an ItemCollection group are already filtered.
             if (Values is not null || MudComboBox is null || !MudComboBox.HasActiveFilter)

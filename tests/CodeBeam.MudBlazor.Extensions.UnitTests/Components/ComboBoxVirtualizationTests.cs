@@ -439,6 +439,7 @@ namespace MudExtensions.UnitTests.Components
                 parameters => parameters
                     .Add(x => x.MultiSelection, true)
                     .Add(x => x.InputPresenter, presenter)
+                    .Add(x => x.LimitPresenterHeight, maxHeight is not null)
                     .Add(x => x.PresenterMaxHeight, maxHeight)
                     .Add(x => x.SelectedValues, new HashSet<int?> { 1, 2 }));
 
@@ -464,6 +465,7 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.MultiSelection, true)
                     .Add(x => x.Virtualize, true)
                     .Add(x => x.InputPresenter, presenter)
+                    .Add(x => x.LimitPresenterHeight, true)
                     .Add(x => x.PresenterMaxHeight, 80)
                     .Add(x => x.SelectedValues, Enumerable.Range(1, 20_000).Select(x => (int?)x).ToHashSet()));
 
@@ -484,6 +486,7 @@ namespace MudExtensions.UnitTests.Components
                 parameters => parameters
                     .Add(x => x.MultiSelection, true)
                     .Add(x => x.Virtualize, virtualize)
+                    .Add(x => x.LimitPresenterHeight, maxHeight)
                     .Add(x => x.PresenterMaxHeight, maxHeight ? 80 : null)
                     .Add(x => x.SelectedValues, Enumerable.Range(1, 60).Select(x => (int?)x).ToHashSet()));
 
@@ -590,6 +593,20 @@ namespace MudExtensions.UnitTests.Components
 
             cut.Markup.Should().Contain(expectedStyle).And.Contain("overflow-y: auto").And.Contain("data-mud-wheel-step");
             cut.Markup.Should().Contain("15000");
+        }
+
+        /// <summary>PresenterMaxHeight has no effect without LimitPresenterHeight.</summary>
+        [Test]
+        public void PresenterMaxHeightIsIgnoredWithoutLimitPresenterHeight()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(50),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Virtualize, true)
+                    .Add(x => x.PresenterMaxHeight, 80)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 1, 2, 3 }));
+
+            cut.Markup.Should().NotContain("max-height: 80px").And.NotContain("data-mud-wheel-step");
         }
 
         /// <summary>Without LimitPresenterHeight or PresenterMaxHeight, the input grows with its values.</summary>
@@ -823,6 +840,50 @@ namespace MudExtensions.UnitTests.Components
             });
         }
 
+        /// <summary>
+        /// Like a chip, pressing a value of the text presenter of an open combobox must not close the menu, for a small and for a virtualized selection.
+        /// </summary>
+        [TestCase(2, true)]
+        [TestCase(2, false)]
+        [TestCase(200, true)]
+        [TestCase(200, false)]
+        public async Task PressingATextValueWhileOpenNeverClosesTheMenu(int selectedCount, bool pointerDownFirst)
+        {
+            var closed = 0;
+            var selected = new HashSet<int?>(Enumerable.Range(1, selectedCount).Select(x => (int?)x));
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(20_000),
+                parameters => parameters
+                    .Add(x => x.Modal, false)
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Virtualize, true)
+                    .Add(x => x.LimitPresenterHeight, true)
+                    .Add(x => x.OnClose, () => closed++)
+                    .Add(x => x.SelectedValues, selected));
+            AngleSharp.Dom.IElement Value(string text) => cut.FindAll("span.mud-combobox-presenter-value").First(x => x.TextContent == text);
+
+            await Value("1").ClickAsync(new MouseEventArgs());
+            _provider.WaitForAssertion(() => _provider.Find("div.mud-popover").ClassList.Should().NotContain("mud-combobox-popover-closed"));
+            await Task.Delay(200);
+
+            var overlayClose = () => cut.InvokeAsync(() => cut.Instance.HandleOverlayCloseAsync());
+            var pointerDown = () => Value("2").PointerDownAsync(new PointerEventArgs());
+            if (pointerDownFirst)
+            {
+                await pointerDown();
+                await overlayClose();
+            }
+            else
+            {
+                var closing = overlayClose();
+                await pointerDown();
+                await closing;
+            }
+            await Value("2").ClickAsync(new MouseEventArgs());
+
+            closed.Should().Be(0);
+            _provider.Find("div.mud-popover").ClassList.Should().NotContain("mud-combobox-popover-closed");
+        }
+
         /// <summary>Clicking a value of the text presenter opens the menu at that value, like clicking a chip, for a small and for a virtualized selection.</summary>
         [TestCase(2)]
         [TestCase(200)]
@@ -842,6 +903,35 @@ namespace MudExtensions.UnitTests.Components
             _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0));
             var scrolls = Context.JSInterop.Invocations.Select(x => x.Identifier).ToList();
             scrolls.Should().Contain("mudScrollManagerExtended.scrollToMiddle").And.NotContain("mudScrollManagerExtended.scrollToOffset");
+        }
+
+        /// <summary>The text values of a combobox filled with MudComboBoxItem components are clickable as well, and show the text of their item.</summary>
+        [Test]
+        public void ChildItemTextValuesAreClickable()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ChildContent, Range(10),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 3, 1 }));
+
+            cut.FindAll("span.mud-combobox-presenter-value").Select(x => x.TextContent).Should().Equal("3", "1");
+            VisualiserText(cut).Should().Be("3, 1");
+        }
+
+        /// <summary>Chips and text show the same for a child item: its own text wins over ToStringFunc, which is used when it has none.</summary>
+        [TestCase(ValuePresenter.Chip, "button.mud-chip")]
+        [TestCase(ValuePresenter.Text, "span.mud-combobox-presenter-value")]
+        public void ChildItemTextWinsOverToStringFunc(ValuePresenter presenter, string selector)
+        {
+            var cut = Context.Render<MudComboBox<int?>>(parameters => parameters
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.InputPresenter, presenter)
+                .Add(x => x.ToStringFunc, v => $"#{v}")
+                .Add(x => x.SelectedValues, new HashSet<int?> { 1, 2 })
+                .AddChildContent<MudComboBoxItem<int?>>(item => item.Add(x => x.Value, 1).Add(x => x.Text, "One"))
+                .AddChildContent<MudComboBoxItem<int?>>(item => item.Add(x => x.Value, 2)));
+
+            cut.FindAll(selector).Select(x => x.TextContent.Trim()).Should().Equal("One", "#2");
         }
 
         /// <summary>A selection larger than a chunk is not split in clickable values when it is not virtualized.</summary>
@@ -941,6 +1031,7 @@ namespace MudExtensions.UnitTests.Components
                 parameters => parameters
                     .Add(x => x.MultiSelection, true)
                     .Add(x => x.Virtualize, true)
+                    .Add(x => x.LimitPresenterHeight, true)
                     .Add(x => x.PresenterMaxHeight, 80)
                     .Add(x => x.SelectedValues, Enumerable.Range(1, 120).Select(x => (int?)x).ToHashSet()));
 
@@ -959,6 +1050,7 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.Virtualize, true)
                     .Add(x => x.ChipCloseable, true)
                     .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.LimitPresenterHeight, true)
                     .Add(x => x.PresenterMaxHeight, 80)
                     .Add(x => x.SelectedValues, Enumerable.Range(1, 60).Select(x => (int?)x).ToHashSet()));
 
@@ -976,11 +1068,43 @@ namespace MudExtensions.UnitTests.Components
                 parameters => parameters
                     .Add(x => x.MultiSelection, true)
                     .Add(x => x.Virtualize, true)
+                    .Add(x => x.LimitPresenterHeight, true)
                     .Add(x => x.PresenterMaxHeight, 80)
                     .Add(x => x.MultiSelectionTextFunc, values => $"{values.Count} selected")
                     .Add(x => x.SelectedValues, new HashSet<int?> { 1, 2, 3 }));
 
             VisualiserText(cut).Should().Be("3 selected");
+        }
+
+        /// <summary>A single selection that shows its value as a chip is still searchable, through the search box of the popover.</summary>
+        [Test]
+        public async Task EditableSingleSelectionWithChipPresenterSearchesInThePopover()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(2_000),
+                parameters => parameters
+                    .Add(x => x.Editable, true)
+                    .Add(x => x.Clearable, true)
+                    .Add(x => x.EnableFilter, true)
+                    .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.Value, 7)
+                    .Add(x => x.MaxHeight, 300));
+
+            cut.FindAll("button.mud-chip").Should().ContainSingle().Which.TextContent.Trim().Should().Be("7");
+            cut.FindAll("input:not([type=hidden])").Should().BeEmpty("the input has no text to type in, the search box is in the popover");
+            cut.FindAll("button:not(.mud-chip)").Should().ContainSingle("the clear button stays while the value is shown as a chip");
+
+            Open(cut);
+            var searchBox = _provider.Find("input[id$='-autocomplete']");
+            searchBox.GetAttribute("value").Should().BeNullOrEmpty();
+
+            await searchBox.InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "1999" });
+
+            _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-item").Select(x => x.TextContent.Trim()).Should().Equal("1999"));
+
+            await cut.InvokeAsync(() => cut.Instance.HandleOverlayCloseAsync());
+
+            cut.Instance.GetState(x => x.Value).Should().Be(7);
+            cut.FindAll("button.mud-chip").Should().ContainSingle().Which.TextContent.Trim().Should().Be("7");
         }
 
         /// <summary>Selecting an item in single mode does not filter or convert the whole collection.</summary>

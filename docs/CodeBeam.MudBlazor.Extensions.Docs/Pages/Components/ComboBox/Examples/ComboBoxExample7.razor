@@ -1,9 +1,8 @@
 ﻿@namespace MudExtensions.Docs.Examples
-
 <MudGrid>
     <MudItem xs="12" sm="8" Class="d-flex gap-4 align-center justify-center">
-        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant="Variant.Filled" Label="Highlighted" SelectAll=@_selectAll Editable="true" MultiSelection=@_multiselection Modal=@_modal
-                     autocomplete="new-password" Color=@_color Clearable=@_clearable Strict=@_strict Highlight="true" HighlightClass="@(_customHighlightClass ? "mud-theme-primary" : null)" EnableFilter=@_enableFilter>
+        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Filled Label="Highlighted" SelectAll=@_selectAll Editable MultiSelection=@_multiselection Modal=@_modal
+                     autocomplete="new-password" Color=@_color Clearable=@_clearable Strict=@_strict Highlight HighlightClass="@(_customHighlightClass ? "mud-theme-primary" : null)" EnableFilter=@_enableFilter>
             <MudComboBoxItem Value="@("Foo")">Foo</MudComboBoxItem>
             <MudComboBoxItem Value="@("Bar")">Bar</MudComboBoxItem>
             <MudComboBoxItem Value="@("Fizz")">Fizz</MudComboBoxItem>
@@ -14,7 +13,7 @@
             }
         </MudComboBox>
 
-        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant="Variant.Filled" Label="With NoItemsContent" SelectAll=@_selectAll Editable="true" MultiSelection=@_multiselection Modal=@_modal
+        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Filled Label="With NoItemsContent" SelectAll=@_selectAll Editable MultiSelection=@_multiselection Modal=@_modal
                      autocomplete="new-password" Color=@_color Clearable=@_clearable Strict=@_strict EnableFilter=@_enableFilter>
             <ChildContent>
                 <MudComboBoxItem Value="@("Foo")">Foo</MudComboBoxItem>
@@ -35,32 +34,32 @@
 
     <MudItem xs="12" sm="4">
         <MudStack Spacing="4">
-            <MudSelectExtended @bind-Value=@_color ItemCollection="@(Enum.GetValues<Color>())" Variant="Variant.Outlined" Label="Color" Margin="Margin.Dense" Dense="true" />
-            <MudSwitchM3 @bind-Value=@_multiselection Label="Multiselection" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_selectAll Label="SelectAll" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_strict Label="Strict" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_clearable Label="Clearable" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_customHighlightClass Label="Custom Highlight" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_enableFilter Label="Enable Filter" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_modal Label="Modal" Color="Color.Secondary" />
+            <MudSelectExtended @bind-Value=@_color ItemCollection="@(Enum.GetValues<Color>())" Variant=Variant.Outlined Label="Color" Margin=Margin.Dense Dense />
+            <MudSwitchM3 @bind-Value=@_multiselection Label="Multiselection" Color=Color.Secondary />
+            <MudSwitchM3 @bind-Value=@_selectAll Label="SelectAll" Color=Color.Secondary />
+            <MudSwitchM3 @bind-Value=@_strict Label="Strict" Color=Color.Secondary />
+            <MudSwitchM3 @bind-Value=@_clearable Label="Clearable" Color=Color.Secondary />
+            <MudSwitchM3 @bind-Value=@_customHighlightClass Label="Custom Highlight" Color=Color.Secondary />
+            <MudSwitchM3 @bind-Value=@_enableFilter Label="Enable Filter" Color=Color.Secondary />
+            <MudSwitchM3 @bind-Value=@_modal Label="Modal" Color=Color.Secondary />
         </MudStack>
     </MudItem>
 </MudGrid>
 
 @code {
-    private string? _value;
-    private string? _text;
-    private IEnumerable<string>? _selectedValues;
-    private Color _color = Color.Primary;
-    private bool _multiselection;
-    private bool _selectAll;
-    private bool _clearable;
-    private bool _strict;
-    private bool _customHighlightClass;
-    private bool _enableFilter = true;
-    private bool _modal = true;
+    string? _value;
+    string? _text;
+    IEnumerable<string>? _selectedValues;
+    Color _color = Color.Primary;
+    bool _multiselection;
+    bool _selectAll;
+    bool _clearable;
+    bool _strict;
+    bool _customHighlightClass;
+    bool _enableFilter = true;
+    bool _modal = true;
 
-    private string[] states =
+    string[] states =
     {
         "Alabama", "Alaska", "American Samoa", "Arizona",
         "Arkansas", "California", "Colorado", "Connecticut",

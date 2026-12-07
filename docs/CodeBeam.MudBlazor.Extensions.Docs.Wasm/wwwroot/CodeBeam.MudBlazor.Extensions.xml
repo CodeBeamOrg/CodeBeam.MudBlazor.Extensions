@@ -824,10 +824,11 @@
         </member>
         <member name="P:MudExtensions.MudComboBox`1.PresenterMaxHeight">
             <summary>
-            The maximum height in pixels of the selected values in the input. Taller content gets a scrollbar instead of growing the input.
+            The maximum height in pixels of the selected values in the input, while <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/> is true. Taller content gets a scrollbar instead of growing the input.
             </summary>
             <remarks>
-            The default is <c>null</c>, which does not limit the height, except for more than 500 selected values (chips or text) with <see cref="P:MudExtensions.MudComboBox`1.Virtualize"/>:
+            It has no effect while <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/> is false, and without it (the default is <c>null</c>) the height is one line of values.
+            Without <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/> the height is not limited, except for more than 500 selected values (chips or text) with <see cref="P:MudExtensions.MudComboBox`1.Virtualize"/>:
             rendering them all would freeze the page or make the input huge, so the height is then limited to a few rows of values.
             With <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/>, <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> and <see cref="P:MudExtensions.MudComboBox`1.Virtualize"/> the selected values (chips or text) are virtualized as well:
             the values still flow one after another, but they are rendered in chunks and only the visible chunks are rendered.
@@ -839,8 +840,8 @@
             If true, the selected values in the input stop growing the input beyond its default height: more values get a scrollbar instead.
             </summary>
             <remarks>
-            The default is <c>false</c>. It has the same effect as <see cref="P:MudExtensions.MudComboBox`1.PresenterMaxHeight"/> with the height of one line of values,
-            including the virtualization of the selected values. <see cref="P:MudExtensions.MudComboBox`1.PresenterMaxHeight"/> takes precedence when it is set.
+            The default is <c>false</c>. The height is one line of values, or <see cref="P:MudExtensions.MudComboBox`1.PresenterMaxHeight"/> when that is set,
+            including the virtualization of the selected values.
             Chips are always <see cref="F:MudBlazor.Size.Small"/> then, whatever <see cref="P:MudExtensions.MudComboBox`1.ChipSize"/> is, so they fit the line of the input.
             </remarks>
         </member>
@@ -1295,7 +1296,7 @@
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ShowMultiSelectionClearButton">
             <summary>
-            True when the clear button is shown in multi selection: clearable, editable state, and at least one value selected.
+            True when the clear button is shown while the inner input holds no text of the value: clearable, and a value is selected in multi selection or shown by a presenter next to the popover search.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.HasValue(`0)">
@@ -1394,6 +1395,11 @@
             True when the selected value is presented by the data visualiser instead of the text input.
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.UsesPopoverSearch">
+            <summary>
+            True when the search box is in the popover instead of the input: the input shows chips or the values of a multi selection, so it has no text to type in.
+            </summary>
+        </member>
         <member name="M:MudExtensions.MudComboBox`1.ScrollToMiddleAsync(MudExtensions.MudComboBoxItem{`0})">
             <summary>
             Scrolls the popover so the item is in the middle.
@@ -1458,6 +1464,11 @@
         <member name="P:MudExtensions.MudComboBoxItem`1.Disabled">
             <summary>
             Prevents the user from interacting with this item.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.IsDisabled">
+            <summary>
+            Whether the item is disabled by <see cref="P:MudExtensions.MudComboBoxItem`1.Disabled"/> or by the <see cref="P:MudExtensions.MudComboBox`1.ItemDisabledFunc"/> of the combobox.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.Ripple">

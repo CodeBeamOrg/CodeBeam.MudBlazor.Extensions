@@ -20,16 +20,17 @@ namespace MudExtensions
             {
                 var color = MudComboBox?.Color.ToDescriptionString();
                 var bordered = MudComboBox?.Bordered == true;
+                var disabled = IsDisabled;
 
                 return new CssBuilder("mud-combobox-item")
                     .AddClass($"mud-combobox-item-{MudComboBox?.Dense.ToDescriptionString()}")
-                    .AddClass("mud-ripple", Ripple && !Disabled)
+                    .AddClass("mud-ripple", Ripple && !disabled)
                     .AddClass("mud-combobox-item-gutters")
                     .AddClass("mud-combobox-item-clickable")
-                    .AddClass("mud-combobox-item-hilight", Active && !Disabled)
-                    .AddClass("mud-combobox-item-hilight-selected", Active && Selected && !Disabled)
-                    .AddClass($"mud-selected-item mud-{color}-text mud-{color}-hover", Selected && !Disabled)
-                    .AddClass("mud-combobox-item-disabled", Disabled)
+                    .AddClass("mud-combobox-item-hilight", Active && !disabled)
+                    .AddClass("mud-combobox-item-hilight-selected", Active && Selected && !disabled)
+                    .AddClass($"mud-selected-item mud-{color}-text mud-{color}-hover", Selected && !disabled)
+                    .AddClass("mud-combobox-item-disabled", disabled)
                     .AddClass("mud-combobox-item-bordered", bordered && Active)
                     .AddClass($"mud-combobox-item-bordered-{color}", bordered && Selected)
                     .AddClass("d-none", !Eligible)
@@ -41,23 +42,41 @@ namespace MudExtensions
         /// <summary>
         /// The inline style of the item. Items of a group are indented under the group header.
         /// </summary>
-        protected string? ItemStyle => new StyleBuilder()
-            .AddStyle("padding-inline-start", MudComboBoxItemGroup<T>.ItemIndent, Group is not null)
-            .AddStyle(Style)
-            .Build();
+        protected string? ItemStyle
+        {
+            get
+            {
+                return new StyleBuilder()
+                    .AddStyle("padding-inline-start", MudComboBoxItemGroup<T>.ItemIndent, Group is not null)
+                    .AddStyle(Style)
+                    .Build();
+            }
+        }
 
         /// <summary>
         /// Whether the item is hidden because its expandable group is collapsed.
         /// </summary>
-        internal bool InCollapsedGroup => Group?.IsCollapsed == true;
+        internal bool InCollapsedGroup
+        {
+            get
+            {
+                return Group?.IsCollapsed == true;
+            }
+        }
 
         /// <summary>
         /// The CSS classes of the text highlighter.
         /// </summary>
-        protected string? HighlighterClassname => MudComboBox is null ? null : new CssBuilder()
-            .AddClass("mud-combobox-highlighter", MudComboBox.Highlight && string.IsNullOrWhiteSpace(MudComboBox.HighlightClass))
-            .AddClass(MudComboBox.HighlightClass, MudComboBox.Highlight)
-            .Build();
+        protected string? HighlighterClassname
+        {
+            get
+            {
+                return MudComboBox is null ? null : new CssBuilder()
+                    .AddClass("mud-combobox-highlighter", MudComboBox.Highlight && string.IsNullOrWhiteSpace(MudComboBox.HighlightClass))
+                    .AddClass(MudComboBox.HighlightClass, MudComboBox.Highlight)
+                    .Build();
+            }
+        }
 
         /// <summary>
         /// The element id used to scroll to the item.
@@ -68,10 +87,10 @@ namespace MudExtensions
         /// The parent select component
         /// </summary>
         [CascadingParameter]
-        private MudComboBox<T>? MudComboBox { get; set; }
+MudComboBox<T>? MudComboBox { get; set; }
 
         [CascadingParameter]
-        private MudComboBoxItemGroup<T>? Group { get; set; }
+MudComboBoxItemGroup<T>? Group { get; set; }
 
         /// <summary>
         /// Prevents the user from interacting with this item.
@@ -79,6 +98,11 @@ namespace MudExtensions
         [Parameter]
         [Category(CategoryTypes.General.Behavior)]
         public bool Disabled { get; set; }
+
+        /// <summary>
+        /// Whether the item is disabled by <see cref="Disabled"/> or by the <see cref="MudComboBox{T}.ItemDisabledFunc"/> of the combobox.
+        /// </summary>
+        internal bool IsDisabled => Disabled || MudComboBox?.ItemDisabledFunc?.Invoke(Value) == true;
 
         /// <summary>
         /// Shows a ripple effect when the user clicks the button.
@@ -171,7 +195,7 @@ namespace MudExtensions
         /// <summary>
         /// The text shown for the item when no child content is used.
         /// </summary>
-        protected string? DisplayString
+        protected internal string? DisplayString
         {
             get
             {
@@ -203,10 +227,10 @@ namespace MudExtensions
         /// Syncs the selected state from the combobox and re-renders the item.
         /// </summary>
         /// <returns></returns>
-        public async Task ForceUpdate()
+        public Task ForceUpdate()
         {
             SyncSelected();
-            await InvokeAsync(StateHasChanged);
+            return InvokeAsync(StateHasChanged);
         }
 
         /// <inheritdoc />
@@ -282,8 +306,7 @@ namespace MudExtensions
                 return;
             }
 
-            var current = MudComboBox.GetState(x => x.Value);
-            Selected = current is null ? Value is null : current.Equals(Value);
+            Selected = MudComboBox.ValuesEqual(MudComboBox.GetState(x => x.Value), Value);
         }
 
         /// <summary>
