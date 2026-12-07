@@ -1,22 +1,183 @@
 ﻿class MudScrollManagerExtended {
 
-    scrollToMiddle(parentId, childId) {
+    _latestScrollRequests = new Map();
 
+    // Centers the child inside the scrollable parent. It never scrolls the document.
+    // Right after the popover opens it may not be laid out yet, so it retries for a few frames.
+    // A newer call for the same parent cancels the retries of the older one.
+    // With instant, a scrollable parent (vertical scrollbar) jumps to the target even if CSS says scroll-behavior: smooth. Callers that don't ask for it keep the default behavior.
+    scrollToMiddle(parentId, childId, attempts = 10, token = null, instant = false) {
+        if (token === null) {
+            token = {};
+        }
+        this._latestScrollRequests.set(parentId, token);
+
+        const parent = document.getElementById(parentId);
+        const child = document.getElementById(childId);
+
+        if (!parent || !child || !child.offsetParent) {
+            if (attempts > 0) {
+                requestAnimationFrame(() => {
+                    if (this._latestScrollRequests.get(parentId) === token) {
+                        this.scrollToMiddle(parentId, childId, attempts - 1, token, instant);
+                    }
+                });
+            }
+            else {
+                this._latestScrollRequests.delete(parentId);
+            }
+            return;
+        }
+
+        this._latestScrollRequests.delete(parentId);
+
+        // Bounding rects are used instead of offsetTop, because the offsetParent of the child is not always the scroll container.
+        // The scale compensates the transform of the opening popover animation.
+        const parentRect = parent.getBoundingClientRect();
+        const childRect = child.getBoundingClientRect();
+        const scale = parent.offsetHeight > 0 && parentRect.height > 0 ? parentRect.height / parent.offsetHeight : 1;
+        const childTop = (childRect.top - parentRect.top) / scale + parent.scrollTop - parent.clientTop;
+        const childHeight = childRect.height / scale;
+        const target = childTop - (parent.clientHeight - childHeight) / 2;
+        const max = Math.max(0, parent.scrollHeight - parent.clientHeight);
+
+        const top = Math.min(Math.max(0, target), max);
+
+        if (instant && max > 0) {
+            parent.scrollTo({ top: top, behavior: "instant" });
+        }
+        else {
+            parent.scrollTop = top;
+        }
+    }
+
+    // Unlike the core scroll manager, this never falls back to scrolling the document when the element is missing.
+    // The popover content may not be in the DOM or visible yet right after the menu opens, so it retries for a few frames.
+    scrollToOffset(parentId, top, attempts = 10, instant = false) {
         let parent = document.getElementById(parentId);
-        let child = document.getElementById(childId);
 
-        if (!parent || !child) {
+        if (!parent || !parent.offsetParent) {
+            if (attempts > 0) {
+                requestAnimationFrame(() => this.scrollToOffset(parentId, top, attempts - 1, instant));
+            }
             return;
         }
 
-        if (!child.offsetParent) {
+        if (instant && parent.scrollHeight > parent.clientHeight) {
+            parent.scrollTo({ top: top, behavior: "instant" });
+        }
+        else {
+            parent.scrollTop = top;
+        }
+    }
+
+    // Keeps --mud-combobox-sticky-top of the scroll container equal to the height of its sticky header (search and select all),
+    // so that sticky group headers stay visible below it instead of being covered.
+    observeStickyHeader(parentId, headerId) {
+        const parent = document.getElementById(parentId);
+        const header = document.getElementById(headerId);
+        if (!parent || !header) {
             return;
         }
 
-        parent.scrollTop = (child.offsetTop - parent.offsetHeight) + (parent.offsetHeight / 2) + (child.offsetHeight / 2);
+        const update = () => parent.style.setProperty("--mud-combobox-sticky-top", header.offsetHeight + "px");
+        const current = parent._stickyHeaderObserver;
+        if (current && current.header === header) {
+            // The style attribute may have been rewritten by a render.
+            update();
+            return;
+        }
+
+        if (current) {
+            current.observer.disconnect();
+        }
+        const observer = new ResizeObserver(update);
+        observer.observe(header);
+        parent._stickyHeaderObserver = { header, observer };
+        update();
     }
 };
 window.mudScrollManagerExtended = new MudScrollManagerExtended();
+
+// A height-limited presenter (data-mud-wheel-step) shows only a line or a few: a wheel notch (about 100px) would skip several lines of values.
+// So a notch scrolls to the next or previous line of values or chips. It is a document listener, so it keeps working when Blazor recreates the element.
+{
+    // The top of every rendered line of chips or values, in scroll coordinates. The virtualizer replaces estimated spacers by real chunks while scrolling,
+    // so line positions can't be calculated from the scroll position: they are measured from the rendered elements.
+    const lineTops = el => {
+        const elTop = el.getBoundingClientRect().top + el.clientTop;
+        const tops = new Set();
+        for (const item of el.querySelectorAll(".mud-chip, .mud-combobox-presenter-value")) {
+            const style = getComputedStyle(item);
+            const isChip = item.classList.contains("mud-chip");
+            const lineHeight = parseFloat(style.lineHeight);
+            for (const rect of item.getClientRects()) {
+                let offset = 0;
+                if (isChip) {
+                    offset = parseFloat(style.marginTop) || 0;
+                }
+                else if (lineHeight > rect.height) {
+                    offset = (lineHeight - rect.height) / 2;
+                }
+                tops.add(Math.round(rect.top - elTop + el.scrollTop - offset));
+            }
+        }
+        return [...tops].sort((a, b) => a - b);
+    };
+
+    let remainder = 0;
+    document.addEventListener("wheel", e => {
+        const el = e.target instanceof Element ? e.target.closest("[data-mud-wheel-step]") : null;
+        if (!el || e.ctrlKey || e.deltaY === 0 || el.scrollHeight <= el.clientHeight) {
+            return;
+        }
+
+        const dir = e.deltaY > 0 ? 1 : -1;
+        const atEnd = dir > 0 ? el.scrollTop + el.clientHeight >= el.scrollHeight - 1 : el.scrollTop <= 0;
+        if (atEnd) {
+            remainder = 0;
+            return;
+        }
+
+        // The page must not scroll while the presenter does.
+        e.preventDefault();
+        if (Math.sign(remainder) !== dir) {
+            remainder = 0;
+        }
+        // Trackpads send many small deltas: a step is made for every 40px of them, a mouse notch is one step.
+        remainder += e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
+        if (Math.abs(remainder) < 40) {
+            return;
+        }
+        remainder = 0;
+
+        // A partly visible line counts as the line above the next one, so scrolling up completes it and scrolling down skips to the next.
+        const current = el.scrollTop;
+        const tops = lineTops(el);
+        let target = null;
+        if (dir > 0) {
+            target = tops.find(t => t > current + 1) ?? null;
+        }
+        else {
+            target = tops.findLast(t => t < current - 1) ?? null;
+        }
+
+        // Nothing rendered in that direction yet (the virtualizer is catching up): move by one line.
+        if (target === null) {
+            let step = parseFloat(getComputedStyle(el).lineHeight);
+            const chip = el.querySelector(".mud-chip");
+            if (chip) {
+                step = chip.offsetHeight;
+            }
+            if (!(step > 0)) {
+                step = el.clientHeight;
+            }
+            target = current + dir * step;
+        }
+
+        el.scrollTo({ top: target, behavior: "instant" });
+    }, { passive: false });
+}
 
 function auto_size(element) {
     element.style.height = "5px";

@@ -1,7 +1,9 @@
 ﻿@namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 
 <MudPopoverProvider></MudPopoverProvider>
-<MudComboBox @ref="_combobox" T="string" ValueChanged="ValueChanged" SelectedValuesChanged="ValuesChanged" MultiSelection="MultiSelection">
+<MudComboBox @ref="_combobox" T="string" ValueChanged="ValueChanged" SelectedValuesChanged="ValuesChanged" MultiSelection="MultiSelection"
+             ItemCollection="@ItemValues" ItemDisabledFunc="@DisabledFunc">
     <MudComboBoxItem @ref="FirstItem" T="string" Value="@("1")" />
     <MudComboBoxItem @ref="SecondItem" T="string" Value="@("2")" />
     <MudComboBoxItem @ref="ThirdItem" T="string" Value="@("3")" />
@@ -11,6 +13,12 @@
 @code {
     [Parameter]
     public bool MultiSelection { get; set; }
+
+    readonly string?[] _items = ["1", "2", "3", "4"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
+
+    Func<string?, bool>? DisabledFunc => UseItemCollection ? (x => x == "4") : null;
 
     public int ValueChangeCount { get; set; }
     public int ValuesChangeCount { get; set; }

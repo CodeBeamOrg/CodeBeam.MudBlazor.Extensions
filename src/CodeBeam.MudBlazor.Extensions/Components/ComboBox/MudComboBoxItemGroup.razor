@@ -1,0 +1,33 @@
+@namespace MudExtensions
+@typeparam T
+@inherits MudComponentBase
+
+<CascadingValue Value="@this" IsFixed="true">
+    <MudListSubheaderExtended T="T" Class="@HeaderClassname" Style="@HeaderStyle" Sticky="@Sticky" @attributes="@HeaderAttributes">
+        @if (ShowCheckbox)
+        {
+            var values = GetSelectableValues();
+            <MudCheckBox T="bool?" TriState="true" Class="me-4" Dense
+                         Value="@MudComboBox!.GetGroupSelectedState(values)" ValueChanged="@(_ => MudComboBox.ToggleGroupAsync(values))"
+                         Size="@MudComboBox.CheckBoxSize"
+                         Color="@MudComboBox.EffectiveCheckBoxCheckedColor"
+                         UnCheckedColor="@MudComboBox.EffectiveCheckBoxUnCheckedColor"
+                         IndeterminateIcon="@MudComboBox.IndeterminateIcon"
+                         Disabled="@(values.Count == 0)" />
+        }
+        @Text
+        @if (Expandable)
+        {
+            <MudIcon Class="ms-auto" Icon="@(IsExpanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" />
+        }
+    </MudListSubheaderExtended>
+    @if (Expandable)
+    {
+        @* The items stay rendered when collapsed, so their selection and text keep working. *@
+        <div class="@(IsCollapsed ? "d-none" : null)">@ChildContent</div>
+    }
+    else
+    {
+        @ChildContent
+    }
+</CascadingValue>

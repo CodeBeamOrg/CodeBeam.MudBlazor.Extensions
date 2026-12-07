@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Services;
 using MudBlazor.Utilities;
@@ -25,32 +26,56 @@ namespace MudExtensions
         {
             Adornment = Adornment.End;
             IconSize = Size.Medium;
-            //base.SkipUpdateProcessOnSetParameters = true;
+        }
+
+        private string? _searchStringField;
+        private bool _searchStringIsValueText;
+
+        /// <summary>
+        /// The text used to filter the items. Assigning it means the text was typed.
+        /// </summary>
+        internal string? _searchString
+        {
+            get => _searchStringField;
+            set
+            {
+                // The bound input writes the text back after it was set from the value, which is not typing.
+                if (_searchStringIsValueText && string.Equals(_searchStringField, value, StringComparison.Ordinal))
+                    return;
+
+                _searchStringField = value;
+                _searchStringIsValueText = false;
+            }
         }
 
         /// <summary>
-        /// Protected search string converter.
+        /// Sets the search string to the text of the selected value. That text is not a filter, so the items stay unfiltered until text is typed.
         /// </summary>
-        /// <param name="value"></param>
-        protected internal void SetSearchString(T value)
+        private void SetSearchStringFromValue(string? text)
         {
-            _searchString = ConvertSet(value);
+            _searchStringField = text;
+            _searchStringIsValueText = true;
         }
 
-        internal string? _searchString { get; set; }
+        /// <summary>
+        /// Whether typed text currently filters the items.
+        /// </summary>
+        internal bool HasActiveFilter => Editable && EnableFilter && !_searchStringIsValueText && !string.IsNullOrWhiteSpace(_searchStringField);
 
         /// <summary>
         /// Item list of ComboBox.
         /// </summary>
         public List<MudComboBoxItem<T>> Items { get; set; } = new();
+        /// <summary>
+        /// The item that currently has the keyboard highlight.
+        /// </summary>
         internal MudComboBoxItem<T>? _lastActivatedItem;
 
-        /// <summary>
-        /// Eligible items of ComboBox.
-        /// </summary>
-        protected internal List<MudComboBoxItem<T>> EligibleItems { get; set; } = new();
         private MudInputExtended<string?> _inputReference = new();
         private MudTextFieldExtended<string?> _searchbox = new();
+        /// <summary>
+        /// Whether the popover is open.
+        /// </summary>
         internal bool _isOpen;
 
         /// <summary>
@@ -78,20 +103,14 @@ namespace MudExtensions
         /// <summary>
         /// CSS classes for popover content.
         /// </summary>
+        /// <remarks>
+        /// A closed popover is only hidden, not display none. It keeps its size and its position set by MudBlazor, so it opens in place.
+        /// Only classes are used for this, a style change would reset the position MudBlazor set on the element.
+        /// </remarks>
         protected string PopoverClassname =>
             new CssBuilder()
-            .AddClass("d-none", _isOpen == false)
+            .AddClass("mud-combobox-popover-closed invisible pe-none", _isOpen == false)
             .AddClass(PopoverClass)
-            .Build();
-
-        /// <summary>
-        /// CSS styles for mock input.
-        /// </summary>
-        protected string MockInputStylename =>
-            new StyleBuilder()
-            .AddStyle("height: auto")
-            .AddStyle("min-height: 1.1876em")
-            .AddStyle("display", "inline", ReadValue != null || SelectedValues?.Any() == true)
             .Build();
 
         /// <summary>
@@ -112,6 +131,10 @@ namespace MudExtensions
 
         private readonly string _elementId = string.Concat("combobox_", Guid.NewGuid().ToString().AsSpan(0, 8));
         private readonly string _popoverId = string.Concat("comboboxpopover_", Guid.NewGuid().ToString().AsSpan(0, 8));
+        private string _stickyHeaderId => $"{_popoverId}-header";
+
+        // In multi selection the search and select all stay on top of the list, sticky group headers have to stack below them.
+        internal bool HasStickyHeader => MultiSelection && (SelectAll || Editable);
 
         /// <summary>
         /// If true, combobox goes to autocomplete mode.
@@ -168,7 +191,7 @@ namespace MudExtensions
         [Parameter] public EventCallback OnClose { get; set; }
 
         /// <summary>
-        /// Add the MudComboBoxItems here.
+        /// Add the MudComboBoxItems here. Ignored when <see cref="ItemCollection"/> is set, because the items are then generated from the collection.
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListBehavior)]
@@ -238,6 +261,15 @@ namespace MudExtensions
         public bool SelectValueOnTab { get; set; }
 
         /// <summary>
+        /// If true, the first item is highlighted when the menu opens and nothing is selected. Default is true.
+        /// It never applies when there is already a selection.
+        /// If false, the first item is only the starting point for the keyboard, without a highlight.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Selecting)]
+        public bool HighlightFirstItemOnOpen { get; set; } = true;
+
+        /// <summary>
         /// User class names for the popover, separated by space
         /// </summary>
         [Parameter]
@@ -250,6 +282,14 @@ namespace MudExtensions
         [Parameter]
         [Category(CategoryTypes.List.Behavior)]
         public string? SearchBoxPlaceholder { get; set; }
+
+        /// <summary>
+        /// The typography of the <see cref="MudBlazor.MudBaseInput{T}.Placeholder"/> text.
+        /// </summary>
+        /// <remarks>The default is <see cref="Typo.body1"/></remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.Appearance)]
+        public Typo PlaceholderTypo { get; set; } = Typo.body1;
 
         /// <summary>
         /// If true, compact vertical padding will be applied to all Select items.
@@ -322,6 +362,190 @@ namespace MudExtensions
         public ValuePresenter InputPresenter { get; set; } = ValuePresenter.Text;
 
         /// <summary>
+        /// The maximum height in pixels of the selected values in the input. Taller content gets a scrollbar instead of growing the input.
+        /// </summary>
+        /// <remarks>
+        /// The default is <c>null</c>, which does not limit the height, except for more than 500 selected values (chips or text) with <see cref="Virtualize"/>:
+        /// rendering them all would freeze the page or make the input huge, so the height is then limited to a few rows of values.
+        /// With <see cref="MultiSelection"/>, <see cref="ItemCollection"/> and <see cref="Virtualize"/> the selected values (chips or text) are virtualized as well:
+        /// the values still flow one after another, but they are rendered in chunks and only the visible chunks are rendered.
+        /// This does not apply when <see cref="MultiSelectionTextFunc"/> is set.
+        /// </remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.Appearance)]
+        public int? PresenterMaxHeight { get; set; }
+
+        /// <summary>
+        /// If true, the selected values in the input stop growing the input beyond its default height: more values get a scrollbar instead.
+        /// </summary>
+        /// <remarks>
+        /// The default is <c>false</c>. It has the same effect as <see cref="PresenterMaxHeight"/> with the height of one line of values,
+        /// including the virtualization of the selected values. <see cref="PresenterMaxHeight"/> takes precedence when it is set.
+        /// Chips are always <see cref="Size.Small"/> then, whatever <see cref="ChipSize"/> is, so they fit the line of the input.
+        /// </remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.Appearance)]
+        public bool LimitPresenterHeight { get; set; }
+
+        /// <summary>
+        /// If true, the width of the combobox fits its longest item instead of the available width.
+        /// </summary>
+        /// <remarks>
+        /// The default is <c>false</c>. It requires <c>FullWidth</c> to be <c>false</c>. The width follows the longest item (its text, or its content with <see cref="ValuePresenter.ItemContent"/>),
+        /// the label or placeholder when that is longer, and the adornments. Selected values that do not fit in that width wrap or scroll, like with a fixed width.
+        /// </remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.Appearance)]
+        public bool FitContent { get; set; }
+
+        private string OuterClassname =>
+            new CssBuilder("mud-select-extended")
+            .AddClass("mud-width-content", FitContent && !FullWidth)
+            .Build();
+
+        // The widest item has the longest text. Without a custom width this is only an approximation, but it is the same one MudSelect uses.
+        private string? _longestText;
+        private ICollection<T?>? _longestSource;
+        private int _longestSourceCount;
+        private Func<T?, string?>? _longestToStringFunc;
+
+        private (string Text, MudComboBoxItem<T>? Item) GetLongestItem()
+        {
+            var source = ItemCollection;
+            if (source is not null)
+            {
+                if (!ReferenceEquals(_longestSource, source) || _longestSourceCount != source.Count || _longestToStringFunc != ToStringFunc)
+                {
+                    _longestText = source.Select(x => ConvertSet(x) ?? string.Empty).MaxBy(x => x.Length) ?? string.Empty;
+                    _longestSource = source;
+                    _longestSourceCount = source.Count;
+                    _longestToStringFunc = ToStringFunc;
+                }
+                return (_longestText ?? string.Empty, null);
+            }
+
+            MudComboBoxItem<T>? longest = null;
+            var longestText = string.Empty;
+            foreach (var item in CollectionsMarshal.AsSpan(Items))
+            {
+                var text = ConvertSet(item.Value) ?? string.Empty;
+                if (longest is null || text.Length > longestText.Length)
+                {
+                    longest = item;
+                    longestText = text;
+                }
+            }
+            return (longestText, longest);
+        }
+
+        // Without an explicit PresenterMaxHeight, the limit is one line of the input, so the input keeps its default height.
+        // 1lh is the line height the value area inherits from MudBlazor's .mud-input, so it follows MudBlazor instead of a copied value.
+        private const string InputLineHeight = "1lh";
+
+        private bool IsSingleLinePresenter => LimitPresenterHeight && PresenterMaxHeight is not > 0;
+
+        private bool IsSingleLineChips => IsSingleLinePresenter && InputPresenter == ValuePresenter.Chip;
+
+        // A limited presenter shows a single line, which only small chips fit in.
+        private Size EffectiveChipSize => LimitPresenterHeight ? Size.Small : ChipSize;
+
+        private float ChipHeight => EffectiveChipSize switch { Size.Small => 24f, Size.Large => 40f, _ => 32f };
+
+        // The chips of one line have no vertical margin.
+        private string? LimitedChipStyle => IsSingleLineChips ? "margin: 0 4px 0 0; vertical-align: top" : null;
+
+        // A chip line is its size plus the 4px margin around it. In one line mode the margin is gone, and the text line is the line height of the input.
+        private float PresenterLineHeight => IsSingleLineChips ? ChipHeight
+            : InputPresenter == ValuePresenter.Text || IsSingleLinePresenter ? 19f
+            : ChipHeight + 8f;
+
+        // Rendering every value of a huge selection freezes the page or grows the input without end, so past this many values an unlimited presenter gets a height limit as well.
+        private const int MaxUnlimitedChipCount = 500;
+
+        private bool UseImplicitPresenterLimit => !LimitPresenterHeight
+            && PresenterMaxHeight is not > 0
+            && CanVirtualizePresenter
+            && SelectedValues?.Count() > MaxUnlimitedChipCount;
+
+        private string? EffectivePresenterMaxHeight => PresenterMaxHeight is > 0
+            ? $"{PresenterMaxHeight}px"
+            : IsSingleLineChips ? Px(ChipHeight)
+            : LimitPresenterHeight ? InputLineHeight
+            : UseImplicitPresenterLimit ? Px(PresenterChunkHeight) : null;
+
+        // A chip line is higher than the line of the input. The negative margin lets the chips use the vertical padding of the input,
+        // so the input keeps its default height whatever the chip size is. The chips sit a little lower than the exact center, which looks centered next to the label and adornments.
+        // The offset moves margin from bottom to top, so the height does not change.
+        private const float LimitedChipOffset = 2f;
+
+        private string DataVisualiserStyle => (EffectivePresenterMaxHeight is { } maxHeight
+            ? $"flex-basis: content; flex-grow: 0; max-height: {maxHeight}; overflow-y: auto"
+                + (IsSingleLineChips ? $"; margin: calc(({InputLineHeight} - {Px(ChipHeight)}) / 2 + {Px(LimitedChipOffset)}) 0 calc(({InputLineHeight} - {Px(ChipHeight)}) / 2 - {Px(LimitedChipOffset)})" : "")
+            : "flex-basis: content; flex-grow: 0")
+            + RaisedAboveOverlayStyle;
+
+        // A modal overlay covers the input while the menu is open, so the selected values are raised above it, like the clear button.
+        // Otherwise a click on a chip would hit the overlay and close the menu instead of moving to that value.
+        private string RaisedAboveOverlayStyle => _isOpen && GetModal() ? "; position: relative; z-index: calc(var(--mud-zindex-popover, 1200) + 2)" : "";
+
+        private static string Px(float value) => $"{value.ToString(System.Globalization.CultureInfo.InvariantCulture)}px";
+
+        // A selection that fits in one chunk is rendered directly: there is nothing to virtualize, and the virtualizer's first render would flash a scrollbar.
+        private bool UseVirtualizedPresenter => EffectivePresenterMaxHeight is not null
+            && SelectedValues?.Count() > PresenterChunkSize
+            && CanVirtualizePresenter;
+
+        private bool CanVirtualizePresenter => Virtualize
+            && MultiSelection
+            && ItemCollection is not null
+            && MultiSelectionTextFunc is null
+            && InputPresenter is ValuePresenter.Chip or ValuePresenter.Text;
+
+        private int PresenterChunkSize => InputPresenter == ValuePresenter.Chip ? 20 : 50;
+
+        // Estimated height of a chunk, only affecting the scrollbar length: the values themselves flow and wrap inline.
+        private float PresenterChunkHeight => PresenterLineHeight * (InputPresenter == ValuePresenter.Chip ? 5 : 4);
+
+        private List<T?[]>? _presenterChunks;
+        private IEnumerable<T?>? _presenterValuesSelection;
+        private ICollection<T?>? _presenterValuesSource;
+        private int _presenterValuesSourceCount;
+
+        /// <summary>
+        /// The selected values in collection order, split in chunks, for the virtualized presenter. It is rebuilt when the selection or the collection changes.
+        /// </summary>
+        private List<T?[]> GetPresenterChunks()
+        {
+            var source = ItemCollection;
+            var selection = SelectedValues;
+            if (_presenterChunks is null
+                || !ReferenceEquals(_presenterValuesSelection, selection)
+                || !ReferenceEquals(_presenterValuesSource, source)
+                || _presenterValuesSourceCount != source?.Count
+                || _presenterChunkSize != PresenterChunkSize)
+            {
+                _presenterChunkSize = PresenterChunkSize;
+                _presenterChunks = GetSelectedCollectionValues().Chunk(_presenterChunkSize).ToList();
+                _presenterValuesSelection = selection;
+                _presenterValuesSource = source;
+                _presenterValuesSourceCount = source?.Count ?? 0;
+            }
+            return _presenterChunks;
+        }
+
+        private int _presenterChunkSize;
+
+        private bool IsLastPresenterChunk(T?[] chunk) => ReferenceEquals(chunk, _presenterChunks![^1]);
+
+        // The text presenter renders every value in its own span, so that clicking a value scrolls to it like clicking a chip does.
+        // A selection larger than a chunk is only split in values when it is virtualized, otherwise it stays one text.
+        private bool UseClickableText => InputPresenter == ValuePresenter.Text
+            && MultiSelection
+            && MultiSelectionTextFunc is null
+            && ItemCollection is not null
+            && SelectedValues?.Count() <= PresenterChunkSize;
+
+        /// <summary>
         /// The items' visual in popover.
         /// </summary>
         /// <remarks>The default is <see cref="ValuePresenter.Text"/></remarks>
@@ -352,9 +576,9 @@ namespace MudExtensions
         public bool? Modal { get; set; } = true;
 
         /// <summary>
-        /// 
+        /// Whether the overlay behind the popover is modal. Falls back to the popover service option when <see cref="Modal"/> is not set.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>True when the overlay is modal.</returns>
         protected bool GetModal() => Modal ?? PopoverService.PopoverOptions.ModalOverlay;
 
         /// <summary>
@@ -387,13 +611,67 @@ namespace MudExtensions
         [Category(CategoryTypes.FormComponent.ListBehavior)]
         public Func<T?, string?, string?, bool>? SearchFunc { get; set; }
 
-        //[Parameter]
-        //[Category(CategoryTypes.FormComponent.Behavior)]
-        //public ICollection<T> ItemCollection { get; set; } = null;
+        /// <summary>
+        /// The values to show as items. When set, the items are generated from the collection and <see cref="ChildContent"/> (the MudComboBoxItems) is ignored.
+        /// Selection, filtering and keyboard navigation work on the collection, so they also work for items that are not rendered.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListBehavior)]
+        public ICollection<T?>? ItemCollection { get; set; }
 
-        //[Parameter]
-        //[Category(CategoryTypes.List.Behavior)]
-        //public bool Virtualize { get; set; }
+        /// <summary>
+        /// Returns the group name of a value, to show the <see cref="ItemCollection"/> items under group headers. Only works if ItemCollection parameter is not null.
+        /// Items with the same name are shown together, in order of their first appearance in the collection. Items without a name (null or empty) have no header.
+        /// Use <see cref="MudComboBoxItemGroup{T}"/> to group declared items.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public Func<T?, string?>? GroupBy { get; set; }
+
+        /// <summary>
+        /// If true, the group headers produced by <see cref="GroupBy"/> remain on top until the next header comes to top.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public bool GroupSticky { get; set; }
+
+        /// <summary>
+        /// If true, the group headers produced by <see cref="GroupBy"/> collapse and expand their items, like a tree node. Use <see cref="MudComboBoxItemGroup{T}.Expandable"/> for declared groups.
+        /// While the combobox filters, the groups are shown expanded so the matches are visible.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public bool GroupExpandable { get; set; }
+
+        /// <summary>
+        /// The expanded state the <see cref="GroupBy"/> groups start with. Works only if <see cref="GroupExpandable"/> is true.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public bool GroupInitiallyExpanded { get; set; }
+
+        /// <summary>
+        /// If true, only the items in view are rendered. Only works if ItemCollection parameter is not null.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public bool Virtualize { get; set; }
+
+        /// <summary>
+        /// The number of additional items rendered before and after the visible region of a virtualized list. The default is 3.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public int OverscanCount { get; set; } = 3;
+
+        /// <summary>
+        /// The height of an item in pixels. It is used to virtualize the list and to scroll to items that are not rendered.
+        /// If not set, it is derived from the Dense parameter (48, 40, 32 or 24), and from the checkbox size when the checkboxes make the items taller.
+        /// Set it when the items have a custom height.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public float? ItemSize { get; set; }
 
         /// <summary>
         /// If true, clear button forced to show even on readonly or disabled ComboBox.
@@ -421,7 +699,7 @@ namespace MudExtensions
         [Category(CategoryTypes.List.Behavior)]
         public Variant ChipVariant { get; set; } = Variant.Filled;
 
-        /// <remarks>The default is <see cref="Size.Small"/></remarks>
+        /// <remarks>The default is <see cref="Size.Small"/>. It is ignored while <see cref="LimitPresenterHeight"/> is true, chips are small then.</remarks>
         [Parameter]
         [Category(CategoryTypes.List.Behavior)]
         public Size ChipSize { get; set; } = Size.Small;
@@ -554,28 +832,17 @@ namespace MudExtensions
         {
             if (singleToMultiselection == true)
             {
-                if (ReadValue == null)
-                {
-                    SelectedValues = new HashSet<T?>();
-                }
-                else
-                {
-                    if (ReadValue is string && string.IsNullOrWhiteSpace(ConvertSet(ReadValue)))
-                    {
-                        SelectedValues = new HashSet<T?>();
-                    }
-                    else
-                    {
-                        SelectedValues = new HashSet<T?>() { ReadValue };
-                    }
-
-                }
+                // A selection that the parent assigned together with the switch (e.g. when it resets its state) wins over the single value.
+                if (_selectedValuesAssignedByParent && CurrentSelectedValues.Count > 0)
+                    return;
+                var hasValue = ReadValue is not null && !(ReadValue is string && string.IsNullOrWhiteSpace(ConvertSet(ReadValue)));
+                SetSelectedValues(hasValue ? [ReadValue] : []);
                 await SelectedValuesChanged.InvokeAsync(_selectedValues);
             }
             else
             {
                 await SetValueAndUpdateTextAsync(SelectedValues.LastOrDefault(), false);
-                _searchString = ConvertSet(SelectedValues.LastOrDefault());
+                SetSearchStringFromValue(ConvertSet(SelectedValues.LastOrDefault()));
             }
         }
 
@@ -585,21 +852,8 @@ namespace MudExtensions
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.FormComponent.Behavior)]
-        public IEqualityComparer<T?>? Comparer
-        {
-            get => _comparer;
-            set
-            {
-                if (_comparer == value)
-                    return;
-                _comparer = value;
-                // Apply comparer and refresh selected values
-                _selectedValues = new HashSet<T?>(_selectedValues, _comparer);
-                SelectedValues = _selectedValues;
-            }
-        }
+        public IEqualityComparer<T?>? Comparer { get; set; }
 
-        private Func<T?, string?>? _toStringFunc = x => x?.ToString();
         /// <summary>
         /// Defines how values are displayed in the drop-down list
         /// </summary>
@@ -618,34 +872,62 @@ namespace MudExtensions
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.FormComponent.Data)]
+        // The setter is also the way to set the selection from code, so it keeps its logic and the BL0007 advice (auto property) does not apply.
+#pragma warning disable BL0007
         public IEnumerable<T?> SelectedValues
         {
-            get
-            {
-                _selectedValues ??= new HashSet<T?>(_comparer);
-                return _selectedValues;
-            }
+            get => CurrentSelectedValues;
             set
             {
-                var set = value ?? new HashSet<T>(_comparer);
-                if (value == null && _selectedValues == null)
+                if (!ReferenceEquals(value, _parentSelectedValues))
                 {
-                    return;
+                    _parentSelectedValues = value;
+                    _selectedValuesAssignedByParent = true;
                 }
-                if (value != null && _selectedValues != null && _selectedValues.SetEquals(value))
-                {
-                    return;
-                }
-                if (SelectedValues?.Count() == set.Count() && _selectedValues?.All(x => set.Contains(x, _comparer)) == true)
-                    return;
-
-                _selectedValues = new HashSet<T?>(set, _comparer);
-
-                SelectedValuesChanged.InvokeAsync(_selectedValues).CatchAndLog();
-                ForceUpdateItems().CatchAndLog();
-                //Console.WriteLine("SelectedValues setter ended");
+                SetSelectedValues(value);
             }
         }
+
+        // The collection last assigned to the parameter, and whether a different one was assigned in the current parameter update.
+        private IEnumerable<T?>? _parentSelectedValues;
+        private bool _selectedValuesAssignedByParent;
+#pragma warning restore BL0007
+
+        private HashSet<T?> CurrentSelectedValues => _selectedValues ??= CreateSelectionSet();
+
+        /// <summary>
+        /// A set with the combobox comparer, holding the given values.
+        /// </summary>
+        private HashSet<T?> CreateSelectionSet(IEnumerable<T?>? values = null)
+            => values is null ? new HashSet<T?>(_comparer) : new HashSet<T?>(values, _comparer);
+
+        /// <summary>
+        /// Sets the selected values. Nothing happens when they are the same as the current ones, otherwise the bound value is updated and the items are refreshed.
+        /// </summary>
+        private void SetSelectedValues(IEnumerable<T?>? value)
+        {
+            var current = CurrentSelectedValues;
+            var set = value ?? [];
+            if ((value is not null && current.SetEquals(value))
+                || (current.Count == set.Count() && current.All(x => set.Contains(x, _comparer))))
+                return;
+
+            _selectedValues = CreateSelectionSet(set);
+            SelectedValuesChanged.InvokeAsync(_selectedValues).CatchAndLog();
+            ForceUpdateItems().CatchAndLog();
+        }
+
+        // The comparer is a plain parameter: it is applied to the selected values here, after all parameters are set.
+        private void ApplyComparer()
+        {
+            if (ReferenceEquals(Comparer, _comparer))
+                return;
+
+            _comparer = Comparer;
+            _selectedValues = CreateSelectionSet(_selectedValues);
+        }
+
+        private Task NotifySelectedValuesChangedAsync() => SelectedValuesChanged.InvokeAsync(CreateSelectionSet(SelectedValues));
 
         /// <summary>
         /// Fires when SelectedValues changes.
@@ -659,33 +941,25 @@ namespace MudExtensions
         protected Task UpdateDataVisualiserTextAsync()
         {
             var textList = new List<string?>();
-            if (Items != null && Items.Any())
+            // Only the default multi selection text is built from this list, so the other cases must not pay for scanning the items.
+            var needsTexts = MultiSelection && MultiSelectionTextFunc is null;
+            if (needsTexts && ItemCollection is not null)
             {
-                if (false) // ItemCollection != null
+                textList = GetSelectedCollectionTexts();
+            }
+            else if (needsTexts && Items?.Count > 0)
+            {
+                foreach (var val in SelectedValues)
                 {
-                    //foreach (var val in SelectedValues)
-                    //{
-                    //    var collectionValue = ItemCollection.FirstOrDefault(x => x != null && (Comparer != null ? Comparer.Equals(x, val) : x.Equals(val)));
-                    //    if (collectionValue != null)
-                    //    {
-                    //        textList.Add(Converter.Set(collectionValue));
-                    //    }
-                    //}
-                }
-                else
-                {
-                    foreach (var val in SelectedValues)
+                    if (!Strict && !Items.Select(x => x.Value).Contains(val))
                     {
-                        if (!Strict && !Items.Select(x => x.Value).Contains(val))
-                        {
-                            textList.Add(ConvertSet(val));
-                            continue;
-                        }
-                        var item = Items.FirstOrDefault(x => x != null && (x.Value == null ? val == null : Comparer != null ? Comparer.Equals(x.Value, val) : x.Value.Equals(val)));
-                        if (item != null)
-                        {
-                            textList.Add(!string.IsNullOrWhiteSpace(item.Text) ? item.Text : ConvertSet(item.Value));
-                        }
+                        textList.Add(ConvertSet(val));
+                        continue;
+                    }
+                    var item = Items.FirstOrDefault(x => x is not null && (x.Value == null ? val == null : Comparer is not null ? Comparer.Equals(x.Value, val) : x.Value.Equals(val)));
+                    if (item is not null)
+                    {
+                        textList.Add(!string.IsNullOrWhiteSpace(item.Text) ? item.Text : ConvertSet(item.Value));
                     }
                 }
             }
@@ -712,7 +986,7 @@ namespace MudExtensions
             }
             else
             {
-                var item = Items?.FirstOrDefault(x => ReadValue == null ? x.Value == null : Comparer != null ? Comparer.Equals(ReadValue, x.Value) : ReadValue.Equals(x.Value));
+                var item = ItemCollection is not null ? null : Items?.FirstOrDefault(x => ReadValue == null ? x.Value == null : Comparer is not null ? Comparer.Equals(ReadValue, x.Value) : ReadValue.Equals(x.Value));
                 _dataVisualiserText = item is null
                     ? ConvertSet(ReadValue)
                     : (!string.IsNullOrWhiteSpace(item.Text) ? item.Text : ConvertSet(item.Value));
@@ -722,25 +996,25 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// Sets the value, and optionally the input text and the search string to the text of the new value.
         /// </summary>
-        /// <param name="value"></param>
-        /// <param name="updateText"></param>
-        /// <param name="updateSearchString"></param>
-        /// <param name="force"></param>
+        /// <param name="value">The new value.</param>
+        /// <param name="updateText">Whether the input text is updated.</param>
+        /// <param name="updateSearchString">Whether the search string is set to the text of the value.</param>
+        /// <param name="force">Whether the value is set even if it did not change.</param>
         /// <returns></returns>
         protected async Task UpdateComboBoxValueAsync(T? value, bool updateText = true, bool updateSearchString = false, bool force = false)
         {
             await SetValueAndUpdateTextAsync(value, updateText, force);
             if (updateSearchString)
             {
-                _searchString = ConvertSet(ReadValue);
+                SetSearchStringFromValue(ConvertSet(ReadValue));
                 await _inputReference.SetText(_searchString);
             }
         }
 
         /// <summary>
-        /// 
+        /// The text the data visualiser shows for the selected value(s).
         /// </summary>
         protected internal string? _dataVisualiserText;
 
@@ -758,16 +1032,15 @@ namespace MudExtensions
 
         #region Lifecycle Methods
 
-        /// <summary>
-        /// 
-        /// </summary>
+        /// <inheritdoc />
         protected override void OnInitialized()
         {
             base.OnInitialized();
+            ApplyComparer();
             UpdateIcon();
             if (!MultiSelection && ReadValue != null)
             {
-                _selectedValues = new HashSet<T?>(_comparer) { ReadValue };
+                _selectedValues = CreateSelectionSet([ReadValue]);
             }
             else if (MultiSelection && SelectedValues != null)
             {
@@ -781,19 +1054,23 @@ namespace MudExtensions
         bool _oldBordered;
         Dense _oldDense = Dense.Standard;
         bool _oldReadonly;
-        /// <summary>
-        /// 
-        /// </summary>
+        // The items only have primitive parameters, so Blazor skips them when the combobox re-renders. They read these settings from the combobox.
+        (Size, Color?, Color?, Color, Color) _oldItemAppearance;
+        /// <inheritdoc />
         protected override void OnParametersSet()
         {
             base.OnParametersSet();
+            ApplyComparer();
+            var itemAppearance = (CheckBoxSize, CheckBoxCheckedColor, CheckBoxUnCheckedColor, Color, TextColor);
             if (_oldShowCheckbox != ShowCheckbox ||
                 _oldBordered != Bordered ||
                 _oldDense != Dense ||
-                _oldReadonly != ReadOnly)
+                _oldReadonly != ReadOnly ||
+                _oldItemAppearance != itemAppearance)
             {
                 ForceRenderItems();
             }
+            _oldItemAppearance = itemAppearance;
             _oldShowCheckbox = ShowCheckbox;
             _oldBordered = Bordered;
             _oldDense = Dense;
@@ -804,10 +1081,7 @@ namespace MudExtensions
         bool _firstRendered = false;
         T? _oldValue;
         bool _oldMultiselection = false;
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <returns></returns>
+        /// <inheritdoc />
         protected override async Task OnParametersSetAsync()
         {
             await base.OnParametersSetAsync();
@@ -827,7 +1101,12 @@ namespace MudExtensions
                 {
                     DeselectAllItems();
                     if (ReadValue is not null)
-                        Items.FirstOrDefault(x => x.Value?.Equals(ReadValue) == true).Selected = true;
+                    {
+                        // With a virtualized collection the item might not be rendered.
+                        var selectedItem = Items.FirstOrDefault(x => x.Value?.Equals(ReadValue) == true);
+                        if (selectedItem is not null)
+                            selectedItem.Selected = true;
+                    }
                 }
             }
             if ((ReadValue == null && _oldValue != null) || (ReadValue != null && ReadValue.Equals(_oldValue) == false))
@@ -835,7 +1114,7 @@ namespace MudExtensions
                 await ForceUpdateItems();
                 if (MultiSelection == false)
                 {
-                    _searchString = ConvertSet(ReadValue);
+                    SetSearchStringFromValue(ConvertSet(ReadValue));
                     if (_inputReference != null)
                     {
                         await SetTextCoreAsync(_searchString);
@@ -845,13 +1124,10 @@ namespace MudExtensions
             await UpdateDataVisualiserTextAsync();
             _oldMultiselection = MultiSelection;
             _oldValue = ReadValue;
+            _selectedValuesAssignedByParent = false;
         }
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="firstRender"></param>
-        /// <returns></returns>
+        /// <inheritdoc />
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
 
@@ -885,14 +1161,16 @@ namespace MudExtensions
                 _firstRendered = true;
                 StateHasChanged();
             }
-            //Console.WriteLine("Select rendered");
+
+            if (_isOpen && HasStickyHeader)
+            {
+                try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.observeStickyHeader", _popoverId, _stickyHeaderId); }
+                catch { }
+            }
             await base.OnAfterRenderAsync(firstRender);
         }
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <returns></returns>
+        /// <inheritdoc />
         protected override async ValueTask DisposeAsyncCore()
         {
             await base.DisposeAsyncCore();
@@ -985,23 +1263,23 @@ namespace MudExtensions
 
                 case "Enter":
                 case "NumpadEnter":
-                    var doSelect = _lastActivatedItem is null || !_lastActivatedItem.Selected;
+                    var doSelect = !IsActiveOptionSelected();
 
                     if (_isOpen)
-                        _ = ToggleOption(_lastActivatedItem, doSelect);
+                        _ = ToggleActiveOptionAsync(doSelect);
                     else
                         _ = OpenMenu();
 
                     if (MultiSelection)
                     {
                         if (_isOpen && !doSelect)
-                            _lastActivatedItem?.SetActive(true);
+                            ReactivateActiveOption();
                     }
                     break;
 
                 case "Tab":
                     if (SelectValueOnTab && !MultiSelection)
-                        _ = ToggleOption(_lastActivatedItem, true);
+                        _ = ToggleActiveOptionAsync(true);
                     _ = CloseMenu();
                     break;
 
@@ -1010,7 +1288,7 @@ namespace MudExtensions
                     if (obj.CtrlKey)
                     {
                         if (MultiSelection)
-                            _ = SelectAllItems();
+                            _ = SelectAllFromKeyboardAsync();
                     }
                     break;
             }
@@ -1080,7 +1358,10 @@ namespace MudExtensions
             // While the menu is open, the input loses focus when the user presses an item in the popover.
             // Committing the search string now would clear it and re-render the items before the click completes.
             if (!_isOpen)
+            {
+                ClearChipSelection();
                 await CommitSearchStringAsync();
+            }
 
             await OnBlurredAsync(obj);
         }
@@ -1096,8 +1377,61 @@ namespace MudExtensions
             if (!_isOpen)
                 return;
 
+            // A press on a selected value moves the open menu to that value, so it must not close and reopen (flash).
+            if (!GetModal() && HasPressableValues && await IsPressOnValueAsync())
+            {
+                // The overlay already closed itself and stopped tracking presses. A new instance starts tracking again.
+                _overlayKey++;
+                StateHasChanged();
+                return;
+            }
+
+            if (!_isOpen)
+                return;
+
+            _overlayClosedAt = Environment.TickCount64;
             await CloseMenu();
             await CommitSearchStringAsync();
+        }
+
+        // The overlay close and the pointerdown on the value come from the same press, in either order.
+        // When the close comes first, it waits a moment so the pointerdown of the value can arrive.
+        private const int PressOrderMilliseconds = 40;
+        private long _valuePointerDownAt = NoPress;
+        private bool HasPressableValues => UseClickableText || (InputPresenter == ValuePresenter.Chip && MultiSelection && SelectedValues.Any());
+        private int _overlayKey;
+
+        private void ValuePointerDown() => _valuePointerDownAt = Environment.TickCount64;
+
+        private bool IsValuePressRecent() => Environment.TickCount64 - _valuePointerDownAt < SamePressMilliseconds;
+
+        private async Task<bool> IsPressOnValueAsync()
+        {
+            if (IsValuePressRecent())
+                return true;
+
+            await Task.Delay(PressOrderMilliseconds);
+            return IsValuePressRecent();
+        }
+
+        // Without a modal overlay, the pointerdown on the combobox itself closes the menu, and the click that follows would open it again.
+        // Both events belong to the same press when they are this close to each other.
+        private const int SamePressMilliseconds = 150;
+        private const int ClickAfterPressMilliseconds = 1000;
+        private const long NoPress = -1_000_000;
+        private long _overlayClosedAt = NoPress;
+        private long _controlPointerDownAt = NoPress;
+
+        private void ControlPointerDown() => _controlPointerDownAt = Environment.TickCount64;
+
+        private bool IsClickThatClosedTheMenu()
+        {
+            var now = Environment.TickCount64;
+            var closedByThisPress = now - _overlayClosedAt < ClickAfterPressMilliseconds
+                && Math.Abs(_controlPointerDownAt - _overlayClosedAt) < SamePressMilliseconds;
+            if (closedByThisPress)
+                _overlayClosedAt = NoPress;
+            return closedByThisPress;
         }
 
         private async Task CommitSearchStringAsync()
@@ -1106,6 +1440,12 @@ namespace MudExtensions
             {
                 if (Strict)
                 {
+                    if (ItemCollection is not null)
+                    {
+                        await CommitSearchStringToCollectionAsync();
+                        return;
+                    }
+
                     // Check if the user-provided search string is an exact (case-insensitive) match against an item in the collection.
                     var item = Items.FirstOrDefault(x => ConvertSet(x.Value)?.Equals(_searchString, StringComparison.OrdinalIgnoreCase) == true);
                     if (item is not null)
@@ -1136,10 +1476,49 @@ namespace MudExtensions
             }
         }
 
+        private async Task CommitSearchStringToCollectionAsync()
+        {
+            var collection = ItemCollection!;
+
+            // The text still is the selected value, so there is nothing to commit.
+            // Scanning and converting a large collection would only slow the close down.
+            if (ReadValue is not null && CollectionContains(ReadValue))
+            {
+                var selectedText = ConvertSet(ReadValue);
+                if (_searchString is null || string.Equals(selectedText, _searchString, StringComparison.Ordinal))
+                {
+                    SetSearchStringFromValue(selectedText);
+                    return;
+                }
+            }
+
+            // Check if the user-provided search string is an exact (case-insensitive) match against a value in the collection.
+            // Without typed text nothing can match, so the collection is not scanned. This keeps closing after erasing the text cheap.
+            if (!string.IsNullOrEmpty(_searchString))
+            {
+                foreach (var value in collection)
+                {
+                    if (ConvertSet(value)?.Equals(_searchString, StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        await ToggleOptionCoreAsync(value, true, FindRenderedItem(value));
+                        return;
+                    }
+                }
+            }
+
+            // Restore the previous selected value, if any.
+            if (ReadValue is not null && CollectionContains(ReadValue))
+                await ToggleOptionCoreAsync(ReadValue, true, FindRenderedItem(ReadValue));
+
+            // Remove non-matching search string.
+            else
+                await Clear();
+        }
+
         /// <summary>
-        /// 
+        /// Sets the search string to the text typed in the input.
         /// </summary>
-        /// <param name="val"></param>
+        /// <param name="val">The typed text.</param>
         protected internal void HandleInternalValueChanged(string val)
         {
             _searchString = val;
@@ -1195,9 +1574,96 @@ namespace MudExtensions
         public Task ToggleMenu()
         {
             if (Disabled || ReadOnly)
+            {
+                _hasChipTarget = false;
                 return Task.CompletedTask;
+            }
 
-            return _isOpen ? CloseMenu() : OpenMenu();
+            // A chip click bubbles up to here: an open menu stays open and scrolls to the value of the chip instead of closing.
+            if (_hasChipTarget && _isOpen)
+                return ScrollToChipTargetAsync();
+
+            // Without a modal overlay, pressing the chip closed the menu already: it opens again at the value of the chip.
+            if (_hasChipTarget && IsClickThatClosedTheMenu())
+                return OpenMenu();
+
+            return _isOpen ? CloseMenu() : IsClickThatClosedTheMenu() ? Task.CompletedTask : OpenMenu();
+        }
+
+        private T? _chipTarget;
+        private bool _hasChipTarget;
+        private T? _selectedChip;
+        private bool _hasSelectedChip;
+
+        /// <summary>
+        /// Keeps the value of the chip that the user selected by clicking it.
+        /// </summary>
+        /// <param name="value">The value of the selected chip.</param>
+        /// <returns></returns>
+        protected Task ChipSelectionChanged(T? value)
+        {
+            _selectedChip = value;
+            _hasSelectedChip = value is not null;
+            return Task.CompletedTask;
+        }
+
+        // A selected chip only lasts while the combobox has focus: the chipset is given an empty selection again.
+        private void ClearChipSelection()
+        {
+            if (!_hasSelectedChip)
+                return;
+
+            _selectedChip = default;
+            _hasSelectedChip = false;
+            StateHasChanged();
+        }
+
+        /// <summary>
+        /// Remembers the value of the clicked chip. The click then reaches the input, which opens the menu at this value.
+        /// </summary>
+        /// <param name="value">The value of the chip.</param>
+        /// <returns></returns>
+        protected Task ChipClicked(T? value)
+        {
+            _chipTarget = value;
+            _hasChipTarget = true;
+            return Task.CompletedTask;
+        }
+
+        private async Task ScrollToChipTargetAsync()
+        {
+            var value = _chipTarget;
+            _hasChipTarget = false;
+            _chipTarget = default;
+
+            if (ItemCollection is not null)
+            {
+                if (value is null || !CollectionContains(value))
+                    return;
+
+                SetAnchor(value, true);
+                await ScrollToValueAsync(value);
+                return;
+            }
+
+            var item = Items.FirstOrDefault(x => x.Value?.Equals(value) == true);
+            if (item is not null)
+            {
+                HighlightItem(item);
+                await ScrollToMiddleAsync(item);
+            }
+        }
+
+        // The item of a clicked chip gets the keyboard highlight, so it is easy to find and the keyboard continues from there.
+        private void HighlightItem(MudComboBoxItem<T> item)
+        {
+            DeactiveAllItems();
+            _lastActivatedItem = item;
+            if (item.Disabled)
+                return;
+
+            item.SetActive(true);
+            item.RenderAsync().CatchAndLog();
         }
 
         /// <summary>
@@ -1219,11 +1685,63 @@ namespace MudExtensions
 
             _allSelected = GetAllSelectedState();
 
-            _lastActivatedItem = Items.FirstOrDefault(x => x.Value?.Equals(MultiSelection ? SelectedValues.LastOrDefault() : ReadValue) == true);
-            if (_lastActivatedItem is not null)
-                await ScrollToMiddleAsync(_lastActivatedItem);
+            // A selection, even one that is not in the list, is never replaced by the highlight of the first item.
+            var highlightFirst = HighlightFirstItemOnOpen && (MultiSelection ? SelectedValues.Any() == false : ReadValue is null);
+
+            // The menu opens at the clicked chip, otherwise at the last selected value. That item gets the keyboard highlight, so the keyboard continues from there.
+            var scrollTarget = _hasChipTarget ? _chipTarget : MultiSelection ? SelectedValues.LastOrDefault() : ReadValue;
+            var highlightTarget = _hasChipTarget || (MultiSelection ? SelectedValues.Any() : HasValue(ReadValue));
+            _hasChipTarget = false;
+            _chipTarget = default;
+
+            if (ItemCollection is not null)
+            {
+                var target = scrollTarget;
+                if (target is not null && CollectionContains(target))
+                {
+                    SetAnchor(target, highlightTarget);
+                    await ScrollToValueAsync(target);
+                }
+                else
+                {
+                    // The anchor is set directly in its final state, because activating it later would flash the highlight when the menu opens.
+                    DeactiveAllItems();
+                    var first = GetNavigableValues();
+                    if (first.Count > 0)
+                    {
+                        SetAnchor(first[0], highlightFirst);
+                        await ScrollToValueAsync(first[0]);
+                    }
+                    else
+                    {
+                        ClearAnchor();
+                    }
+                }
+            }
             else
-                await ActivateFirstItem();
+            {
+                var targetItem = Items.FirstOrDefault(x => x.Value?.Equals(scrollTarget) == true);
+                if (targetItem is not null)
+                {
+                    if (highlightTarget)
+                        HighlightItem(targetItem);
+                    else
+                        _lastActivatedItem = targetItem;
+
+                    await ScrollToMiddleAsync(targetItem);
+                }
+                else if (highlightFirst)
+                {
+                    await ActivateFirstItem();
+                    // SetActive does not render the item itself.
+                    _lastActivatedItem?.RenderAsync().CatchAndLog();
+                }
+                else
+                {
+                    DeactiveAllItems();
+                    _lastActivatedItem = GetEnabledAndEligibleItems().FirstOrDefault();
+                }
+            }
 
             if (Editable)
             {
@@ -1249,6 +1767,7 @@ namespace MudExtensions
         public async Task CloseMenu()
         {
             _isOpen = false;
+            ClearChipSelection();
             UpdateIcon();
             DeactiveAllItems();
 
@@ -1279,21 +1798,29 @@ namespace MudExtensions
                 return;
             }
 
+            await ToggleOptionCoreAsync(item.Value, selected, item);
+        }
+
+        /// <summary>
+        /// Select or unselect a value. The item is the rendered component of the value, if there is one.
+        /// </summary>
+        private async Task ToggleOptionCoreAsync(T? value, bool selected, MudComboBoxItem<T>? item)
+        {
             if (selected == false)
             {
-                if (MultiSelection == false && ReadValue?.Equals(item.Value) == true)
+                if (MultiSelection == false && ReadValue?.Equals(value) == true)
                 {
                     if (ToggleSelection)
                     {
                         await UpdateComboBoxValueAsync(default, updateText: true, updateSearchString: true);
-                        item.Selected = false;
+                        SetItemSelected(item, false);
                     }
                 }
-                else if (MultiSelection == true && SelectedValues?.Contains(item.Value) == true)
+                else if (MultiSelection == true && SelectedValues?.Contains(value) == true)
                 {
-                    SelectedValues = SelectedValues.Where(x => x.Equals(item.Value) == false);
+                    SetSelectedValues(SelectedValues.Where(x => !ValuesEqual(x, value)));
                     await SetValueAndUpdateTextAsync(SelectedValues.LastOrDefault(), false);
-                    item.Selected = false;
+                    SetItemSelected(item, false);
                     _allSelected = GetAllSelectedState();
                 }
             }
@@ -1302,54 +1829,68 @@ namespace MudExtensions
                 if (MultiSelection == false)
                 {
                     DeselectAllItems();
-                    await UpdateComboBoxValueAsync(item.Value, updateText: true, updateSearchString: true);
+                    await UpdateComboBoxValueAsync(value, updateText: true, updateSearchString: true);
                 }
-                else if (SelectedValues is not null && SelectedValues.Contains(item.Value) != true)
+                else if (SelectedValues is not null && SelectedValues.Contains(value) != true)
                 {
-                    await SetValueAndUpdateTextAsync(item.Value, false);
-                    SelectedValues = SelectedValues.Append(item.Value);
+                    await SetValueAndUpdateTextAsync(value, false);
+                    SetSelectedValues(SelectedValues.Append(value));
                     _allSelected = GetAllSelectedState();
-
-                    //await Task.Delay(1);
                 }
-                item.Selected = true;
+                SetItemSelected(item, true);
             }
             DeactiveAllItems();
-            _lastActivatedItem = item;
+            if (ItemCollection is not null)
+                SetAnchor(value, false);
+            else
+                _lastActivatedItem = item;
             await UpdateDataVisualiserTextAsync();
+            // A click is handled by the item, so the combobox has to render the new text itself.
+            StateHasChanged();
             if (MultiSelection == false)
             {
                 await CloseMenu();
             }
-            else
-            {
-                //await FocusAsync();
-            }
         }
 
         /// <summary>
-        /// 
+        /// Clears the selected state of all rendered items and renders them.
         /// </summary>
         protected void DeselectAllItems()
         {
             foreach (var item in CollectionsMarshal.AsSpan(Items))
             {
                 if (item.Selected)
+                {
                     item.Selected = false;
+                    // The value is not always bound, so nothing else would render the item with its new state.
+                    item.RenderAsync().CatchAndLog();
+                }
             }
         }
 
 
         /// <summary>
-        /// 
+        /// Registers a rendered item.
         /// </summary>
-        /// <param name="item"></param>
-        /// <returns></returns>
+        /// <param name="item">The item to register.</param>
+        /// <returns>True when the item was added.</returns>
         protected internal bool? AddItem(MudComboBoxItem<T> item)
         {
             if (item == null)
                 return false;
             bool? result = null;
+            if (ItemCollection is not null)
+            {
+                // Virtualization creates and disposes item components while scrolling. Values are not unique among them.
+                if (!Items.Contains(item))
+                {
+                    Items.Add(item);
+                    result = true;
+                }
+                return result;
+            }
+
             if (Items.Select(x => x.Value).Contains(item.Value) == false)
             {
                 Items.Add(item);
@@ -1363,9 +1904,9 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// Unregisters an item that is no longer rendered.
         /// </summary>
-        /// <param name="item"></param>
+        /// <param name="item">The item to unregister.</param>
         protected internal void RemoveItem(MudComboBoxItem<T> item) => Items.Remove(item);
 
         #endregion
@@ -1378,6 +1919,7 @@ namespace MudExtensions
         /// </summary>
         protected async Task ClearButtonClickHandlerAsync(MouseEventArgs e)
         {
+            var wasFiltered = Items.Any(x => x.Eligible == false);
             await UpdateComboBoxValueAsync(default);
             _searchString = null;
             await SetTextAndUpdateValueAsync(default, false);
@@ -1385,8 +1927,7 @@ namespace MudExtensions
             DeselectAllItems();
             await BeginValidateAsync();
             await ForceUpdateItems();
-            StateHasChanged();
-            await SelectedValuesChanged.InvokeAsync(new HashSet<T?>(SelectedValues, _comparer));
+            await RefreshAfterClearAsync(wasFiltered);
             await OnClearButtonClick.InvokeAsync(e);
 
             if (OpenMenuAfterClear)
@@ -1400,29 +1941,36 @@ namespace MudExtensions
         /// </summary>
         public async Task Clear()
         {
+            var wasFiltered = Items.Any(x => x.Eligible == false);
             await SetValueAndUpdateTextAsync(default, false);
             _searchString = null;
             await SetTextAndUpdateValueAsync(default, false);
             _selectedValues?.Clear();
             await BeginValidateAsync();
-            StateHasChanged();
-            await SelectedValuesChanged.InvokeAsync(new HashSet<T?>(SelectedValues, _comparer));
-
+            await RefreshAfterClearAsync(wasFiltered);
         }
 
-        /// <summary>
-        /// 
-        /// </summary>
+        // The shared end of the clear methods: items hidden by a previous filter must show again, then the texts and the bound values are updated.
+        private async Task RefreshAfterClearAsync(bool wasFiltered)
+        {
+            if (wasFiltered)
+                ForceRenderItems();
+            await UpdateDataVisualiserTextAsync();
+            StateHasChanged();
+            await NotifySelectedValuesChangedAsync();
+        }
+
+        /// <inheritdoc />
         protected override async Task ResetValueAsync()
         {
             await base.ResetValueAsync();
-            SelectedValues = new HashSet<T?>(_comparer);
+            SetSelectedValues(null);
         }
 
         #endregion
 
         /// <summary>
-        /// 
+        /// Picks the adornment icon: the custom adornment icon, otherwise the open or close icon depending on the popover state.
         /// </summary>
         protected void UpdateIcon()
         {
@@ -1430,16 +1978,23 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// True when the clear button is shown in multi selection: clearable, editable state, and at least one value selected.
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
+        // The inner input only holds the search text in multi selection, so it can't tell by itself that values are selected.
+        private bool ShowMultiSelectionClearButton()
+            => MultiSelection && Clearable && !GetReadOnlyState() && !GetDisabledState() && SelectedValues?.Any() == true;
+
+        /// <summary>
+        /// In multi selection a value exists when at least one value is selected, otherwise the base behaviour applies.
+        /// </summary>
+        /// <param name="value">The value to check.</param>
+        /// <returns>True when there is a value.</returns>
         protected override bool HasValue(T? value) => MultiSelection ? SelectedValues?.Any() == true : base.HasValue(value);
 
         /// <summary>
-        /// 
+        /// Removes the value of the closed chip from the selected values.
         /// </summary>
-        /// <param name="chip"></param>
+        /// <param name="chip">The chip that was closed.</param>
         /// <returns></returns>
         protected Task ChipClosed(MudChip<T> chip)
         {
@@ -1447,22 +2002,29 @@ namespace MudExtensions
                 return Task.CompletedTask;
 
             //SelectedValues = SelectedValues.Where(x => Converter.Set(x)?.ToString() != chip.Value?.ToString());
-            SelectedValues = SelectedValues.Where(x => x?.Equals(chip.Value) == false);
+            SetSelectedValues(SelectedValues.Where(x => x?.Equals(chip.Value) == false));
             return Task.CompletedTask;
         }
 
         private bool? _allSelected;
         /// <summary>
-        /// 
+        /// Toggles between selecting all items and clearing the selection (multi selection).
         /// </summary>
         /// <returns></returns>
         protected async Task SelectAllItems()
         {
             if (_allSelected != true)
             {
-                var eligibleItems = Items.Where(x => x.Eligible).ToList();
-                foreach (var item in eligibleItems) item.Selected = true;
-                SelectedValues = [.. eligibleItems.Select(x => x.Value)];
+                if (ItemCollection is not null)
+                {
+                    SetSelectedValues([.. GetEligibleCollection()!]);
+                }
+                else
+                {
+                    var eligibleItems = Items.Where(x => x.Eligible).ToList();
+                    foreach (var item in eligibleItems) item.Selected = true;
+                    SetSelectedValues([.. eligibleItems.Select(x => x.Value)]);
+                }
                 await SetValueAndUpdateTextAsync(SelectedValues.LastOrDefault(), false);
                 _allSelected = true;
             }
@@ -1470,15 +2032,23 @@ namespace MudExtensions
             {
                 var selectedItems = Items.Where(x => x.Selected).ToList();
                 foreach (var item in selectedItems) item.Selected = false;
-                SelectedValues = new HashSet<T?>(_comparer);
+                SetSelectedValues(null);
                 _allSelected = false;
             }
+            await UpdateDataVisualiserTextAsync();
+        }
+
+        // Pressed from the keyboard, where nothing renders the combobox after the handler.
+        private async Task SelectAllFromKeyboardAsync()
+        {
+            await SelectAllItems();
+            StateHasChanged();
         }
 
         /// <summary>
-        /// 
+        /// The tri-state of the select all checkbox.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>True when all items are selected, false when none, otherwise null.</returns>
         protected bool? GetAllSelectedState()
         {
             if (MultiSelection)
@@ -1487,7 +2057,7 @@ namespace MudExtensions
                 if (count == 0)
                     return false;
 
-                if (count == Items.Count)
+                if (count == (ItemCollection?.Count ?? Items.Count))
                     return true;
 
             }
@@ -1495,7 +2065,7 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// Forces all registered items to render, then renders the combobox.
         /// </summary>
         protected internal void ForceRenderItems()
         {
@@ -1504,7 +2074,7 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// Forces all registered items to update their state from the combobox.
         /// </summary>
         /// <returns></returns>
         protected internal async Task ForceUpdateItems()
@@ -1514,43 +2084,39 @@ namespace MudExtensions
 
         #region Active (Hilight)
 
-        //protected int GetActiveProperItemIndex()
-        //{
-        //    var properItems = GetEnabledAndEligibleItems();
-        //    if (properItems.Any())
-        //    {
-        //        if (_lastActivatedItem == null)
-        //        {
-        //            var a = properItems.FindIndex(x => x.Active == true);
-        //            return a;
-        //        }
-        //        else
-        //        {
-        //            var a = properItems.FindIndex(x => _lastActivatedItem.Value == null ? x.Value == null : Comparer != null ? Comparer.Equals(_lastActivatedItem.Value, x.Value) : _lastActivatedItem.Value.Equals(x.Value));
-        //            return a;
-        //        }
-        //    }
-        //    return -1;
-        //}
-
         /// <summary>
-        /// 
+        /// Removes the highlight from the active item, or from the anchor in ItemCollection mode.
         /// </summary>
         protected void DeactiveAllItems()
         {
+            if (ItemCollection is not null)
+            {
+                SetAnchorActive(false);
+                return;
+            }
+
             if (_lastActivatedItem is not null)
             {
                 System.Diagnostics.Debug.WriteLine($"{nameof(DeactiveAllItems)}: skipped loop");
-                _lastActivatedItem.SetActive(false);
+                DeactivateItem(_lastActivatedItem);
                 return;
             }
 
             System.Diagnostics.Debug.WriteLine($"{nameof(DeactiveAllItems)}: doing loop");
             foreach (var item in CollectionsMarshal.AsSpan(Items))
             {
-                if (item.Active)
-                    item.SetActive(false);
+                DeactivateItem(item);
             }
+        }
+
+        // SetActive does not render the item, so the item would keep its highlight on screen until something else renders it.
+        private static void DeactivateItem(MudComboBoxItem<T> item)
+        {
+            if (item.Active == false)
+                return;
+
+            item.SetActive(false);
+            item.RenderAsync().CatchAndLog();
         }
 
         /// <summary>
@@ -1560,6 +2126,12 @@ namespace MudExtensions
         /// <returns></returns>
         public async Task ActivateFirstItem(string? firstLetter = null)
         {
+            if (ItemCollection is not null)
+            {
+                await ActivateFirstCollectionItemAsync(firstLetter);
+                return;
+            }
+
             var item = Items.FirstOrDefault();
             if (item is null || item.Disabled)
                 return;
@@ -1621,6 +2193,12 @@ namespace MudExtensions
         /// <returns></returns>
         public async Task ActivateAdjacentItem(int changeCount)
         {
+            if (ItemCollection is not null)
+            {
+                await ActivateAdjacentCollectionItemAsync(changeCount);
+                return;
+            }
+
             if (!(Items.Count > 0))
                 return;
 
@@ -1670,6 +2248,12 @@ namespace MudExtensions
         /// <returns></returns>
         public async Task ActivateLastItem()
         {
+            if (ItemCollection is not null)
+            {
+                await ActivateLastCollectionItemAsync();
+                return;
+            }
+
             if (!(Items.Count > 0))
                 return;
 
@@ -1687,17 +2271,20 @@ namespace MudExtensions
         #endregion
 
         /// <summary>
-        /// 
+        /// The registered items that are enabled and match the current search.
         /// </summary>
-        /// <returns></returns>
-        protected internal List<MudComboBoxItem<T>> GetEnabledAndEligibleItems() => Items.Where(x => !x.Disabled && x.Eligible).ToList();
+        /// <returns>The enabled and eligible items.</returns>
+        protected internal List<MudComboBoxItem<T>> GetEnabledAndEligibleItems() => Items.Where(x => !x.Disabled && x.Eligible && !x.InCollapsedGroup).ToList();
 
         /// <summary>
-        /// 
+        /// Whether at least one item matches the current search.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>True when an eligible item exists.</returns>
         protected bool HasEligibleItems()
         {
+            if (ItemCollection is not null)
+                return HasEligibleCollectionItems();
+
             foreach (var item in CollectionsMarshal.AsSpan(Items))
             {
                 if (item.Eligible)
@@ -1707,37 +2294,75 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// The text currently used to filter the items.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>The search string.</returns>
         protected internal string? GetSearchString() => _searchString;
 
         /// <summary>
-        /// 
+        /// The typography of the items: body2 for slim densities, otherwise body1.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>The item typography.</returns>
         protected internal Typo GetTypo() => Dense == Dense.Slim || Dense == Dense.Superslim ? Typo.body2 : Typo.body1;
 
         /// <summary>
-        /// 
+        /// True when the placeholder replaces the presented value.
         /// </summary>
-        /// <param name="item"></param>
-        /// <returns></returns>
-        protected internal ValueTask ScrollToMiddleAsync(MudComboBoxItem<T> item) => item is not null ? ScrollManagerExtended.ScrollToMiddleAsync(_popoverId, item.ItemId) : ValueTask.CompletedTask;
+        private bool ShowPlaceholder => !HasValue(ReadValue) && !string.IsNullOrWhiteSpace(Placeholder);
 
         /// <summary>
-        /// 
+        /// True when the selected value is presented by the data visualiser instead of the text input.
+        /// </summary>
+        private bool ShowDataVisualiser => (MultiSelection && SelectedValues?.Any() == true) || !Editable;
+
+        private InputType InputTypeInternal => Editable && !MultiSelection ? InputType.Text : InputType.Hidden;
+
+        private bool ShrinkInputLabel => HasValue(ReadValue) || AdornmentStart != null || _isOpen || ShrinkLabel;
+
+        private string PopoverContentStyle => $"overflow-y: auto; max-height: {MaxHeight}px";
+
+        // Provides --mud-combobox-item-height for the density, the height of the items and the limit of the group headers.
+        private string PopoverListClassname => $"mud-combobox-list mud-combobox-list-{Dense.ToDescriptionString()}";
+
+        private string SelectAllClassname => $"mud-combobox-item mud-combobox-item-clickable mud-combobox-item-{Dense.ToDescriptionString()} mud-ripple d-flex";
+
+        /// <summary>
+        /// Scrolls the popover so the item is in the middle.
+        /// </summary>
+        /// <param name="item">The item to scroll to.</param>
+        /// <returns></returns>
+        // Instant, so that the combobox does not scroll smoothly when its list has a vertical scrollbar.
+        protected internal async ValueTask ScrollToMiddleAsync(MudComboBoxItem<T> item)
+        {
+            if (item is null)
+                return;
+
+            try
+            {
+                await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToMiddle", _popoverId, item.ItemId, 10, null, true);
+            }
+            catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                // The popover can be gone or the circuit disconnected while scrolling, which is harmless.
+            }
+        }
+
+        /// <summary>
+        /// The color of a checked checkbox: <see cref="CheckBoxCheckedColor"/>, falling back to <see cref="Color"/>.
         /// </summary>
         protected internal Color EffectiveCheckBoxCheckedColor => CheckBoxCheckedColor ?? Color;
 
         /// <summary>
-        /// 
+        /// The color of an unchecked checkbox: <see cref="CheckBoxUnCheckedColor"/>, falling back to <see cref="Color"/>.
         /// </summary>
         protected internal Color EffectiveCheckBoxUnCheckedColor => CheckBoxUnCheckedColor ?? Color;
 
         /// <inheritdoc />
         protected override string? ConvertSet(T? input) => ConverterSetCore(input);
 
+        /// <summary>
+        /// Converts a value to text using <see cref="ToStringFunc"/> when set, otherwise the converter.
+        /// </summary>
         internal string? ConverterSetCore(T? input)
         {
             if (ToStringFunc is null)

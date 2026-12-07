@@ -1,42 +1,67 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MudBlazor.Utilities;
 using MudBlazor.Extensions;
+using MudBlazor.Utilities;
 
 namespace MudExtensions
 {
     /// <summary>
-    /// 
+    /// An item of a <see cref="MudComboBox{T}"/>. Renders its child content or the value text, and reflects the selected, active and eligible state.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
+    /// <typeparam name="T">The type of the item value.</typeparam>
     public partial class MudComboBoxItem<T> : MudComponentBase, IDisposable
     {
         /// <summary>
-        /// 
+        /// The CSS classes of the item, derived from its state and the parent combobox settings.
         /// </summary>
-        protected string? Classname => new CssBuilder("mud-combobox-item")
-            .AddClass($"mud-combobox-item-{MudComboBox?.Dense.ToDescriptionString()}")
-            .AddClass("mud-ripple", Ripple && !Disabled)
-            .AddClass("mud-combobox-item-gutters")
-            .AddClass("mud-combobox-item-clickable")
-            .AddClass("mud-combobox-item-hilight", Active && !Disabled)
-            .AddClass("mud-combobox-item-hilight-selected", Active && Selected && !Disabled)
-            .AddClass($"mud-selected-item mud-{MudComboBox?.Color.ToDescriptionString()}-text mud-{MudComboBox?.Color.ToDescriptionString()}-hover", Selected && !Disabled && !Active)
-            .AddClass("mud-combobox-item-disabled", Disabled)
-            .AddClass("mud-combobox-item-bordered", MudComboBox?.Bordered == true && Active)
-            .AddClass($"mud-combobox-item-bordered-{MudComboBox?.Color.ToDescriptionString()}", MudComboBox?.Bordered == true && Selected)
-            .AddClass("d-none", !Eligible)
-            .AddClass(Class)
+        protected string? Classname
+        {
+            get
+            {
+                var color = MudComboBox?.Color.ToDescriptionString();
+                var bordered = MudComboBox?.Bordered == true;
+
+                return new CssBuilder("mud-combobox-item")
+                    .AddClass($"mud-combobox-item-{MudComboBox?.Dense.ToDescriptionString()}")
+                    .AddClass("mud-ripple", Ripple && !Disabled)
+                    .AddClass("mud-combobox-item-gutters")
+                    .AddClass("mud-combobox-item-clickable")
+                    .AddClass("mud-combobox-item-hilight", Active && !Disabled)
+                    .AddClass("mud-combobox-item-hilight-selected", Active && Selected && !Disabled)
+                    .AddClass($"mud-selected-item mud-{color}-text mud-{color}-hover", Selected && !Disabled)
+                    .AddClass("mud-combobox-item-disabled", Disabled)
+                    .AddClass("mud-combobox-item-bordered", bordered && Active)
+                    .AddClass($"mud-combobox-item-bordered-{color}", bordered && Selected)
+                    .AddClass("d-none", !Eligible)
+                    .AddClass(Class)
+                    .Build();
+            }
+        }
+
+        /// <summary>
+        /// The inline style of the item. Items of a group are indented under the group header.
+        /// </summary>
+        protected string? ItemStyle => new StyleBuilder()
+            .AddStyle("padding-inline-start", MudComboBoxItemGroup<T>.ItemIndent, Group is not null)
+            .AddStyle(Style)
             .Build();
 
         /// <summary>
-        /// 
+        /// Whether the item is hidden because its expandable group is collapsed.
+        /// </summary>
+        internal bool InCollapsedGroup => Group?.IsCollapsed == true;
+
+        /// <summary>
+        /// The CSS classes of the text highlighter.
         /// </summary>
         protected string? HighlighterClassname => MudComboBox is null ? null : new CssBuilder()
             .AddClass("mud-combobox-highlighter", MudComboBox.Highlight && string.IsNullOrWhiteSpace(MudComboBox.HighlightClass))
-            .AddClass(MudComboBox?.HighlightClass, MudComboBox?.Highlight)
+            .AddClass(MudComboBox.HighlightClass, MudComboBox.Highlight)
             .Build();
 
+        /// <summary>
+        /// The element id used to scroll to the item.
+        /// </summary>
         internal string ItemId { get; } = string.Concat("_", Guid.NewGuid().ToString().AsSpan(0, 8));
 
         /// <summary>
@@ -44,6 +69,9 @@ namespace MudExtensions
         /// </summary>
         [CascadingParameter]
         private MudComboBox<T>? MudComboBox { get; set; }
+
+        [CascadingParameter]
+        private MudComboBoxItemGroup<T>? Group { get; set; }
 
         /// <summary>
         /// Prevents the user from interacting with this item.
@@ -119,53 +147,46 @@ namespace MudExtensions
         public EventCallback OnClick { get; set; }
 
         /// <summary>
-        /// 
+        /// Whether the item is currently selected.
         /// </summary>
         protected internal bool Selected { get; set; }
+
         /// <summary>
-        /// 
+        /// Whether the item is currently highlighted by keyboard navigation.
         /// </summary>
         protected internal bool Active { get; set; }
 
         /// <summary>
-        /// Change the item's active status.
+        /// Change the item's active status. The item is not re-rendered.
         /// </summary>
         /// <param name="isActive"></param>
-        public void SetActive(bool isActive)
-        {
-            Active = isActive;
-            //StateHasChanged();
-        }
+        public void SetActive(bool isActive) => Active = isActive;
 
         /// <summary>
-        /// 
+        /// Whether the item matches the current search and is therefore shown.
         /// </summary>
         [Parameter]
         public bool Eligible { get; set; } = true;
 
         /// <summary>
-        /// 
+        /// The text shown for the item when no child content is used.
         /// </summary>
         protected string? DisplayString
         {
             get
             {
-                var hasText = !string.IsNullOrWhiteSpace(Text);
+                var useText = !string.IsNullOrWhiteSpace(Text)
+                    && MudComboBox?.ItemPresenter != ValuePresenter.None;
 
-                if (MudComboBox == null)
-                    return hasText ? Text : Value?.ToString();
+                if (useText)
+                    return Text;
 
-                if (MudComboBox.ItemPresenter == ValuePresenter.None)
-                    return MudComboBox.ConverterSetCore(Value);
-
-                return hasText
-                    ? Text
-                    : MudComboBox.ConverterSetCore(Value);
+                return MudComboBox is null ? Value?.ToString() : MudComboBox.ConverterSetCore(Value);
             }
         }
 
         /// <summary>
-        /// 
+        /// Re-evaluates the eligibility and re-renders the item.
         /// </summary>
         public void ForceRender()
         {
@@ -174,7 +195,12 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// Renders the item with its current state, without syncing it from the combobox.
+        /// </summary>
+        internal Task RenderAsync() => InvokeAsync(StateHasChanged);
+
+        /// <summary>
+        /// Syncs the selected state from the combobox and re-renders the item.
         /// </summary>
         /// <returns></returns>
         public async Task ForceUpdate()
@@ -183,51 +209,30 @@ namespace MudExtensions
             await InvokeAsync(StateHasChanged);
         }
 
-        /// <summary>
-        /// 
-        /// </summary>
+        /// <inheritdoc />
         protected override void OnInitialized()
         {
             MudComboBox?.AddItem(this);
+            Group?.AddItem(this);
+            // A value set from code before the item exists must show as selected right away.
+            SyncSelected();
         }
 
-        //bool? _oldMultiselection;
-        //bool? _oldSelected;
-        bool _selectedChanged = false;
-        //bool? _oldEligible = true;
-        //bool _eligibleChanged = false;
-        /// <summary>
-        /// 
-        /// </summary>
+        /// <inheritdoc />
         protected override void OnParametersSet()
         {
             base.OnParametersSet();
-            //SyncSelected();
-            //if (_oldSelected != Selected || _oldEligible != Eligible)
-            //{
-            //    _selectedChanged = true;
-            //}
-            //_oldSelected = Selected;
+            if (MudComboBox?.ItemCollection is not null)
+            {
+                // Virtualization can reuse this instance for another value.
+                SyncSelected();
+                Active = MudComboBox.IsAnchorActive(Value);
+            }
             CheckEligible();
         }
 
         /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="firstRender"></param>
-        /// <returns></returns>
-        protected override async Task OnAfterRenderAsync(bool firstRender)
-        {
-            await base.OnAfterRenderAsync(firstRender);
-            if (_selectedChanged)
-            {
-                _selectedChanged = false;
-                await InvokeAsync(StateHasChanged);
-            }
-        }
-
-        /// <summary>
-        /// 
+        /// Re-evaluates whether the item matches the current search.
         /// </summary>
         protected internal void CheckEligible()
         {
@@ -235,7 +240,7 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// Whether the item matches the current search.
         /// </summary>
         /// <returns></returns>
         protected bool IsEligible()
@@ -243,48 +248,46 @@ namespace MudExtensions
             if (MudComboBox is null)
                 return true;
 
-            if (!MudComboBox.Editable || MudComboBox.EnableFilter == false)
-                return true;
+            if (MudComboBox.ItemCollection is not null)
+                return MudComboBox.IsValueEligible(Value, Text);
 
-            if (string.IsNullOrWhiteSpace(MudComboBox._searchString))
+            if (!MudComboBox.HasActiveFilter)
                 return true;
 
             if (MudComboBox.SearchFunc is not null)
                 return MudComboBox.SearchFunc.Invoke(Value, Text, MudComboBox.GetSearchString());
 
-            if (!string.IsNullOrWhiteSpace(Text))
-            {
-                if (Text.Contains(MudComboBox._searchString ?? string.Empty, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-            else
-            {
-                if (MudComboBox?.ConverterSetCore(Value)?.Contains(MudComboBox._searchString ?? string.Empty, StringComparison.OrdinalIgnoreCase) == true)
-                    return true;
-            }
-
-            return false;
+            var searchString = MudComboBox._searchString ?? string.Empty;
+            var itemText = !string.IsNullOrWhiteSpace(Text) ? Text : MudComboBox.ConverterSetCore(Value);
+            return itemText?.Contains(searchString, StringComparison.OrdinalIgnoreCase) == true;
         }
 
         /// <summary>
-        /// 
+        /// Syncs <see cref="Selected"/> from the combobox value(s).
         /// </summary>
         protected void SyncSelected()
         {
             if (MudComboBox is null)
                 return;
 
-            if (MudComboBox.MultiSelection && MudComboBox?.SelectedValues?.Contains(Value) == true)
-                Selected = true;
+            if (MudComboBox.ItemCollection is not null)
+            {
+                Selected = MudComboBox.IsValueSelected(Value);
+                return;
+            }
 
-            else if (MudComboBox?.MultiSelection == false && ((MudComboBox.GetState(x => x.Value) is null && Value is null) || MudComboBox.GetState(x => x.Value)?.Equals(Value) == true))
-                Selected = true;
-            else
-                Selected = false;
+            if (MudComboBox.MultiSelection)
+            {
+                Selected = MudComboBox.SelectedValues?.Contains(Value) == true;
+                return;
+            }
+
+            var current = MudComboBox.GetState(x => x.Value);
+            Selected = current is null ? Value is null : current.Equals(Value);
         }
 
         /// <summary>
-        /// 
+        /// Toggles the item in the combobox and raises <see cref="OnClick"/>.
         /// </summary>
         /// <returns></returns>
         protected async Task HandleOnClick()
@@ -300,13 +303,14 @@ namespace MudExtensions
         }
 
         /// <summary>
-        /// 
+        /// Removes the item from the parent combobox.
         /// </summary>
         public void Dispose()
         {
             try
             {
                 MudComboBox?.RemoveItem(this);
+                Group?.RemoveItem(this);
             }
             catch { }
         }

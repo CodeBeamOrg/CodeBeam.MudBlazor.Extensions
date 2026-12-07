@@ -1,8 +1,10 @@
 @namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
 <MudComboBox T="string" @bind-Value="value" Editable="@Editable" MultiSelection="@MultiSelection" ShowCheckbox="@ShowCheckbox" Bordered="@Bordered"
-             SearchFunc="@SearchFunc" HighlightClass="@HighlightClass" Highlight="@Highlight">
+             SearchFunc="@SearchFunc" HighlightClass="@HighlightClass" Highlight="@Highlight" ItemPresenter="@ItemPresenter"
+             ItemCollection="@ItemValues" ItemDisabledFunc="@DisabledFunc" ToStringFunc="@TextFunc">
     <MudComboBoxItem Value="@("apple")" Text="Apple" OnClick="@(() => ClickCount++)" Class="item-apple" />
     <MudComboBoxItem Value="@("banana")" Class="item-banana" Ripple="false" />
     <MudComboBoxItem Value="@("cherry")" Text="Cherry" Disabled="true" Class="item-cherry" />
@@ -13,6 +15,15 @@
 
 @code {
     string? value = null;
+
+    readonly string?[] _items = ["apple", "banana", "cherry", "date"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
+
+    Func<string?, bool>? DisabledFunc => UseItemCollection ? (x => x == "cherry") : null;
+
+    // The item texts of the child content: apple and cherry have a Text, banana and date show their value.
+    Func<string?, string?>? TextFunc => UseItemCollection ? (x => x switch { "apple" => "Apple", "cherry" => "Cherry", _ => x }) : null;
 
     public int ClickCount { get; set; }
 
@@ -25,6 +36,8 @@
     [Parameter] public bool Bordered { get; set; }
 
     [Parameter] public bool Highlight { get; set; }
+
+    [Parameter] public ValuePresenter ItemPresenter { get; set; } = ValuePresenter.Text;
 
     [Parameter] public string? HighlightClass { get; set; }
 
