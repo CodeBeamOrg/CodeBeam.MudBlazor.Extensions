@@ -1,8 +1,7 @@
 ﻿@namespace MudExtensions.Docs.Examples
-
 <MudGrid>
     <MudItem xs="12" sm="8" Class="d-flex flex-column gap-4 justify-center">
-        <MudComboBox @bind-Value=@_stringValue @bind-SelectedValues=@_stringSelectedValues Variant="Variant.Filled" Label="String Type" SelectAll=@_selectAll InputPresenter="ValuePresenter.Chip" MultiSelection=@_multiselection
+        <MudComboBox @bind-Value=@_stringValue @bind-SelectedValues=@_stringSelectedValues Variant=Variant.Filled Label="String Type" SelectAll=@_selectAll InputPresenter=ValuePresenter.Chip MultiSelection=@_multiselection
                      ChipCloseable=@_chipCloseable ChipSize=@_chipSize ChipVariant=@_chipVariant Color=@_color Clearable>
             <ChildContent>
                 @foreach (var state in states)
@@ -12,7 +11,7 @@
             </ChildContent>
         </MudComboBox>
 
-        <MudComboBox @bind-Value=@_intValue @bind-SelectedValues=@_intSelectedValues Variant="Variant.Filled" Label="Int Type" SelectAll=@_selectAll InputPresenter="ValuePresenter.Chip" MultiSelection=@_multiselection
+        <MudComboBox @bind-Value=@_intValue @bind-SelectedValues=@_intSelectedValues Variant=Variant.Filled Label="Int Type" SelectAll=@_selectAll InputPresenter=ValuePresenter.Chip MultiSelection=@_multiselection
                      ChipCloseable=@_chipCloseable ChipSize=@_chipSize ChipVariant=@_chipVariant Color=@_color Clearable>
             <ChildContent>
                 @foreach (var num in _numbers)
@@ -22,7 +21,7 @@
             </ChildContent>
         </MudComboBox>
 
-        <MudComboBox @bind-Value=@_complexValue @bind-SelectedValues=@_complexSelectedValues Variant="Variant.Filled" Label="Complex Type" SelectAll=@_selectAll InputPresenter="ValuePresenter.Chip" MultiSelection=@_multiselection
+        <MudComboBox @bind-Value=@_complexValue @bind-SelectedValues=@_complexSelectedValues Variant=Variant.Filled Label="Complex Type" SelectAll=@_selectAll InputPresenter=ValuePresenter.Chip MultiSelection=@_multiselection
                      ChipCloseable=@_chipCloseable ChipSize=@_chipSize ChipVariant=@_chipVariant Color=@_color ToStringFunc="@(e => e?.Id + " - " + e?.Name)" Clearable>
             <ChildContent>
                 @foreach (var item in _complexItems)
@@ -35,12 +34,12 @@
 
     <MudItem xs="12" sm="4">
         <MudStack Spacing="4">
-            <MudSwitchM3 @bind-Value=@_multiselection Label="Multiselection" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_selectAll Label="SelectAll" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_chipCloseable Label="Chip Closeable" Color="Color.Secondary" />
-            <MudSelectExtended @bind-Value=@_chipSize ItemCollection="@(Enum.GetValues<Size>())" Label="Size" Variant="Variant.Outlined" Dense="true" />
-            <MudSelectExtended @bind-Value=@_chipVariant ItemCollection="@(Enum.GetValues<Variant>())" Label="Variant" Variant="Variant.Outlined" Dense="true" />
-            <MudSelectExtended @bind-Value=@_color ItemCollection="@(Enum.GetValues<Color>())" Label="Color" Variant="Variant.Outlined" Dense="true" />
+            <MudSwitchM3 @bind-Value=@_multiselection Label="Multiselection" Color=Color.Secondary />
+            <MudSwitchM3 @bind-Value=@_selectAll Label="SelectAll" Color=Color.Secondary />
+            <MudSwitchM3 @bind-Value=@_chipCloseable Label="Chip Closeable" Color=Color.Secondary />
+            <MudSelectExtended @bind-Value=@_chipSize ItemCollection="@(Enum.GetValues<Size>())" Label="Size" Variant=Variant.Outlined Dense />
+            <MudSelectExtended @bind-Value=@_chipVariant ItemCollection="@(Enum.GetValues<Variant>())" Label="Variant" Variant=Variant.Outlined Dense />
+            <MudSelectExtended @bind-Value=@_color ItemCollection="@(Enum.GetValues<Color>())" Label="Color" Variant=Variant.Outlined Dense />
         </MudStack>
     </MudItem>
 </MudGrid>
@@ -59,7 +58,7 @@
     Variant _chipVariant = Variant.Filled;
     Color _color = Color.Primary;
 
-    private string[] states =
+    string[] states =
     {
         "Alabama", "Alaska", "American Samoa", "Arizona",
         "Arkansas", "California", "Colorado", "Connecticut",
@@ -77,7 +76,7 @@
         "Washington", "West Virginia", "Wisconsin", "Wyoming",
     };
 
-    private List<int> _numbers = Enumerable.Range(0, 20).ToList();
+    List<int> _numbers = Enumerable.Range(0, 20).ToList();
 
     List<ComplexType> _complexItems = new();
 

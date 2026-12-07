@@ -1,11 +1,7 @@
-﻿@page "/mudcombobox"
+@page "/mudcombobox"
 @namespace MudExtensions.Docs.Pages
 
 <ExamplePage Component="typeof(MudComboBox<string>)">
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxVisualExample" Title="Visual" Description="The parameters that change how the MudComboBox looks: variant, margin, density, colors, sizes, borders and the value presenter">
-        <ComboBoxVisualExample />
-    </ExampleCard>
-
     <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxRenderFragmentVsItemCollectionExample" Title="RenderFragment vs ItemCollection" Description="MudComboBox has 2 different populate options">
         <ComboBoxRenderFragmentVsItemCollectionExample />
     </ExampleCard>
@@ -14,8 +10,12 @@
         <ComboBoxVirtualizationExample />
     </ExampleCard>
 
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxGroupsExample" Title="Grouping" Description="Wrap MudComboBoxItems in MudComboBoxItemGroup to show them under a header. With ItemCollection, set the GroupBy function instead; it also works with Virtualize. With MultiSelection, each header has a checkbox to select or unselect its whole group. Set Expandable to collapse and expand the groups, and InitiallyExpanded for their starting state">
-        <ComboBoxGroupsExample />
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxVisualExample" Title="Visual" Description="The parameters that change how the MudComboBox looks">
+        <ComboBoxVisualExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxGroupingExample" Title="Grouping" Description="Wrap MudComboBoxItems in MudComboBoxItemGroup to show them under a header. With ItemCollection, set the GroupBy function instead; it also works with Virtualize. With MultiSelection, each header has a checkbox to select or unselect its whole group. Set Expandable to collapse and expand the groups, and InitiallyExpanded for their starting state">
+        <ComboBoxGroupingExample />
     </ExampleCard>
 
     <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample1" Title="Basics & Visual" Description="MudComboBox contains both MudSelect and MudAutocomplete features">
@@ -50,7 +50,7 @@
         <ComboBoxExample8 />
     </ExampleCard>
 
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxKeyboardNavigationExample" Title="Keyboard Navigation" Description="Supported keys are showing below" ShowCodeSection="false">
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxKeyboardNavigationExample" Title="Keyboard Navigation" Description="Supported keys are showing below" ShowCodeSection=@false>
         <ComboBoxKeyboardNavigationExample />
     </ExampleCard>
 </ExamplePage>

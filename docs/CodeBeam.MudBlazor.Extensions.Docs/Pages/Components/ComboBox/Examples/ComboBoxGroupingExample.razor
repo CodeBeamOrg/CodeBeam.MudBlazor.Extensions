@@ -1,5 +1,4 @@
 @namespace MudExtensions.Docs.Examples
-
 <MudGrid>
     <MudItem xs="12" sm="8" Class="d-flex align-start justify-center">
         @if (_useCollection)
@@ -41,15 +40,15 @@
     </MudItem>
 
     <MudItem xs="12" sm="4">
-        <MudCheckBox @bind-Value=@_useCollection Label="ItemCollection + GroupBy" Color="Color.Secondary" />
-        <MudCheckBox @bind-Value=@_virtualize Label="Virtualize (ItemCollection only)" Color="Color.Secondary" Disabled="@(!_useCollection)" />
-        <MudCheckBox @bind-Value=@_multiSelection Label="MultiSelection" Color="Color.Secondary" />
-        <MudCheckBox @bind-Value=@_selectAll Label="SelectAll (MultiSelection only)" Color="Color.Secondary" Disabled="@(!_multiSelection)" />
-        <MudCheckBox @bind-Value=@_clearable Label="Clearable" Color="Color.Secondary" />
-        <MudCheckBox @bind-Value=@_editable Label="Editable (group headers hide when nothing matches)" Color="Color.Secondary" />
-        <MudCheckBox @bind-Value=@_sticky Label="Sticky" Color="Color.Secondary" />
-        <MudCheckBox @bind-Value=@_expandable Label="Expandable" Color="Color.Secondary" />
-        <MudCheckBox @bind-Value=@_initiallyExpanded Label="Initially Expanded (Expandable only)" Color="Color.Secondary" Disabled="@(!_expandable)" />
+        <MudCheckBox @bind-Value=@_useCollection Label="ItemCollection + GroupBy" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_virtualize Label="Virtualize (ItemCollection only)" Color=Color.Secondary Disabled="@(!_useCollection)" />
+        <MudCheckBox @bind-Value=@_multiSelection Label="MultiSelection" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_selectAll Label="SelectAll (MultiSelection only)" Color=Color.Secondary Disabled="@(!_multiSelection)" />
+        <MudCheckBox @bind-Value=@_clearable Label="Clearable" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_editable Label="Editable (group headers hide when nothing matches)" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_sticky Label="Sticky" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_expandable Label="Expandable" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_initiallyExpanded Label="Initially Expanded (Expandable only)" Color=Color.Secondary Disabled="@(!_expandable)" />
         <MudDivider />
         <MudText Class="ma-4">Selected Value: @_selectedValue</MudText>
         <MudText Class="ma-4">Selected Values: @(_selectedValues == null ? null : string.Join(", ", _selectedValues))</MudText>
@@ -57,19 +56,19 @@
 </MudGrid>
 
 @code {
-    private bool _useCollection = false;
-    private bool _virtualize = false;
-    private bool _multiSelection = false;
-    private bool _selectAll = false;
-    private bool _clearable = false;
-    private bool _editable = false;
-    private bool _sticky = true;
-    private bool _expandable = false;
-    private bool _initiallyExpanded = false;
-    private string? _selectedValue;
-    private IEnumerable<string>? _selectedValues;
+    bool _useCollection = false;
+    bool _virtualize = false;
+    bool _multiSelection = false;
+    bool _selectAll = false;
+    bool _clearable = false;
+    bool _editable = false;
+    bool _sticky = true;
+    bool _expandable = false;
+    bool _initiallyExpanded = false;
+    string? _selectedValue;
+    IEnumerable<string>? _selectedValues;
 
-    private static readonly Dictionary<string, string> _foods = new()
+    static readonly Dictionary<string, string> _foods = new()
     {
         ["Apple"] = "Fruits",
         ["Banana"] = "Fruits",
@@ -82,7 +81,7 @@
         ["Wheat"] = "Grains"
     };
 
-    private static readonly Dictionary<string, string> _states = new()
+    static readonly Dictionary<string, string> _states = new()
     {
         ["Alabama"] = "South",
         ["Alaska"] = "West",
@@ -137,7 +136,7 @@
         ["Wyoming"] = "West"
     };
 
-    private ICollection<string?> _collection = [];
+    ICollection<string?> _collection = [];
 
     protected override void OnInitialized()
     {
@@ -145,5 +144,5 @@
         _selectedValues = _states.Keys.Take(15).ToList();
     }
 
-    private string? GetGroup(string? value) => value is not null && _states.TryGetValue(value, out var group) ? group : null;
+    string? GetGroup(string? value) => value is not null && _states.TryGetValue(value, out var group) ? group : null;
 }

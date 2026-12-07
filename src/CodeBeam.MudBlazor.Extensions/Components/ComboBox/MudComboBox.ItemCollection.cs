@@ -11,41 +11,41 @@ namespace MudExtensions
     public partial class MudComboBox<T>
     {
         [Inject]
-        private IJSRuntime JsRuntime { get; set; } = null!;
+IJSRuntime JsRuntime { get; set; } = null!;
 
         // Collection mode counterpart of _lastActivatedItem: the last activated value and whether it is highlighted now.
-        private T? _anchorValue;
-        private bool _hasAnchor;
-        private bool _anchorActive;
+        T? _anchorValue;
+        bool _hasAnchor;
+        bool _anchorActive;
 
         // Membership lookup of the collection, so checking selected values does not scan the collection on every selection change.
-        private HashSet<T?>? _collectionLookup;
-        private ICollection<T?>? _collectionLookupSource;
-        private int _collectionLookupSourceCount;
-        private IEqualityComparer<T?>? _collectionLookupComparer;
+        HashSet<T?>? _collectionLookup;
+        ICollection<T?>? _collectionLookupSource;
+        int _collectionLookupSourceCount;
+        IEqualityComparer<T?>? _collectionLookupComparer;
 
-        private ICollection<T?>? _eligibleCache;
-        private ICollection<T?>? _eligibleCacheSource;
-        private int _eligibleCacheSourceCount;
-        private string? _eligibleCacheSearch;
-        private Func<T?, string?, string?, bool>? _eligibleCacheSearchFunc;
-        private Func<T?, string?>? _eligibleCacheToStringFunc;
+        ICollection<T?>? _eligibleCache;
+        ICollection<T?>? _eligibleCacheSource;
+        int _eligibleCacheSourceCount;
+        string? _eligibleCacheSearch;
+        Func<T?, string?, string?, bool>? _eligibleCacheSearchFunc;
+        Func<T?, string?>? _eligibleCacheToStringFunc;
 
-        private List<CollectionRow>? _rowCache;
-        private ICollection<T?>? _rowCacheSource;
-        private int _rowCacheSourceCount;
-        private Func<T?, string?>? _rowCacheGroupBy;
-        private bool _rowCacheExpandable;
-        private bool _rowCacheInitiallyExpanded;
-        private bool _rowCacheFiltering;
+        List<CollectionRow>? _rowCache;
+        ICollection<T?>? _rowCacheSource;
+        int _rowCacheSourceCount;
+        Func<T?, string?>? _rowCacheGroupBy;
+        bool _rowCacheExpandable;
+        bool _rowCacheInitiallyExpanded;
+        bool _rowCacheFiltering;
 
         // The groups the user collapsed or expanded, by group name. Other groups have the initial state.
-        private readonly Dictionary<string, bool> _groupExpandedState = new(StringComparer.Ordinal);
+        readonly Dictionary<string, bool> _groupExpandedState = new(StringComparer.Ordinal);
 
         /// <summary>
         /// A row of the grouped list: a group header, or the value of an item.
         /// </summary>
-        private sealed record CollectionRow(bool IsHeader, T? Value, string? Header, IReadOnlyList<T?>? Values = null, bool InGroup = false, bool Expanded = true);
+        sealed record CollectionRow(bool IsHeader, T? Value, string? Header, IReadOnlyList<T?>? Values = null, bool InGroup = false, bool Expanded = true);
 
         /// <summary>
         /// Compares two values with the combobox comparer, or the default equality comparer when none is set.
@@ -95,18 +95,14 @@ namespace MudExtensions
         /// <summary>
         /// Whether the value is selected: part of the selected values in multi selection, otherwise equal to the current value.
         /// </summary>
-        internal bool IsValueSelected(T? value)
-            => MultiSelection
-                ? SelectedValues?.Contains(value) == true
-                : ValuesEqual(ReadValue, value);
+        internal bool IsValueSelected(T? value) => MultiSelection ? SelectedValues?.Contains(value) == true : ValuesEqual(ReadValue, value);
 
-        private bool CollectionContains(T? value)
-            => ItemCollection is not null && ItemCollection.Contains(value, _comparer);
+        bool CollectionContains(T? value) => ItemCollection is not null && ItemCollection.Contains(value, _comparer);
 
         /// <summary>
         /// The values of the collection as a set. It is rebuilt when the collection instance, its size or the comparer changes.
         /// </summary>
-        private HashSet<T?> GetCollectionLookup()
+        HashSet<T?> GetCollectionLookup()
         {
             var source = ItemCollection!;
             if (_collectionLookup is null
@@ -171,13 +167,13 @@ namespace MudExtensions
             return _eligibleCache;
         }
 
-        private bool HasEligibleCollectionItems() => GetEligibleCollection()?.Count > 0;
+        bool HasEligibleCollectionItems() => GetEligibleCollection()?.Count > 0;
 
         /// <summary>
         /// The rows to render when <see cref="GroupBy"/> is set: the eligible values, ordered by group, each group preceded by its header.
         /// A group without eligible values has no header.
         /// </summary>
-        private List<CollectionRow> GetDisplayRows()
+        List<CollectionRow> GetDisplayRows()
         {
             var source = GetEligibleCollection();
             var groupBy = GroupBy;
@@ -243,7 +239,7 @@ namespace MudExtensions
             return rows;
         }
 
-        private void SetGroupExpanded(string? group, bool expanded)
+        void SetGroupExpanded(string? group, bool expanded)
         {
             if (group is null)
                 return;
@@ -255,7 +251,7 @@ namespace MudExtensions
         /// <summary>
         /// The eligible values in the order they are shown, which is the group order when <see cref="GroupBy"/> is set.
         /// </summary>
-        private IEnumerable<T?> GetOrderedEligibleValues()
+        IEnumerable<T?> GetOrderedEligibleValues()
         {
             if (GroupBy is null)
                 return GetEligibleCollection() ?? [];
@@ -263,7 +259,7 @@ namespace MudExtensions
             return GetDisplayRows().Where(x => !x.IsHeader).Select(x => x.Value);
         }
 
-        private List<T?> GetNavigableValues()
+        List<T?> GetNavigableValues()
         {
             var result = new List<T?>(GetEligibleCollection()?.Count ?? 0);
             foreach (var value in GetOrderedEligibleValues())
@@ -277,21 +273,21 @@ namespace MudExtensions
         /// <summary>
         /// The selected values and the chip text of each, in collection (or item) order.
         /// </summary>
-        private List<(T? Value, string? Text)> GetChipEntries()
+        List<(T? Value, string? Text)> GetChipEntries()
         {
+            // Like the item itself and the text presenter, an item's own text wins over ToStringFunc.
             string? ChipText(T? value, string? itemText = null)
-                => ToStringFunc is not null ? ToStringFunc.Invoke(value)
-                : string.IsNullOrWhiteSpace(itemText) ? ConvertSet(value) : itemText;
+                => string.IsNullOrWhiteSpace(itemText) ? ConvertSet(value) : itemText;
 
             if (ItemCollection is not null)
                 return [.. GetSelectedCollectionValues().Select(x => (x, ChipText(x)))];
 
             return [.. Items
-                .Where(x => MultiSelection ? SelectedValues?.Contains(x.Value) == true : ReadValue?.Equals(x.Value) == true)
+                .Where(x => MultiSelection ? SelectedValues?.Contains(x.Value) == true : ReadValue is not null && ValuesEqual(ReadValue, x.Value))
                 .Select(x => (x.Value, ChipText(x.Value, x.Text)))];
         }
 
-        private static void SetItemSelected(MudComboBoxItem<T>? item, bool selected)
+        static void SetItemSelected(MudComboBoxItem<T>? item, bool selected)
         {
             if (item is null || item.Selected == selected)
                 return;
@@ -301,7 +297,7 @@ namespace MudExtensions
             item.RenderAsync().CatchAndLog();
         }
 
-        private int IndexOfValue(IEnumerable<T?> values, T? value)
+        int IndexOfValue(IEnumerable<T?> values, T? value)
         {
             var index = 0;
             foreach (var candidate in values)
@@ -316,7 +312,7 @@ namespace MudExtensions
         /// <summary>
         /// The collection values to show as chips, in collection order.
         /// </summary>
-        private List<T?> GetSelectedCollectionValues()
+        List<T?> GetSelectedCollectionValues()
         {
             if (ItemCollection is null)
                 return [];
@@ -326,10 +322,10 @@ namespace MudExtensions
                 : [.. ItemCollection.Where(x => ReadValue is not null && ValuesEqual(ReadValue, x))];
         }
 
-        private List<string?> GetSelectedCollectionTexts() => [.. GetSelectedTextValues().Select(ConvertSet)];
+        List<string?> GetSelectedCollectionTexts() => [.. GetSelectedTextValues().Select(ConvertSet)];
 
         // The selected values in selection order that the default multi selection text shows. The collection is not scanned, only looked up.
-        private List<T?> GetSelectedTextValues()
+        List<T?> GetSelectedTextValues()
         {
             var values = new List<T?>();
             if (ItemCollection is null)
@@ -355,10 +351,10 @@ namespace MudExtensions
         /// <summary>
         /// Resolves the selected item for ItemContent presentation without requiring it to be rendered.
         /// </summary>
-        private MudComboBoxItem<T>? GetSelectedPresentationItem()
+        MudComboBoxItem<T>? GetSelectedPresentationItem()
         {
             if (ItemCollection is null)
-                return Items.FirstOrDefault(x => x.Value?.Equals(ReadValue) == true);
+                return Items.FirstOrDefault(x => ReadValue is not null && ValuesEqual(x.Value, ReadValue));
 
             var rendered = ReadValue is null ? null : FindRenderedItem(ReadValue);
             if (rendered is not null)
@@ -371,7 +367,7 @@ namespace MudExtensions
         }
 #pragma warning restore BL0005
 
-        private MudComboBoxItem<T>? FindRenderedItem(T? value)
+        MudComboBoxItem<T>? FindRenderedItem(T? value)
         {
             foreach (var item in CollectionsMarshal.AsSpan(Items))
             {
@@ -388,7 +384,7 @@ namespace MudExtensions
         /// </summary>
         internal bool IsAnchorActive(T? value) => _hasAnchor && _anchorActive && ValuesEqual(_anchorValue, value);
 
-        private void RefreshActiveState(MudComboBoxItem<T>? item)
+        void RefreshActiveState(MudComboBoxItem<T>? item)
         {
             if (item is null)
                 return;
@@ -397,7 +393,7 @@ namespace MudExtensions
             item.ForceUpdate().CatchAndLog();
         }
 
-        private void SetAnchor(T? value, bool active)
+        void SetAnchor(T? value, bool active)
         {
             var previous = _hasAnchor ? FindRenderedItem(_anchorValue) : null;
             _anchorValue = value;
@@ -408,7 +404,7 @@ namespace MudExtensions
             RefreshActiveState(FindRenderedItem(value));
         }
 
-        private void ClearAnchor()
+        void ClearAnchor()
         {
             var previous = _hasAnchor ? FindRenderedItem(_anchorValue) : null;
             _hasAnchor = false;
@@ -417,7 +413,7 @@ namespace MudExtensions
             RefreshActiveState(previous);
         }
 
-        private void SetAnchorActive(bool active)
+        void SetAnchorActive(bool active)
         {
             if (!_hasAnchor)
                 return;
@@ -426,18 +422,18 @@ namespace MudExtensions
             RefreshActiveState(FindRenderedItem(_anchorValue));
         }
 
-        private async Task ActivateValueAsync(T? value)
+        Task ActivateValueAsync(T? value)
         {
             SetAnchor(value, true);
-            await ScrollToValueAsync(value);
+            return ScrollToValueAsync(value).AsTask();
         }
 
-        private bool IsActiveOptionSelected()
+        bool IsActiveOptionSelected()
             => ItemCollection is null
                 ? _lastActivatedItem?.Selected == true
                 : _hasAnchor && IsValueSelected(_anchorValue);
 
-        private Task ToggleActiveOptionAsync(bool selected)
+        Task ToggleActiveOptionAsync(bool selected)
         {
             if (ItemCollection is null)
                 return ToggleOption(_lastActivatedItem, selected);
@@ -447,7 +443,7 @@ namespace MudExtensions
                 : Task.CompletedTask;
         }
 
-        private void ReactivateActiveOption()
+        void ReactivateActiveOption()
         {
             if (ItemCollection is null)
                 _lastActivatedItem?.SetActive(true);
@@ -455,18 +451,15 @@ namespace MudExtensions
                 SetAnchorActive(true);
         }
 
-        private async Task ActivateFirstCollectionItemAsync(string? firstLetter)
+        Task ActivateFirstCollectionItemAsync(string? firstLetter)
         {
             DeactiveAllItems();
 
             if (string.IsNullOrWhiteSpace(firstLetter))
-            {
-                await ActivateEdgeCollectionItemAsync(last: false);
-                return;
-            }
+                return ActivateEdgeCollectionItemAsync(last: false);
 
             if (Editable)
-                return;
+                return Task.CompletedTask;
 
             var matches = (GroupBy is null ? ItemCollection! : GetOrderedEligibleValues())
                 .Where(x => ConvertSet(x)?.StartsWith(firstLetter, StringComparison.OrdinalIgnoreCase) == true)
@@ -474,26 +467,25 @@ namespace MudExtensions
 
             if (matches.Count == 0)
             {
-                if (_hasAnchor)
-                {
-                    SetAnchorActive(true);
-                    await ScrollToValueAsync(_anchorValue);
-                }
-                return;
+                if (!_hasAnchor)
+                    return Task.CompletedTask;
+
+                SetAnchorActive(true);
+                return ScrollToValueAsync(_anchorValue).AsTask();
             }
 
             // Pressing the same letter again goes to the next match and wraps around at the end.
             var index = _hasAnchor ? IndexOfValue(matches, _anchorValue) : -1;
-            await ActivateValueAsync(matches[(index + 1) % matches.Count]);
+            return ActivateValueAsync(matches[(index + 1) % matches.Count]);
         }
 
-        private async Task ActivateAdjacentCollectionItemAsync(int changeCount)
+        Task ActivateAdjacentCollectionItemAsync(int changeCount)
         {
             DeactiveAllItems();
 
             var items = GetNavigableValues();
             if (items.Count == 0)
-                return;
+                return Task.CompletedTask;
 
             var indexUpperMax = items.Count - 1;
             var index = _hasAnchor ? IndexOfValue(items, _anchorValue) : -1;
@@ -517,32 +509,32 @@ namespace MudExtensions
                     index += changeCount;
             }
 
-            await ActivateValueAsync(items[index]);
+            return ActivateValueAsync(items[index]);
         }
 
-        private async Task ActivateLastCollectionItemAsync()
+        Task ActivateLastCollectionItemAsync()
         {
             DeactiveAllItems();
-            await ActivateEdgeCollectionItemAsync(last: true);
+            return ActivateEdgeCollectionItemAsync(last: true);
         }
 
-        private async Task ActivateEdgeCollectionItemAsync(bool last)
+        Task ActivateEdgeCollectionItemAsync(bool last)
         {
             var items = GetNavigableValues();
             if (items.Count == 0)
             {
                 ClearAnchor();
-                return;
+                return Task.CompletedTask;
             }
 
-            await ActivateValueAsync(last ? items[^1] : items[0]);
+            return ActivateValueAsync(last ? items[^1] : items[0]);
         }
 
         /// <summary>
         /// Scrolls the value to the middle of the popover. A rendered item is located in the DOM,
         /// an item that is not rendered yet (virtualization) is located from its index and the item size.
         /// </summary>
-        private async ValueTask ScrollToValueAsync(T? value)
+        async ValueTask ScrollToValueAsync(T? value)
         {
             var item = FindRenderedItem(value);
             if (item is not null)
@@ -567,7 +559,10 @@ namespace MudExtensions
          
             // The core scroll manager scrolls the whole page when the popover is not in the DOM yet.
             try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToOffset", _popoverId, top, 10, true); }
-            catch { }
+            catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                // The popover can be gone or the circuit disconnected while scrolling, which is harmless.
+            }
         }
 
         #endregion

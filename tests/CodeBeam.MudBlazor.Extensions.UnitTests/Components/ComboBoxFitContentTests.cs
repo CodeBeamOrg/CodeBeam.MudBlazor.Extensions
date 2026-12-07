@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
 using MudBlazor;
-using MudExtensions;
 
 namespace MudExtensions.UnitTests.Components
 {
@@ -31,6 +30,54 @@ namespace MudExtensions.UnitTests.Components
                 }
                 configure?.Invoke(parameters);
             });
+        }
+
+        /// <summary>The items of a child content render after the combobox, which must then fit them without any other render.</summary>
+        [Test]
+        public void FitContentFitsMudComboBoxItemsRightAfterTheFirstRender()
+        {
+            var cut = RenderCombo(ItemsMode.ChildContent, parameters => parameters.Add(x => x.FitContent, true));
+
+            cut.Find(".mud-select-filler").TextContent.Should().Contain("Fizz Buzz Longest");
+        }
+
+        /// <summary>Switching FitContent on later fits the child items too.</summary>
+        [TestCase(ItemsMode.ItemCollection)]
+        [TestCase(ItemsMode.ChildContent)]
+        public void FitContentCanBeSwitchedOnLater(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode);
+            cut.FindAll(".mud-select-filler").Should().BeEmpty();
+
+            cut.Render(parameters => parameters.Add(x => x.FitContent, true));
+
+            cut.Find(".mud-select-filler").TextContent.Should().Contain("Fizz Buzz Longest");
+            cut.Find(".mud-select-extended").ClassList.Should().Contain("mud-width-content");
+        }
+
+        /// <summary>The filler measures the text an item displays, not its value.</summary>
+        [Test]
+        public void FitContentUsesTheDisplayedTextOfChildItems()
+        {
+            using var provider = Context.Render<MudPopoverProvider>();
+            var cut = Context.Render<MudComboBox<string>>(parameters => parameters
+                .Add(x => x.FitContent, true)
+                .AddChildContent<MudComboBoxItem<string>>(item => item.Add(x => x.Value, "a").Add(x => x.Text, "A text that is displayed"))
+                .AddChildContent<MudComboBoxItem<string>>(item => item.Add(x => x.Value, "a much longer value").Add(x => x.Text, "Short")));
+
+            cut.Find(".mud-select-filler").TextContent.Should().Contain("A text that is displayed");
+        }
+
+        /// <summary>ItemDisabledFunc disables MudComboBoxItem children like it does for an ItemCollection.</summary>
+        [TestCase(ItemsMode.ItemCollection)]
+        [TestCase(ItemsMode.ChildContent)]
+        public void ItemDisabledFuncDisablesItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, parameters => parameters.Add(x => x.ItemDisabledFunc, v => v == "Bar"));
+
+            var items = _provider.FindAll(".mud-combobox-item");
+            items.Single(x => x.TextContent.Contains("Bar")).ClassList.Should().Contain("mud-combobox-item-disabled");
+            items.Single(x => x.TextContent.Contains("Foo")).ClassList.Should().NotContain("mud-combobox-item-disabled");
         }
 
         /// <summary>By default the width is not fitted to the items.</summary>

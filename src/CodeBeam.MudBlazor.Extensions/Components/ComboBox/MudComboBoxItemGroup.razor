@@ -2,17 +2,17 @@
 @typeparam T
 @inherits MudComponentBase
 
-<CascadingValue Value="@this" IsFixed="true">
-    <MudListSubheaderExtended T="T" Class="@HeaderClassname" Style="@HeaderStyle" Sticky="@Sticky" @attributes="@HeaderAttributes">
+<CascadingValue Value=@this IsFixed>
+    <MudListSubheaderExtended T="T" Class=@HeaderClassname Style=@HeaderStyle Sticky=@Sticky @attributes=@HeaderAttributes>
         @if (ShowCheckbox)
         {
             var values = GetSelectableValues();
-            <MudCheckBox T="bool?" TriState="true" Class="me-4" Dense
+            <MudCheckBox T="bool?" TriState Class="me-4" Dense
                          Value="@MudComboBox!.GetGroupSelectedState(values)" ValueChanged="@(_ => MudComboBox.ToggleGroupAsync(values))"
-                         Size="@MudComboBox.CheckBoxSize"
-                         Color="@MudComboBox.EffectiveCheckBoxCheckedColor"
-                         UnCheckedColor="@MudComboBox.EffectiveCheckBoxUnCheckedColor"
-                         IndeterminateIcon="@MudComboBox.IndeterminateIcon"
+                         Size=@MudComboBox.CheckBoxSize
+                         Color=@MudComboBox.EffectiveCheckBoxCheckedColor
+                         UnCheckedColor=@MudComboBox.EffectiveCheckBoxUnCheckedColor
+                         IndeterminateIcon=@MudComboBox.IndeterminateIcon
                          Disabled="@(values.Count == 0)" />
         }
         @Text

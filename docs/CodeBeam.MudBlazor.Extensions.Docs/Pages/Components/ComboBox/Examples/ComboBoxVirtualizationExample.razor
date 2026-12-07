@@ -1,41 +1,21 @@
 @namespace MudExtensions.Docs.Examples
+<MudStack>
+    <MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined Clearable ToStringFunc=@_toString
+                 Virtualize ItemCollection=@_products MaxHeight="300" Editable
+                 @bind-Value=@_value />
 
-<MudGrid>
-    <MudItem xs="12" sm="8">
-        <MudStack>
-            <MudComboBox T="Product" Label="Virtualized" Variant="Variant.Outlined"
-                         Clearable Modal=@false ToStringFunc=@_toString
-                         Virtualize ItemCollection=@_products MaxHeight="300" Editable="@(!_chips)" Margin=Margin.Dense LimitPresenterHeight=@_limitHeight
-                         InputPresenter="@(_chips ? ValuePresenter.Chip : ValuePresenter.Text)"
-                         @bind-Value=@_value />
-            <MudComboBox T="Product" Label="Virtualized (MultiSelection)" Variant="Variant.Outlined"
-                         Clearable Modal=@false ToStringFunc=@_toString
-                         Virtualize ItemCollection=@_products MaxHeight="300" Editable Margin=Margin.Dense
-                         MultiSelection SelectAll SelectAllText=@($"Select all {TotalItems:N0} items") LimitPresenterHeight=@_limitHeight
-                         InputPresenter="@(_chips ? ValuePresenter.Chip : ValuePresenter.Text)"
-                         @bind-SelectedValues=@_selectedValues />
-            <MudText Typo="Typo.body2">Value: @_value?.Name, Selected count: @(_selectedValues?.Count() ?? 0)</MudText>
-        </MudStack>
-    </MudItem>
-
-    <MudItem xs="12" sm="4">
-        <MudStack Spacing="4">
-            <MudSwitchM3 @bind-Value=@_chips Label="Chips (the single selection is not editable then)" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value=@_limitHeight Label="LimitPresenterHeight" Color="Color.Secondary" />
-        </MudStack>
-    </MudItem>
-</MudGrid>
+    <MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined Clearable ToStringFunc=@_toString
+                 Virtualize ItemCollection=@_products MaxHeight="300" Editable
+                 MultiSelection SelectAll SelectAllText=@($"Select all {_totalItems:N0} products")
+                 LimitPresenterHeight Modal=@false
+                 @bind-SelectedValues=@_selectedValues />
+</MudStack>
 
 @code {
-    const int TotalItems = 20_000;
-
-    // A record compares by value, so a selected product is found again in the collection.
-    private sealed record Product(int Id, string Name);
-
-    private readonly List<Product> _products = Enumerable.Range(1, TotalItems).Select(x => new Product(x, $"Product {x}")).ToList();
-    private readonly Func<Product?, string?> _toString = x => x?.Name;
-    private Product? _value;
-    private bool _chips;
-    private bool _limitHeight = true;
-    private IEnumerable<Product?>? _selectedValues;
+    record Product(int Id, string Name);
+    const int _totalItems = 20_000;
+    List<Product> _products = Enumerable.Range(1, _totalItems).Select(x => new Product(x, $"Product {x}")).ToList();
+    Func<Product?, string?> _toString = x => x?.Name;
+    Product? _value;
+    IEnumerable<Product?>? _selectedValues;
 }

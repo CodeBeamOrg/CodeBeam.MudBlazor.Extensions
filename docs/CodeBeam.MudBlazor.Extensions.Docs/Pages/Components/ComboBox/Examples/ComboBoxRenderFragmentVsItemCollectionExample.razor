@@ -1,48 +1,15 @@
 @namespace MudExtensions.Docs.Examples
-
-<MudGrid>
-    <MudItem xs="12" sm="8">
-        <MudStack>
-            <MudComboBox T="string" Label="RenderFragment Based"
-                         SelectAll=@_selectAll
-
-                         Variant="Variant.Outlined"
-                         MultiSelection=@_multiselection
-                         Editable=@_editable
-                         Clearable=@_clearable
-                         Modal=@false>
-                @foreach (var item in _collection)
-                {
-                    <MudComboBoxItem Value=@item Text=@item />
-                }
-            </MudComboBox>
-            <MudComboBox T="string" Label="Data Based"
-                         SelectAll=@_selectAll
-
-                         Variant="Variant.Outlined"
-                         MultiSelection=@_multiselection
-                         Editable=@_editable
-                         Clearable=@_clearable
-                         Modal=@false
-                         ItemCollection=@_collection />
-        </MudStack>
-    </MudItem>
-
-    <MudItem xs="12" sm="4">
-        <MudStack>
-            <MudSwitchM3 @bind-Value=@_multiselection Color="Color.Secondary" Label="MultiSelection" />
-            <MudSwitchM3 @bind-Value=@_selectAll Color="Color.Secondary" Label="SelectAll" />
-
-            <MudSwitchM3 @bind-Value=@_editable Color="Color.Secondary" Label="Editable" />
-            <MudSwitchM3 @bind-Value=@_clearable Color="Color.Secondary" Label="Clearable" />
-        </MudStack>
-    </MudItem>
-</MudGrid>
+<MudStack>
+    <MudComboBox T="string" Label="RenderFragment Based" Variant=Variant.Outlined>
+        @foreach (var item in _collection)
+        {
+            <MudComboBoxItem Value=@item Text=@item />
+        }
+    </MudComboBox>
+    <MudComboBox T="string" Label="Data Based" Variant=Variant.Outlined
+                 ItemCollection=@_collection />
+</MudStack>
 
 @code {
-    private bool _multiselection;
-    private bool _selectAll;
-    private bool _editable;
-    private bool _clearable;
-    private readonly string[] _collection = ["Foo", "Bar", "Fizz", "Buzz"];
+    string[] _collection = ["Foo", "Bar", "Fizz", "Buzz"];
 }
