@@ -731,6 +731,50 @@ namespace MudExtensions.UnitTests.Components
             _provider.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0);
         }
 
+        /// <summary>The sticky header (select all, search) covers the top of the list, so the scroll to an unrendered value is given its id to center the value below it.</summary>
+        [Test]
+        public void ScrollToAnUnrenderedValuePassesTheStickyHeaderId()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(20_000),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.SelectAll, true)
+                    .Add(x => x.Virtualize, true)
+                    .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 1, 15_000 }));
+            Open(cut);
+            var before = ScrollOffsets().Count;
+
+            cut.FindAll("button.mud-chip").First(x => x.TextContent.Trim() == "15000").Click();
+
+            cut.WaitForAssertion(() => ScrollOffsets().Count.Should().BeGreaterThan(before));
+            var headerId = StickyHeaderId();
+            var call = Context.JSInterop.Invocations.Last(x => x.Identifier == "mudScrollManagerExtended.scrollToOffset");
+            call.Arguments.Last().Should().Be(headerId);
+        }
+
+        /// <summary>The scroll to a rendered item is given the id of the sticky header too, so the item is centered in the part of the list that is visible.</summary>
+        [Test]
+        public void ScrollToARenderedItemPassesTheStickyHeaderId()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(50),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.SelectAll, true)
+                    .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 3, 5 }));
+
+            cut.FindAll("button.mud-chip").First(x => x.TextContent.Trim() == "3").Click();
+
+            _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0));
+            var headerId = StickyHeaderId();
+            _provider.WaitForAssertion(() =>
+            {
+                var call = Context.JSInterop.Invocations.Last(x => x.Identifier == "mudScrollManagerExtended.scrollToMiddle");
+                call.Arguments.Last().Should().Be(headerId);
+            });
+        }
+
         /// <summary>A modal overlay covers the input, so the selected values are raised above it while the menu is open. Then a click on another chip reaches the chip instead of closing the menu.</summary>
         [TestCase(ValuePresenter.Chip)]
         [TestCase(ValuePresenter.Text)]
@@ -944,6 +988,56 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.SelectedValues, new HashSet<int?>(Enumerable.Range(1, 500).Select(x => (int?)x))));
 
             cut.FindAll("span.mud-combobox-presenter-value").Should().BeEmpty();
+        }
+
+        /// <summary>A disabled or read-only combobox is marked, so its values and chips don't react to the mouse (hover) while nothing happens on a click.</summary>
+        [TestCase(true, false, true)]
+        [TestCase(false, true, true)]
+        [TestCase(false, false, false)]
+        public void DisabledOrReadOnlyComboBoxIsMarkedInactive(bool disabled, bool readOnly, bool inactive)
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(10),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Disabled, disabled)
+                    .Add(x => x.ReadOnly, readOnly)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 1, 2 }));
+
+            cut.FindAll("div.mud-combobox-inactive").Any().Should().Be(inactive);
+        }
+
+        /// <summary>A pointer press only stores a timestamp, so it must not render the combobox.</summary>
+        [Test]
+        public void PointerDownOnTheControlDoesNotRenderTheComboBox()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(10),
+                parameters => parameters.Add(x => x.SelectedValues, new HashSet<int?> { 1 }));
+            var renders = cut.RenderCount;
+
+            cut.Find("div.mud-input-control").TriggerEvent("onpointerdown", new PointerEventArgs());
+
+            cut.RenderCount.Should().Be(renders);
+        }
+
+        /// <summary>A disabled combobox can't be focused by a click, so the value display of the input isn't a tab stop.</summary>
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void DisabledComboBoxIsNotFocusable(bool disabled, bool focusable)
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(10),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Disabled, disabled)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 1, 2 }));
+
+            cut.FindAll("[tabindex='0']").Any().Should().Be(focusable);
+        }
+
+        private string StickyHeaderId()
+        {
+            var id = (string)Context.JSInterop.Invocations.Last(x => x.Identifier == "mudScrollManagerExtended.observeStickyHeader").Arguments[1];
+            _provider.FindAll($"div[id='{id}']").Should().ContainSingle();
+            return id;
         }
 
         private List<int> ScrollOffsets() => Context.JSInterop.Invocations
@@ -1293,8 +1387,7 @@ namespace MudExtensions.UnitTests.Components
             var cut = RenderCombo<MudComboBox<string?>, string?>(mode, Words("Foo", "Bar", "Fizz"),
                 p => p
                     .Add(x => x.MultiSelection, true)
-                    .Add(x => x.Clearable, true)
-                    .Add(x => x.ForceClearable, true));
+                    .Add(x => x.Clearable, true));
 
             Open(cut);
             _provider.FindAll("div.mud-combobox-item")[0].Click();
@@ -1307,7 +1400,7 @@ namespace MudExtensions.UnitTests.Components
             VisualiserText(cut).Should().BeNullOrEmpty();
         }
 
-        /// <summary>The clear button is shown in multi-selection once values are selected, without ForceClearable.</summary>
+        /// <summary>The clear button is shown in multi-selection once values are selected.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
         public void MultiSelectionClearButtonShownWhenValuesSelectedFromCode(ItemsMode mode)
@@ -1352,6 +1445,26 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.SelectedValues, new HashSet<string?> { "Foo" }));
 
             cut.FindAll("button").Should().BeEmpty();
+        }
+
+        /// <summary>The clear button is hidden when the combobox is disabled or read-only.</summary>
+        [Test]
+        public void ClearButtonIsHiddenWhenDisabledOrReadOnly(
+            [Values(ItemsMode.ChildContent, ItemsMode.ItemCollection)] ItemsMode mode,
+            [Values] bool multiSelection,
+            [Values(nameof(MudComboBox<string>.Disabled), nameof(MudComboBox<string>.ReadOnly), "None")] string state)
+        {
+            var cut = RenderCombo<MudComboBox<string?>, string?>(mode, Words("Foo", "Bar", "Fizz"),
+                p => p
+                    .Add(x => x.MultiSelection, multiSelection)
+                    .Add(x => x.Clearable, true)
+                    .Add(x => x.Disabled, state == nameof(MudComboBox<string>.Disabled))
+                    .Add(x => x.ReadOnly, state == nameof(MudComboBox<string>.ReadOnly))
+                    .Add(x => x.SelectedValues, new HashSet<string?> { "Foo" })
+                    .Add(x => x.Value, "Foo"));
+
+            // A value is selected, so the combobox without state shows the button.
+            cut.FindAll("button").Any().Should().Be(state == "None");
         }
 
         /// <summary>After selecting an item in editable multi-selection, switching to single selection and clearing, all items are listed again.</summary>

@@ -6,7 +6,8 @@
     // Right after the popover opens it may not be laid out yet, so it retries for a few frames.
     // A newer call for the same parent cancels the retries of the older one.
     // With instant, a scrollable parent (vertical scrollbar) jumps to the target even if CSS says scroll-behavior: smooth. Callers that don't ask for it keep the default behavior.
-    scrollToMiddle(parentId, childId, attempts = 10, token = null, instant = false) {
+    // The sticky header (search and select all) covers the top of the parent, so the child is centered in the part below it.
+    scrollToMiddle(parentId, childId, attempts = 10, token = null, instant = false, headerId = null) {
         if (token === null) {
             token = {};
         }
@@ -19,7 +20,7 @@
             if (attempts > 0) {
                 requestAnimationFrame(() => {
                     if (this._latestScrollRequests.get(parentId) === token) {
-                        this.scrollToMiddle(parentId, childId, attempts - 1, token, instant);
+                        this.scrollToMiddle(parentId, childId, attempts - 1, token, instant, headerId);
                     }
                 });
             }
@@ -38,7 +39,8 @@
         const scale = parent.offsetHeight > 0 && parentRect.height > 0 ? parentRect.height / parent.offsetHeight : 1;
         const childTop = (childRect.top - parentRect.top) / scale + parent.scrollTop - parent.clientTop;
         const childHeight = childRect.height / scale;
-        const target = childTop - (parent.clientHeight - childHeight) / 2;
+        const headerHeight = this.stickyHeaderHeight(parent, headerId);
+        const target = childTop - (parent.clientHeight - childHeight + headerHeight) / 2;
         const max = Math.max(0, parent.scrollHeight - parent.clientHeight);
 
         const top = Math.min(Math.max(0, target), max);
@@ -51,17 +53,27 @@
         }
     }
 
+    // The height of the sticky header inside the parent, 0 when there is none.
+    stickyHeaderHeight(parent, headerId) {
+        const header = headerId ? document.getElementById(headerId) : null;
+        return header && parent.contains(header) ? header.offsetHeight : 0;
+    }
+
     // Unlike the core scroll manager, this never falls back to scrolling the document when the element is missing.
     // The popover content may not be in the DOM or visible yet right after the menu opens, so it retries for a few frames.
-    scrollToOffset(parentId, top, attempts = 10, instant = false) {
+    // The top is the offset that centers the target in the whole parent. The sticky header covers the top of the parent and the list is below it,
+    // so the offset moves by half of the header to center the target in the part that is visible.
+    scrollToOffset(parentId, top, attempts = 10, instant = false, headerId = null) {
         let parent = document.getElementById(parentId);
 
         if (!parent || !parent.offsetParent) {
             if (attempts > 0) {
-                requestAnimationFrame(() => this.scrollToOffset(parentId, top, attempts - 1, instant));
+                requestAnimationFrame(() => this.scrollToOffset(parentId, top, attempts - 1, instant, headerId));
             }
             return;
         }
+
+        top += this.stickyHeaderHeight(parent, headerId) / 2;
 
         if (instant && parent.scrollHeight > parent.clientHeight) {
             parent.scrollTo({ top: top, behavior: "instant" });

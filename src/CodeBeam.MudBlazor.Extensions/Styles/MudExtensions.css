@@ -177,6 +177,7 @@
 
 .mud-combobox-highlighter {
   background-color: transparent;
+  color: inherit;
   font-weight: bold;
   text-decoration: underline; }
 
@@ -185,6 +186,14 @@
   transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms; }
   .mud-combobox-presenter-value:hover {
     background-color: var(--mud-palette-action-default-hover); }
+
+.mud-combobox-inactive,
+.mud-combobox-inactive * {
+  cursor: default !important; }
+
+.mud-combobox-inactive .mud-combobox-presenter-value,
+.mud-combobox-inactive .mud-chip {
+  pointer-events: none; }
 
 .mud-gallery-selected-toolbox {
   left: 0;

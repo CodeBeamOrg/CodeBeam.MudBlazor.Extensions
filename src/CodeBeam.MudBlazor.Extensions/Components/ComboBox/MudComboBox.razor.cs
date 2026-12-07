@@ -442,6 +442,7 @@ IPopoverService PopoverService { get; set; } = null!;
             {
                 return new CssBuilder("mud-select-extended")
                     .AddClass("mud-width-content", FitContent && !FullWidth)
+                    .AddClass("mud-combobox-inactive", Disabled || ReadOnly)
                     .Build();
             }
         }
@@ -834,13 +835,6 @@ IPopoverService PopoverService { get; set; } = null!;
         [Parameter]
         [Category(CategoryTypes.List.Behavior)]
         public float? ItemSize { get; set; }
-
-        /// <summary>
-        /// If true, clear button forced to show even on readonly or disabled ComboBox.
-        /// </summary>
-        [Parameter]
-        [Category(CategoryTypes.List.Behavior)]
-        public bool ForceClearable { get; set; }
 
         /// <summary>
         /// If true, chips has close button and remove from SelectedValues when pressed the close button.
@@ -1599,6 +1593,10 @@ IPopoverService PopoverService { get; set; } = null!;
 
         void ValuePointerDown() => _valuePointerDownAt = Environment.TickCount64;
 
+        // Only a timestamp is stored, so these handlers must not cause a render.
+        Action? _valuePointerDownCallback;
+        Action ValuePointerDownCallback => _valuePointerDownCallback ??= this.AsNonRenderingEventHandler(ValuePointerDown);
+
         bool IsValuePressRecent() => Environment.TickCount64 - _valuePointerDownAt < SamePressMilliseconds;
 
         async Task<bool> IsPressOnValueAsync()
@@ -1619,6 +1617,9 @@ IPopoverService PopoverService { get; set; } = null!;
         long _controlPointerDownAt = NoPress;
 
         void ControlPointerDown() => _controlPointerDownAt = Environment.TickCount64;
+
+        Action? _controlPointerDownCallback;
+        Action ControlPointerDownCallback => _controlPointerDownCallback ??= this.AsNonRenderingEventHandler(ControlPointerDown);
 
         bool IsClickThatClosedTheMenu()
         {
@@ -2180,7 +2181,7 @@ IPopoverService PopoverService { get; set; } = null!;
         /// <returns></returns>
         protected Task ChipClosed(MudChip<T> chip)
         {
-            if (chip is null || SelectedValues is null)
+            if (chip is null || SelectedValues is null || Disabled || ReadOnly)
                 return Task.CompletedTask;
 
             //SelectedValues = SelectedValues.Where(x => Converter.Set(x)?.ToString() != chip.Value?.ToString());
@@ -2565,10 +2566,7 @@ IPopoverService PopoverService { get; set; } = null!;
             if (item is null)
                 return;
 
-            try
-            {
-                await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToMiddle", _popoverId, item.ItemId, 10, null, true);
-            }
+            try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToMiddle", _popoverId, item.ItemId, 10, null, true, _stickyHeaderId); }
             catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
             {
                 // The popover can be gone or the circuit disconnected while scrolling, which is harmless.

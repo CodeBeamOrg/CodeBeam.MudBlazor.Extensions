@@ -7,7 +7,7 @@
 <CascadingValue Name="SubscribeToParentForm" Value=@false IsFixed>
    <div class=@OuterClassname id=@_elementId>
       <MudInputControl Label=@Label Variant=@Variant HelperText=@HelperText HelperTextOnFocus=@HelperTextOnFocus FullWidth=@FullWidth Margin=@Margin Class=@Classname Style=@Style
-                       Error=@HasErrors ErrorText=@GetErrorText() ErrorId=@ErrorIdState.Value Disabled=@Disabled @onclick=@ToggleMenu @onpointerdown=@ControlPointerDown Required=@Required ForId=@FieldId>
+                       Error=@HasErrors ErrorText=@GetErrorText() ErrorId=@ErrorIdState.Value Disabled=@Disabled @onclick=@ToggleMenu @onpointerdown=@ControlPointerDownCallback Required=@Required ForId=@FieldId>
          <InputContent>
             <MudInputExtended @ref="_inputReference" T="string" InputType=@InputTypeInternal
                               Class=@InputClassname Style=@InputStyle Margin=@Margin Placeholder=@Placeholder Label=@Label
@@ -17,8 +17,8 @@
                               Underline=@Underline
                               HasAdornmentStart="@(AdornmentStart != null)" HasAdornmentEnd
                               Disabled=@GetDisabledState() ReadOnly=@GetReadOnlyState() Error=@ErrorState.Value ErrorId=@ErrorIdState.Value
-                              Clearable="@(Clearable && !GetReadOnlyState())"
-                              ForceClearable="@(ForceClearable || ShowMultiSelectionClearButton())"
+                              Clearable="@(Clearable && !GetReadOnlyState() && !GetDisabledState())"
+                              ForceClearable="@ShowMultiSelectionClearButton()"
                               OnClearButtonClick=@ClearButtonClickHandlerAsync
                               ClearButtonStyle=@ClearButtonStylename
                               MaxLength=@MaxLength @attributes="UserAttributes" OnBlur=@HandleOnBlur ShrinkLabel=@ShrinkInputLabel>
@@ -85,10 +85,9 @@
 </CascadingValue>
 <!-- mousedown instead of click needed to close the menu before OnLostFocus runs -->
 @{var isModal = GetModal();}
-<MudOverlay @key=@_overlayKey Visible=@_isOpen
+<MudOverlay @key=@_overlayKey Visible=@_isOpen LockScroll=@LockScroll
             OnClosed=@HandleOverlayCloseAsync @onmousedown=@HandleOverlayCloseAsync
-            Modal=@isModal AutoClose="@(!isModal)"
-            LockScroll=@LockScroll />
+            Modal=@isModal AutoClose="@(!isModal)" />
 
 @code {
    // An invisible row without height that is as wide as the longest item with its adornments. Like MudSelect, it gives the combobox a minimum content width to fit.
@@ -123,7 +122,7 @@
       {
          <MudIcon Icon=@_currentIcon Size=@IconSize />
       }
-      @if (Clearable || ForceClearable)
+      @if (Clearable)
       {
          <MudIcon Icon=@Icons.Material.Filled.Clear Size=@IconSize />
       }
@@ -155,7 +154,7 @@
                          SelectedValue=@_selectedChip SelectedValueChanged=@ChipSelectionChanged>
                 @foreach (var (value, text) in GetChipEntries())
                 {
-                   <MudChip Class=@ChipClass Value=@value Text=@text OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDown Style=@LimitedChipStyle
+                   <MudChip Class=@ChipClass Value=@value Text=@text OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback Style=@LimitedChipStyle
                             Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant @onmousedown:stopPropagation />
                 }
              </MudChipSet>
@@ -219,7 +218,7 @@
          <span class="mud-combobox-presenter-chunk">
             @foreach (var value in chunk)
             {
-               <MudChip Class=@ChipClass Value=@value Text=@ConvertSet(value) OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDown Style=@LimitedChipStyle
+               <MudChip Class=@ChipClass Value=@value Text=@ConvertSet(value) OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback Style=@LimitedChipStyle
                         Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant @onmousedown:stopPropagation />
             }
          </span>
@@ -231,7 +230,7 @@
    </MudVirtualize>;
 
    RenderFragment TextValuesContent(IReadOnlyList<(T? Value, string? Text)> entries, bool endsWithDelimiter) => @<text>@for (var i = 0; i < entries.Count; i++) { var (value, text) = entries[i];
-      <span class="mud-combobox-presenter-value" style="cursor: pointer" @onpointerdown=@ValuePointerDown @onclick="@(() => ChipClicked(value))">@text</span>
+      <span class="mud-combobox-presenter-value" style="cursor: pointer" @onpointerdown=@ValuePointerDownCallback @onclick="@(() => ChipClicked(value))">@text</span>
       @(i < entries.Count - 1 || endsWithDelimiter ? Delimiter : null)
    }
 </text>;
