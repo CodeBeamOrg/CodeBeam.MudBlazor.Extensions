@@ -1,0 +1,749 @@
+using AwesomeAssertions;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using MudBlazor;
+using MudBlazor.Extensions;
+
+#pragma warning disable NUnit1032 // The rendered provider is disposed together with the bUnit context.
+
+namespace MudExtensions.UnitTests.Components
+{
+    /// <summary>The parameters that change the MudComboBox look and behavior.</summary>
+    [TestFixture]
+    public class ComboBoxParameterTests : BunitTest
+    {
+        private static readonly string[] Words = ["Apple", "Banana", "Cherry"];
+
+        private IRenderedComponent<MudPopoverProvider> _provider = null!;
+
+        [SetUp]
+        public override void Setup()
+        {
+            base.Setup();
+            _provider = Context.Render<MudPopoverProvider>();
+        }
+
+        private IRenderedComponent<MudComboBox<string>> RenderCombo(
+            ItemsMode mode,
+            Action<ComponentParameterCollectionBuilder<MudComboBox<string>>>? configure = null)
+        {
+            return Context.Render<MudComboBox<string>>(parameters =>
+            {
+                if (mode == ItemsMode.ItemCollection)
+                {
+                    parameters.Add(x => x.ItemCollection, Words);
+                }
+                else
+                {
+                    foreach (var word in Words)
+                    {
+                        var value = word;
+                        parameters.AddChildContent<MudComboBoxItem<string>>(item => item
+                            .Add(x => x.Value, value)
+                            .Add(x => x.Text, value));
+                    }
+                }
+                configure?.Invoke(parameters);
+            });
+        }
+
+        private void Open(IRenderedComponent<MudComboBox<string>> cut)
+        {
+            cut.Find("div.mud-input-control").Click();
+            _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0));
+        }
+
+        private static async Task PressAsync(IRenderedComponent<MudComboBox<string>> cut, string key)
+        {
+            await cut.InvokeAsync(() => cut.Instance.HandleKeyDownAsync(new KeyboardEventArgs { Key = key, Type = "keydown" }));
+            cut.Render();
+        }
+
+        // Declared items re-evaluate their eligibility when the items are force rendered, which the key up of the browser does.
+        private static async Task SearchAsync(IRenderedComponent<MudComboBox<string>> cut, string text)
+        {
+            await cut.InvokeAsync(() => cut.Instance.HandleInternalValueChanged(text));
+            await cut.InvokeAsync(() => cut.Instance.ForceRenderItems());
+        }
+
+        private IReadOnlyList<string> ItemTexts() =>
+            _provider.FindAll("div.mud-combobox-item").Where(x => !x.ClassList.Contains("d-none")).Select(x => x.TextContent.Trim()).ToList();
+
+        private IReadOnlyList<string> SelectedItemTexts() =>
+            _provider.FindAll("div.mud-combobox-item.mud-selected-item").Select(x => x.TextContent.Trim()).ToList();
+
+        /// <summary>Custom open and close icons replace the default arrows.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void OpenAndCloseIconsCanBeCustomized(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.OpenIcon, Icons.Material.Filled.Add)
+                .Add(x => x.CloseIcon, Icons.Material.Filled.Remove));
+
+            cut.FindComponents<MudIcon>().Should().ContainSingle(x => x.Instance.Icon == Icons.Material.Filled.Add);
+
+            cut.Find("div.mud-input-control").Click();
+
+            cut.WaitForAssertion(() => cut.FindComponents<MudIcon>().Should().ContainSingle(x => x.Instance.Icon == Icons.Material.Filled.Remove));
+            cut.FindComponents<MudIcon>().Should().NotContain(x => x.Instance.Icon == Icons.Material.Filled.Add);
+        }
+
+        /// <summary>A custom AdornmentIcon wins over the open and close icons.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void AdornmentIconWinsOverOpenAndCloseIcons(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.AdornmentIcon, Icons.Material.Filled.Search)
+                .Add(x => x.OpenIcon, Icons.Material.Filled.Add)
+                .Add(x => x.CloseIcon, Icons.Material.Filled.Remove));
+
+            cut.Find("div.mud-input-control").Click();
+
+            cut.WaitForAssertion(() => cut.FindComponents<MudIcon>().Should().ContainSingle(x => x.Instance.Icon == Icons.Material.Filled.Search));
+            cut.FindComponents<MudIcon>().Should().NotContain(x => x.Instance.Icon == Icons.Material.Filled.Remove || x.Instance.Icon == Icons.Material.Filled.Add);
+        }
+
+        /// <summary>The popover is hidden while the menu is closed and the user popover class is always applied.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void PopoverClassIsAppliedAndPopoverIsHiddenWhenClosed(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.PopoverClass, "my-popover"));
+
+            var popover = _provider.Find("div.mud-popover.my-popover");
+            popover.ClassList.Should().Contain("mud-combobox-popover-closed");
+
+            Open(cut);
+
+            var openPopover = _provider.Find("div.mud-popover.my-popover");
+            openPopover.ClassList.Should().NotContain("mud-combobox-popover-closed");
+        }
+
+        /// <summary>The start and end content are rendered around the items of the popover.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void PopoverStartAndEndContentAreRendered(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.PopoverStartContent, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"start-content\">Start</span>")))
+                .Add(x => x.PopoverEndContent, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"end-content\">End</span>"))));
+
+            Open(cut);
+
+            var html = _provider.Find("div.mud-combobox-list").InnerHtml;
+            html.Should().Contain("start-content").And.Contain("end-content");
+            html.IndexOf("start-content", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("mud-combobox-item", StringComparison.Ordinal));
+            html.IndexOf("end-content", StringComparison.Ordinal).Should().BeGreaterThan(html.LastIndexOf("mud-combobox-item", StringComparison.Ordinal));
+        }
+
+        /// <summary>The no items content is only shown while no item is eligible.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task NoItemsContentIsShownOnlyWithoutEligibleItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.NoItemsContent, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"no-items\">Nothing found</span>"))));
+
+            Open(cut);
+            _provider.FindAll("#no-items").Should().BeEmpty();
+
+            await SearchAsync(cut, "zzz");
+
+            _provider.WaitForAssertion(() => _provider.FindAll("#no-items").Should().ContainSingle());
+        }
+
+        /// <summary>The maximum height of the popover list follows MaxHeight.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void MaxHeightLimitsThePopoverList(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode);
+            Open(cut);
+            _provider.Find("div.mud-combobox-list").GetAttribute("style").Should().Contain("max-height: 300px");
+
+            cut.Render(p => p.Add(x => x.MaxHeight, 120));
+
+            _provider.WaitForAssertion(() => _provider.Find("div.mud-combobox-list").GetAttribute("style").Should().Contain("max-height: 120px"));
+        }
+
+        /// <summary>The density is reflected by the classes of the list and the items.</summary>
+        [TestCase(ItemsMode.ChildContent, Dense.Standard, "standard")]
+        [TestCase(ItemsMode.ItemCollection, Dense.Standard, "standard")]
+        [TestCase(ItemsMode.ChildContent, Dense.Slim, "slim")]
+        [TestCase(ItemsMode.ItemCollection, Dense.Slim, "slim")]
+        [TestCase(ItemsMode.ChildContent, Dense.Superslim, "superslim")]
+        [TestCase(ItemsMode.ItemCollection, Dense.Superslim, "superslim")]
+        public void DenseChangesTheListAndItemClasses(ItemsMode mode, Dense dense, string expected)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.Dense, dense));
+
+            Open(cut);
+
+            _provider.Find("div.mud-combobox-list").ClassList.Should().Contain($"mud-combobox-list-{expected}");
+            _provider.FindAll("div.mud-combobox-item").Should().OnlyContain(x => x.ClassList.Contains($"mud-combobox-item-{expected}"));
+        }
+
+        /// <summary>The delimiter separates the values of a multi selection text.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void DelimiterSeparatesMultiSelectionValues(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Delimiter, " | ")
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Apple", "Cherry" }));
+
+            cut.WaitForAssertion(() => cut.Instance.GetPresenterText().Should().Be("Apple | Cherry"));
+        }
+
+        /// <summary>The default delimiter is a comma with a space.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void DefaultDelimiterIsCommaAndSpace(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Banana", "Cherry" }));
+
+            cut.WaitForAssertion(() => cut.Instance.GetPresenterText().Should().Be("Banana, Cherry"));
+        }
+
+        /// <summary>MultiSelectionTextFunc builds the text of a multi selection and wins over the delimiter.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void MultiSelectionTextFuncBuildsTheText(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Delimiter, " | ")
+                .Add(x => x.MultiSelectionTextFunc, values => $"{values.Count} fruits selected")
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Apple", "Cherry" }));
+
+            cut.WaitForAssertion(() => cut.Instance.GetPresenterText().Should().Be("2 fruits selected"));
+        }
+
+        /// <summary>ToStringFunc converts the selected value to the text of the input. Declared items keep their own text.</summary>
+        [Test]
+        public void ToStringFuncConvertsTheValueToText()
+        {
+            var cut = RenderCombo(ItemsMode.ItemCollection, p => p
+                .Add(x => x.ToStringFunc, v => v?.ToUpperInvariant())
+                .Add(x => x.Value, "Banana"));
+
+            cut.WaitForAssertion(() => cut.Instance.GetPresenterText().Should().Be("BANANA"));
+        }
+
+        /// <summary>Select all uses the configured text, and it is rendered only for multi selection.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void SelectAllTextIsCustomizable(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SelectAll, true)
+                .Add(x => x.SelectAllText, "Pick everything"));
+
+            Open(cut);
+
+            _provider.Find("div.mud-combobox-item-clickable.mud-ripple.d-flex").TextContent.Should().Contain("Pick everything");
+            _provider.Markup.Should().NotContain("Select All");
+        }
+
+        /// <summary>Select all is not rendered without multi selection.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void SelectAllIsNotRenderedWithoutMultiSelection(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.SelectAll, true));
+
+            Open(cut);
+
+            _provider.Markup.Should().NotContain("Select All");
+        }
+
+        /// <summary>Clicking select all selects every item, and clicking it again clears the selection.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void SelectAllTogglesAllItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SelectAll, true));
+            Open(cut);
+
+            _provider.Find("#" + _provider.Find("div.mud-combobox-list").Id + "-header div.mud-combobox-item-clickable").Click();
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(Words));
+
+            _provider.Find("#" + _provider.Find("div.mud-combobox-list").Id + "-header div.mud-combobox-item-clickable").Click();
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEmpty());
+        }
+
+        /// <summary>Items show no checkbox when ShowCheckbox is false.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void ShowCheckboxFalseHidesItemCheckboxes(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.ShowCheckbox, false));
+
+            Open(cut);
+
+            _provider.FindAll("div.mud-combobox-item .mud-checkbox").Should().BeEmpty();
+        }
+
+        /// <summary>The checkbox colors of the combobox are passed to the items.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void CheckBoxColorsFallBackToColorAndCanBeOverridden(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Color, Color.Success));
+            cut.Instance.EffectiveCheckBoxCheckedColor.Should().Be(Color.Success);
+            cut.Instance.EffectiveCheckBoxUnCheckedColor.Should().Be(Color.Success);
+
+            Open(cut);
+            _provider.FindComponents<MudCheckBox<bool>>().Should().OnlyContain(x => x.Instance.Color == Color.Success && x.Instance.UncheckedColor == Color.Success);
+
+            cut.Render(p => p
+                .Add(x => x.CheckBoxCheckedColor, Color.Error)
+                .Add(x => x.CheckBoxUnCheckedColor, Color.Warning));
+
+            cut.Instance.EffectiveCheckBoxCheckedColor.Should().Be(Color.Error);
+            cut.Instance.EffectiveCheckBoxUnCheckedColor.Should().Be(Color.Warning);
+            _provider.WaitForAssertion(() => _provider.FindComponents<MudCheckBox<bool>>()
+                .Should().OnlyContain(x => x.Instance.Color == Color.Error && x.Instance.UncheckedColor == Color.Warning));
+        }
+
+        /// <summary>The text color of the combobox is applied to the item text.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void TextColorIsAppliedToItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.TextColor, Color.Secondary));
+
+            Open(cut);
+
+            _provider.FindAll("div.mud-combobox-item p.mud-secondary-text").Should().HaveCount(Words.Length);
+        }
+
+        /// <summary>The chip parameters are applied to the chips of the selected values.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void ChipParametersAreApplied(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                .Add(x => x.ChipClass, "my-chip")
+                .Add(x => x.ChipVariant, Variant.Outlined)
+                .Add(x => x.ChipSize, Size.Medium)
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Apple", "Banana" }));
+
+            cut.WaitForAssertion(() => cut.FindAll("button.mud-chip.my-chip").Should().HaveCount(2));
+            var chips = cut.FindComponents<MudChip<string>>();
+            chips.Should().OnlyContain(x => x.Instance.Variant == Variant.Outlined && x.Instance.Size == Size.Medium);
+            cut.FindAll("button.mud-chip.mud-chip-outlined").Should().HaveCount(2);
+        }
+
+        /// <summary>The chips have a close button only when ChipCloseable is true.</summary>
+        [TestCase(ItemsMode.ChildContent, true)]
+        [TestCase(ItemsMode.ItemCollection, true)]
+        [TestCase(ItemsMode.ChildContent, false)]
+        [TestCase(ItemsMode.ItemCollection, false)]
+        public void ChipCloseableControlsTheCloseButton(ItemsMode mode, bool closeable)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                .Add(x => x.ChipCloseable, closeable)
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Apple", "Banana" }));
+
+            cut.WaitForAssertion(() => cut.FindAll("button.mud-chip").Should().HaveCount(2));
+            cut.FindAll("button.mud-chip-close-button").Count.Should().Be(closeable ? 2 : 0);
+        }
+
+        /// <summary>Closing a chip removes its value from the selection.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void ClosingAChipRemovesTheValue(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                .Add(x => x.ChipCloseable, true)
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Apple", "Banana" }));
+            cut.WaitForAssertion(() => cut.FindAll("button.mud-chip-close-button").Should().HaveCount(2));
+
+            cut.FindAll("button.mud-chip-close-button")[0].Click();
+
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(["Banana"]));
+        }
+
+        /// <summary>The template class is applied to the placeholder container.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void TemplateClassIsApplied(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Editable, true)
+                .Add(x => x.Placeholder, "Pick a fruit")
+                .Add(x => x.TemplateClass, "my-template"));
+
+            cut.FindAll("div.my-template").Should().NotBeEmpty();
+        }
+
+        /// <summary>The placeholder is shown without a value.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void PlaceholderIsShownWithoutValue(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.Placeholder, "Pick a fruit"));
+
+            cut.FindAll(".mud-placeholder-extended").Should().ContainSingle().Which.TextContent.Should().Be("Pick a fruit");
+        }
+
+        /// <summary>The popover is as wide as the combobox by default, and not with DropdownWidth.Ignore.</summary>
+        [TestCase(ItemsMode.ChildContent, DropdownWidth.Relative, true)]
+        [TestCase(ItemsMode.ItemCollection, DropdownWidth.Relative, true)]
+        [TestCase(ItemsMode.ChildContent, DropdownWidth.Ignore, false)]
+        [TestCase(ItemsMode.ItemCollection, DropdownWidth.Ignore, false)]
+        public void RelativeWidthControlsThePopoverWidth(ItemsMode mode, DropdownWidth width, bool relative)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.RelativeWidth, width));
+
+            Open(cut);
+
+            cut.FindComponent<MudPopover>().Instance.RelativeWidth.Should().Be(width);
+            _provider.Find("div.mud-popover").ClassList.Contains("mud-popover-relative-width").Should().Be(relative);
+        }
+
+        /// <summary>The anchor and transform origin are passed to the popover.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void PopoverOriginsAreConfigurable(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode);
+            var popover = cut.FindComponent<MudPopover>().Instance;
+            popover.AnchorOrigin.Should().Be(Origin.BottomCenter);
+            popover.TransformOrigin.Should().Be(Origin.TopCenter);
+
+            cut.Render(p => p
+                .Add(x => x.AnchorOrigin, Origin.TopLeft)
+                .Add(x => x.TransformOrigin, Origin.BottomRight));
+
+            _provider.WaitForAssertion(() =>
+            {
+                var updated = cut.FindComponent<MudPopover>().Instance;
+                updated.AnchorOrigin.Should().Be(Origin.TopLeft);
+                updated.TransformOrigin.Should().Be(Origin.BottomRight);
+            });
+        }
+
+        /// <summary>LockScroll is passed to the overlay.</summary>
+        [TestCase(ItemsMode.ChildContent, true)]
+        [TestCase(ItemsMode.ItemCollection, true)]
+        [TestCase(ItemsMode.ChildContent, false)]
+        [TestCase(ItemsMode.ItemCollection, false)]
+        public void LockScrollIsPassedToTheOverlay(ItemsMode mode, bool lockScroll)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.LockScroll, lockScroll));
+
+            cut.FindComponent<MudOverlay>().Instance.LockScroll.Should().Be(lockScroll);
+        }
+
+        /// <summary>Tab selects the active item with SelectValueOnTab and closes the menu.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task SelectValueOnTabSelectsTheActiveItem(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.SelectValueOnTab, true));
+            Open(cut);
+            await PressAsync(cut, "ArrowDown");
+
+            await PressAsync(cut, "Tab");
+
+            cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().Be("Banana"));
+            _provider.WaitForAssertion(() => _provider.Find("div.mud-popover").ClassList.Should().Contain("mud-combobox-popover-closed"));
+        }
+
+        /// <summary>Tab only closes the menu without SelectValueOnTab.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task TabDoesNotSelectWithoutSelectValueOnTab(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode);
+            Open(cut);
+            await PressAsync(cut, "ArrowDown");
+
+            await PressAsync(cut, "Tab");
+
+            cut.Instance.GetState(x => x.Value).Should().BeNullOrEmpty();
+            _provider.WaitForAssertion(() => _provider.Find("div.mud-popover").ClassList.Should().Contain("mud-combobox-popover-closed"));
+        }
+
+        /// <summary>The popover search box of an editable multi selection filters the items, and it can be cleared.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task SearchBoxClearableAddsAClearButtonToThePopoverSearch(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Editable, true)
+                .Add(x => x.SearchBoxClearable, true));
+            Open(cut);
+
+            await SearchAsync(cut, "an");
+
+            _provider.WaitForAssertion(() => ItemTexts().Should().Equal("Banana"));
+            _provider.FindAll("div.mud-combobox-list button").Should().NotBeEmpty();
+        }
+
+        /// <summary>Without SearchBoxClearable, the popover search box has no clear button.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task PopoverSearchHasNoClearButtonByDefault(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Editable, true));
+            Open(cut);
+
+            await SearchAsync(cut, "an");
+
+            _provider.WaitForAssertion(() => ItemTexts().Should().Equal("Banana"));
+            _provider.FindAll("div.mud-combobox-list button").Should().BeEmpty();
+        }
+
+        /// <summary>A non strict multi selection keeps and shows a value that is not an item.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void NonStrictMultiSelectionKeepsValuesWithoutItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Strict, false)
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Apple", "Zebra" }));
+
+            cut.WaitForAssertion(() => cut.Instance.GetPresenterText().Should().Be("Apple, Zebra"));
+        }
+
+        /// <summary>The overscan count is passed to the virtualized list.</summary>
+        [Test]
+        public void OverscanCountIsPassedToTheVirtualizedList()
+        {
+            var cut = RenderCombo(ItemsMode.ItemCollection, p => p
+                .Add(x => x.Virtualize, true)
+                .Add(x => x.OverscanCount, 7));
+
+            Open(cut);
+
+            _provider.FindComponents<MudVirtualize<string>>().Should().ContainSingle().Which.Instance.OverscanCount.Should().Be(7);
+        }
+
+        /// <summary>An explicit item size is passed to the virtualized list.</summary>
+        [Test]
+        public void ItemSizeIsPassedToTheVirtualizedList()
+        {
+            var cut = RenderCombo(ItemsMode.ItemCollection, p => p
+                .Add(x => x.Virtualize, true)
+                .Add(x => x.ItemSize, 64f));
+
+            Open(cut);
+
+            _provider.FindComponents<MudVirtualize<string>>().Should().ContainSingle().Which.Instance.ItemSize.Should().Be(64f);
+        }
+
+        /// <summary>With OpenMenuAfterClear, clearing opens the menu.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void OpenMenuAfterClearReopensTheMenu(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Clearable, true)
+                .Add(x => x.OpenMenuAfterClear, true)
+                .Add(x => x.Value, "Apple"));
+
+            cut.Find("button").MouseDown();
+
+            _provider.WaitForAssertion(() => _provider.Find("div.mud-popover").ClassList.Should().NotContain("mud-combobox-popover-closed"));
+        }
+
+        /// <summary>Without OpenMenuAfterClear, clearing keeps the menu closed.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void ClearKeepsTheMenuClosedByDefault(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Clearable, true)
+                .Add(x => x.Value, "Apple"));
+
+            cut.Find("button").MouseDown();
+
+            cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().BeNullOrEmpty());
+            _provider.Find("div.mud-popover").ClassList.Should().Contain("mud-combobox-popover-closed");
+        }
+
+        /// <summary>The clear button click callback is invoked after clearing.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void OnClearButtonClickIsInvoked(ItemsMode mode)
+        {
+            var clicks = 0;
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Clearable, true)
+                .Add(x => x.Value, "Apple")
+                .Add(x => x.OnClearButtonClick, EventCallback.Factory.Create<MouseEventArgs>(this, () => clicks++)));
+
+            cut.Find("button").MouseDown();
+
+            cut.WaitForAssertion(() => clicks.Should().Be(1));
+            cut.Instance.GetState(x => x.Value).Should().BeNullOrEmpty();
+        }
+
+        /// <summary>The modal parameter decides whether the overlay is modal.</summary>
+        [TestCase(ItemsMode.ChildContent, true)]
+        [TestCase(ItemsMode.ItemCollection, true)]
+        [TestCase(ItemsMode.ChildContent, false)]
+        [TestCase(ItemsMode.ItemCollection, false)]
+        public void ModalIsPassedToTheOverlay(ItemsMode mode, bool modal)
+        {
+            var cut = RenderCombo(mode, p => p.Add(x => x.Modal, modal));
+
+            var overlay = cut.FindComponent<MudOverlay>().Instance;
+
+            overlay.Modal.Should().Be(modal);
+            overlay.AutoClose.Should().Be(!modal);
+        }
+
+        /// <summary>The items can be filtered with a custom SearchFunc.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task SearchFuncFiltersTheItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.SearchFunc, (value, text, search) => value is not null && value.StartsWith(search ?? "", StringComparison.OrdinalIgnoreCase)));
+            Open(cut);
+
+            await SearchAsync(cut, "ch");
+
+            _provider.WaitForAssertion(() => ItemTexts().Should().Equal("Cherry"));
+        }
+
+        /// <summary>Turning Strict on clears a free value that was allowed while Strict was off.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void TurningStrictOnClearsAFreeValue(ItemsMode mode)
+        {
+            string? value = "free";
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.Strict, false)
+                .Add(x => x.Value, value)
+                .Add(x => x.ValueChanged, v => value = v));
+            cut.Find("input").GetAttribute("value").Should().Be("free");
+
+            cut.Render(p => p.Add(x => x.Strict, true));
+
+            cut.WaitForAssertion(() => value.Should().BeNull());
+            cut.Find("input").GetAttribute("value").Should().BeNullOrEmpty();
+        }
+
+        /// <summary>Turning Strict on keeps a value that is an item.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void TurningStrictOnKeepsAnItemValue(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.Strict, false)
+                .Add(x => x.Value, "Banana"));
+
+            cut.Render(p => p.Add(x => x.Strict, true));
+
+            cut.Instance.Value.Should().Be("Banana");
+        }
+
+        /// <summary>Turning Strict on removes the free values of a multi selection and keeps the items.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void TurningStrictOnRemovesFreeValuesOfAMultiSelection(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Strict, false)
+                .Add(x => x.SelectedValues, new HashSet<string> { "Apple", "free" }));
+            cut.Instance.SelectedValues.Should().BeEquivalentTo("Apple", "free");
+
+            cut.Render(p => p.Add(x => x.Strict, true));
+
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(["Apple"]));
+        }
+
+        /// <summary>The text of a selected value is not a search, so only typed text is highlighted in the items.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task HighlightIgnoresTheTextOfTheSelectedValue(ItemsMode mode)
+        {
+            string? value = null;
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.Highlight, true)
+                .Add(x => x.ValueChanged, v => value = v));
+            Open(cut);
+
+            await SearchAsync(cut, "an");
+            _provider.WaitForAssertion(() => _provider.FindAll("mark").Count.Should().BeGreaterThan(0));
+
+            await _provider.InvokeAsync(() => _provider.FindAll("div.mud-combobox-item").First(x => x.TextContent.Contains("Banana")).Click());
+            cut.WaitForAssertion(() => value.Should().Be("Banana"));
+            await cut.InvokeAsync(() => cut.Instance.ForceRenderItems());
+
+            _provider.FindAll("mark").Should().BeEmpty();
+            Open(cut);
+            _provider.FindAll("mark").Should().BeEmpty();
+        }
+
+        /// <summary>The chips of a disabled combobox are disabled, so they are grayed out.</summary>
+        [TestCase(ItemsMode.ChildContent, false)]
+        [TestCase(ItemsMode.ItemCollection, false)]
+        [TestCase(ItemsMode.ItemCollection, true)]
+        public void DisabledComboBoxGraysOutItsChips(ItemsMode mode, bool virtualize)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                .Add(x => x.Virtualize, virtualize)
+                .Add(x => x.Disabled, true)
+                .Add(x => x.SelectedValues, new HashSet<string> { "Apple", "Banana" }));
+
+            cut.Find("div.mud-select-extended").ClassList.Should().Contain("mud-combobox-disabled");
+            var chips = cut.FindAll("div.mud-chip");
+            chips.Should().HaveCount(2);
+            chips.Should().OnlyContain(x => x.ClassList.Contains("mud-disabled"));
+        }
+
+        /// <summary>The disabled marker, which grays out the text, is set only while the combobox is disabled.</summary>
+        [Test]
+        public void OnlyADisabledComboBoxIsMarkedDisabled()
+        {
+            var cut = RenderCombo(ItemsMode.ItemCollection, p => p
+                .Add(x => x.Value, "Apple"));
+            cut.Find("div.mud-select-extended").ClassList.Should().NotContain("mud-combobox-disabled");
+            cut.FindAll(".mud-chip").Should().BeEmpty();
+
+            cut.Render(p => p.Add(x => x.Disabled, true));
+            cut.Find("div.mud-select-extended").ClassList.Should().Contain("mud-combobox-disabled");
+
+            cut.Render(p => p.Add(x => x.Disabled, false).Add(x => x.ReadOnly, true));
+            cut.Find("div.mud-select-extended").ClassList.Should().NotContain("mud-combobox-disabled");
+        }
+    }
+}

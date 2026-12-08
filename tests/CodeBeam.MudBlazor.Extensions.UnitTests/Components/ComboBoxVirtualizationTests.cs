@@ -978,7 +978,7 @@ namespace MudExtensions.UnitTests.Components
             cut.FindAll(selector).Select(x => x.TextContent.Trim()).Should().Equal("One", "#2");
         }
 
-        /// <summary>A selection larger than a chunk is not split in clickable values when it is not virtualized.</summary>
+        /// <summary>A large selection is not split in clickable values when it is not virtualized, while a selection of a few dozen values is.</summary>
         [Test]
         public void LargeTextSelectionIsNotSplitWithoutVirtualization()
         {
@@ -988,6 +988,18 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.SelectedValues, new HashSet<int?>(Enumerable.Range(1, 500).Select(x => (int?)x))));
 
             cut.FindAll("span.mud-combobox-presenter-value").Should().BeEmpty();
+        }
+
+        /// <summary>Selecting all of a few dozen values keeps their texts clickable.</summary>
+        [Test]
+        public void TextSelectionOfAFewDozenValuesIsClickable()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(100),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.SelectedValues, new HashSet<int?>(Enumerable.Range(1, 51).Select(x => (int?)x))));
+
+            cut.FindAll("span.mud-combobox-presenter-value").Should().HaveCount(51);
         }
 
         /// <summary>A disabled or read-only combobox is marked, so its values and chips don't react to the mouse (hover) while nothing happens on a click.</summary>
@@ -1113,8 +1125,39 @@ namespace MudExtensions.UnitTests.Components
             var chips = cut.FindAll("button.mud-chip");
 
             chips.Should().NotBeEmpty().And.OnlyContain(x => x.GetAttribute("style")!.Contains("margin: 0 4px 0 0") && !x.GetAttribute("style")!.Contains("height"));
-            // Lowered by 2px: that much margin moves from the bottom to the top, so the input height is the same.
+            // Variant.Text is raised by 1px, the other variants are lowered by 2px: that much margin moves between the bottom and the top, so the input height is the same.
+            cut.Markup.Should().Contain("margin: calc((1lh - 24px) / 2 + -1px) 0 calc((1lh - 24px) / 2 - -1px)");
+        }
+
+        /// <summary>With LimitPresenterHeight, the chips of the Filled and Outlined variants are lowered by 2px.</summary>
+        [TestCase(Variant.Filled)]
+        [TestCase(Variant.Outlined)]
+        public void LimitPresenterHeightLowersTheChipsOfOutlinedVariants(Variant variant)
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(100),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Variant, variant)
+                    .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.LimitPresenterHeight, true)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 1, 2, 3 }));
+
             cut.Markup.Should().Contain("margin: calc((1lh - 24px) / 2 + 2px) 0 calc((1lh - 24px) / 2 - 2px)");
+        }
+
+        /// <summary>A single selection has one line of chips, so its chips are offset like a limited presenter, without LimitPresenterHeight.</summary>
+        [TestCase(Variant.Text, "-1px", "- -1px")]
+        [TestCase(Variant.Filled, "2px", "- 2px")]
+        [TestCase(Variant.Outlined, "2px", "- 2px")]
+        public void SingleSelectionChipsAreOffsetLikeALimitedPresenter(Variant variant, string top, string bottom)
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(100),
+                parameters => parameters
+                    .Add(x => x.Variant, variant)
+                    .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.Value, 2));
+
+            cut.Markup.Should().Contain($"margin: calc((1lh - 24px) / 2 + {top}) 0 calc((1lh - 24px) / 2 {bottom})");
         }
 
         /// <summary>The virtualized text keeps the delimiter between values, also across chunks.</summary>

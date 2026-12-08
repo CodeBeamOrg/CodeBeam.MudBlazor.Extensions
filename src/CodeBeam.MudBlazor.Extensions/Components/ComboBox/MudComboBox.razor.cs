@@ -17,7 +17,7 @@ namespace MudExtensions
         #region Constructor, Injected Services, Parameters, Fields
 
         [Inject]
-IPopoverService PopoverService { get; set; } = null!;
+        IPopoverService PopoverService { get; set; } = null!;
 
         /// <summary>
         /// Constructor for ComboBox
@@ -443,6 +443,7 @@ IPopoverService PopoverService { get; set; } = null!;
                 return new CssBuilder("mud-select-extended")
                     .AddClass("mud-width-content", FitContent && !FullWidth)
                     .AddClass("mud-combobox-inactive", Disabled || ReadOnly)
+                    .AddClass("mud-combobox-disabled", Disabled)
                     .Build();
             }
         }
@@ -579,13 +580,22 @@ IPopoverService PopoverService { get; set; } = null!;
         // The offset moves margin from bottom to top, so the height does not change.
         const float LimitedChipOffset = 2f;
 
+        // With a limited presenter or a single selection, Variant.Text has no outline and its chips look centered 1px above the exact center.
+        float ChipOffset
+        {
+            get
+            {
+                return (LimitPresenterHeight || !MultiSelection) && Variant == Variant.Text ? -1f : LimitedChipOffset;
+            }
+        }
+
         string DataVisualiserStyle
         {
             get
             {
                 return (EffectivePresenterMaxHeight is { } maxHeight
                     ? $"flex-basis: content; flex-grow: 0; max-height: {maxHeight}; overflow-y: auto"
-                        + (IsSingleLineChips ? $"; margin: calc(({InputLineHeight} - {Px(ChipHeight)}) / 2 + {Px(LimitedChipOffset)}) 0 calc(({InputLineHeight} - {Px(ChipHeight)}) / 2 - {Px(LimitedChipOffset)})" : "")
+                        + (IsSingleLineChips ? $"; margin: calc(({InputLineHeight} - {Px(ChipHeight)}) / 2 + {Px(ChipOffset)}) 0 calc(({InputLineHeight} - {Px(ChipHeight)}) / 2 - {Px(ChipOffset)})" : "")
                     : "flex-basis: content; flex-grow: 0")
                     + RaisedAboveOverlayStyle;
             }
@@ -675,7 +685,9 @@ IPopoverService PopoverService { get; set; } = null!;
         bool IsLastPresenterChunk(T?[] chunk) => ReferenceEquals(chunk, _presenterChunks![^1]);
 
         // The text presenter renders every value in its own span, so that clicking a value scrolls to it like clicking a chip does.
-        // A selection larger than a chunk is only split in values when it is virtualized, otherwise it stays one text.
+        // A large selection is only split in values when it is virtualized, otherwise it stays one text.
+        const int MaxClickableTextCount = 200;
+
         bool UseClickableText
         {
             get
@@ -683,7 +695,7 @@ IPopoverService PopoverService { get; set; } = null!;
                 return InputPresenter == ValuePresenter.Text
                     && MultiSelection
                     && MultiSelectionTextFunc is null
-                    && SelectedValues?.Count() <= PresenterChunkSize;
+                    && SelectedValues?.Count() <= MaxClickableTextCount;
             }
         }
 
@@ -755,10 +767,10 @@ IPopoverService PopoverService { get; set; } = null!;
         /// <summary>
         /// Define the text of the Select All option.
         /// </summary>
-        /// <remarks>The default is <c>Select All</c></remarks>
+        /// <remarks>The default is <c>Select all</c></remarks>
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListAppearance)]
-        public string SelectAllText { get; set; } = "Select All";
+        public string SelectAllText { get; set; } = "Select all";
 
         /// <summary>
         /// Function to define a customized multiselection text.
@@ -1291,12 +1303,47 @@ IPopoverService PopoverService { get; set; } = null!;
                 SetSearchStringFromValue(ConvertSet(ReadValue));
                 await SetTextCoreAsync(_searchString);
             }
+            if (Strict != _oldStrict)
+            {
+                _oldStrict = Strict;
+                if (Strict && _firstRendered)
+                    await RemoveOutOfBoundValuesAsync();
+            }
             await UpdateDataVisualiserTextAsync();
             _oldUsesPopoverSearch = UsesPopoverSearch;
             _oldMultiselection = MultiSelection;
             _oldValue = ReadValue;
             _selectedValuesAssignedByParent = false;
         }
+
+        bool _oldStrict = true;
+
+        // Turning Strict on removes the free values that were allowed while it was off.
+        async Task RemoveOutOfBoundValuesAsync()
+        {
+            if (MultiSelection)
+            {
+                var kept = SelectedValues.Where(IsKnownValue).ToList();
+                if (kept.Count != SelectedValues.Count())
+                {
+                    SetSelectedValues(kept);
+                    await UpdateDataVisualiserTextAsync();
+                }
+            }
+            else if (ReadValue is not null && !IsKnownValue(ReadValue))
+            {
+                await Clear();
+            }
+            else if (_searchString is not null && !string.Equals(_searchString, ConvertSet(ReadValue), StringComparison.Ordinal))
+            {
+                // Typed text that is not committed yet is free text as well.
+                SetSearchStringFromValue(ConvertSet(ReadValue));
+                await SetTextCoreAsync(_searchString);
+            }
+        }
+
+        bool IsKnownValue(T? value)
+            => ItemCollection is not null ? CollectionContains(value) : Items.Any(x => ValuesEqual(x.Value, value));
 
         /// <inheritdoc />
         protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -2474,6 +2521,11 @@ IPopoverService PopoverService { get; set; } = null!;
         /// </summary>
         /// <returns>The search string.</returns>
         protected internal string? GetSearchString() => _searchString;
+
+        /// <summary>
+        /// The text to highlight in the items. The text of the selected value is not a search, so it is not highlighted.
+        /// </summary>
+        internal string? GetHighlightedText() => Highlight && !_searchStringIsValueText ? _searchString : null;
 
         /// <summary>
         /// The typography of the items: body2 for slim densities, otherwise body1.
