@@ -151,7 +151,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
             if (_eligibleCache is not null
                 && ReferenceEquals(_eligibleCacheSource, source)
                 && _eligibleCacheSourceCount == source.Count
-                && _eligibleCacheSearch == _searchString
+                && _eligibleCacheSearch == SearchString
                 && _eligibleCacheSearchFunc == SearchFunc
                 && _eligibleCacheToStringFunc == ToStringFunc)
             {
@@ -161,7 +161,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
             _eligibleCache = [.. source.Where(x => IsValueEligible(x, null))];
             _eligibleCacheSource = source;
             _eligibleCacheSourceCount = source.Count;
-            _eligibleCacheSearch = _searchString;
+            _eligibleCacheSearch = SearchString;
             _eligibleCacheSearchFunc = SearchFunc;
             _eligibleCacheToStringFunc = ToStringFunc;
             return _eligibleCache;

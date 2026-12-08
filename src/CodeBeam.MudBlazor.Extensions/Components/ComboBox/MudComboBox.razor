@@ -13,7 +13,7 @@
                               Class=@InputClassname Style=@InputStyle Margin=@Margin Placeholder=@Placeholder Label=@Label
                               Variant=@Variant Immediate
                               ShowVisualiser=@ShowDataVisualiser DataVisualiserStyle="min-height: 1lh"
-                              @bind-Value=@_searchString Typo=@Typo
+                              @bind-Value=@SearchString Typo=@Typo
                               Underline=@Underline
                               HasAdornmentStart="@(AdornmentStart != null)" HasAdornmentEnd
                               Disabled=@GetDisabledState() ReadOnly=@GetReadOnlyState() Error=@ErrorState.Value ErrorId=@ErrorIdState.Value
@@ -239,7 +239,7 @@ RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="p
    @if (UsesPopoverSearch)
    {
       <div class="pa-2">
-         <MudTextFieldExtended id="@($"{_elementId}-autocomplete")" @ref=@_searchbox T="string" @bind-Value=@_searchString Margin=Margin.Dense
+         <MudTextFieldExtended id="@($"{_elementId}-autocomplete")" @ref=@_searchbox T="string" @bind-Value=@SearchString Margin=Margin.Dense
                                Variant=Variant.Outlined Immediate OnKeyDown=@SearchBoxHandleKeyDown OnKeyUp=@SearchBoxHandleKeyUp
                                Clearable=@SearchBoxClearable>
             <AdornmentEnd>
