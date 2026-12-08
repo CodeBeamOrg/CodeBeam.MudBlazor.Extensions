@@ -282,7 +282,7 @@ namespace MudExtensions
         public string? TemplateClass { get; set; }
 
         /// <summary>
-        /// If true the active (hilighted) item select on tab key. Designed for only single selection. Default is false.
+        /// If true the active (highlighted) item is selected when the Tab key is pressed in the open menu. With MultiSelection the item is added, never removed. Default is false.
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.List.Selecting)]
@@ -296,6 +296,14 @@ namespace MudExtensions
         [Parameter]
         [Category(CategoryTypes.List.Selecting)]
         public bool HighlightFirstItemOnOpen { get; set; } = true;
+
+        /// <summary>
+        /// If true, the menu opens at the last selected item. If false, it opens at the first selected item. Default is true.
+        /// It only applies with <see cref="MultiSelection"/>, where there can be more than one selected item. The order is the order of selection.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Selecting)]
+        public bool ScrollToLastSelectedOnOpen { get; set; } = true;
 
         /// <summary>
         /// User class names for the popover, separated by space
@@ -1098,10 +1106,19 @@ namespace MudExtensions
             if (CurrentSelectedValues.SetEquals(incoming))
                 return;
 
-            _selectedValues = incoming;
+            CommitSelectedValues(incoming);
+        }
+
+        // The caller knows the new set differs from the current one.
+        void CommitSelectedValues(HashSet<T?> next)
+        {
+            _selectedValues = next;
             SelectedValuesChanged.InvokeAsync(_selectedValues).CatchAndLog();
             ForceUpdateItems().CatchAndLog();
         }
+
+        // Copying a set with the same comparer is much cheaper than building one from a sequence, which hashes every value again.
+        HashSet<T?> CopySelectedValues() => new(CurrentSelectedValues, _comparer);
 
         // The comparer is a plain parameter: it is applied to the selected values here, after all parameters are set.
         void ApplyComparer()
@@ -1528,7 +1545,8 @@ namespace MudExtensions
                     break;
 
                 case "Tab":
-                    if (SelectValueOnTab && !MultiSelection)
+                    // Multi selection only adds the active item here, it never removes it.
+                    if (SelectValueOnTab && _isOpen)
                         await ToggleActiveOptionAsync(true);
                     await CloseMenu();
                     break;
@@ -1571,6 +1589,13 @@ namespace MudExtensions
                     return;
 
                 case "Tab":
+                    // The search box has the focus, so the key does not reach the combobox. Tab leaves it like in the input.
+                    if (SelectValueOnTab)
+                    {
+                        await HandleKeyDownAsync(obj);
+                        return;
+                    }
+
                     await ActivateFirstItem();
                     await FocusAsync();
                     break;
@@ -1943,8 +1968,8 @@ namespace MudExtensions
             // A selection, even one that is not in the list, is never replaced by the highlight of the first item.
             var highlightFirst = HighlightFirstItemOnOpen && (MultiSelection ? SelectedValues.Any() == false : ReadValue is null);
 
-            // The menu opens at the clicked chip, otherwise at the last selected value. That item gets the keyboard highlight, so the keyboard continues from there.
-            var scrollTarget = _hasChipTarget ? _chipTarget : MultiSelection ? SelectedValues.LastOrDefault() : ReadValue;
+            // The menu opens at the clicked chip, otherwise at the last (or first) selected value. That item gets the keyboard highlight, so the keyboard continues from there.
+            var scrollTarget = _hasChipTarget ? _chipTarget : MultiSelection ? (ScrollToLastSelectedOnOpen ? SelectedValues.LastOrDefault() : SelectedValues.FirstOrDefault()) : ReadValue;
             var highlightTarget = _hasChipTarget || (MultiSelection ? SelectedValues.Any() : HasValue(ReadValue));
             _hasChipTarget = false;
             _chipTarget = default;
@@ -2036,6 +2061,9 @@ namespace MudExtensions
             // Enable escape propagation: The ComboBox popover was closed, no underlying components are allowed to handle escape key.
             await KeyInterceptorService.UpdateKeyAsync(_elementId, new KeyOptions("Escape", stopDown: "none"));
 
+            // A key press is not a Blazor event, and selecting an item renders before the menu closes. Without this the popover stays open.
+            StateHasChanged();
+
             await OnClose.InvokeAsync();
         }
 
@@ -2077,7 +2105,9 @@ namespace MudExtensions
                 }
                 else if (MultiSelection == true && SelectedValues?.Contains(value) == true)
                 {
-                    SetSelectedValues(SelectedValues.Where(x => !ValuesEqual(x, value)));
+                    var remaining = CopySelectedValues();
+                    remaining.Remove(value);
+                    CommitSelectedValues(remaining);
                     await SetValueAndUpdateTextAsync(SelectedValues.LastOrDefault(), false);
                     SetItemSelected(item, false);
                     _allSelected = GetAllSelectedState();
@@ -2093,7 +2123,9 @@ namespace MudExtensions
                 else if (SelectedValues is not null && SelectedValues.Contains(value) != true)
                 {
                     await SetValueAndUpdateTextAsync(value, false);
-                    SetSelectedValues(SelectedValues.Append(value));
+                    var extended = CopySelectedValues();
+                    extended.Add(value);
+                    CommitSelectedValues(extended);
                     _allSelected = GetAllSelectedState();
                 }
                 SetItemSelected(item, true);
@@ -2299,6 +2331,34 @@ namespace MudExtensions
                 _allSelected = false;
             }
             await UpdateDataVisualiserTextAsync();
+        }
+
+        // The press moves the focus to the checkbox. The keyboard has to stay with the combobox, so arrow keys keep moving the highlight.
+        async Task SelectAllClickedAsync()
+        {
+            await SelectAllItems();
+            await FocusKeyboardTargetAsync();
+        }
+
+        /// <summary>
+        /// Gives the focus to the element that receives the keyboard. With the search in the popover that is the search box, because the main input is hidden and the popover is outside the key interceptor.
+        /// </summary>
+        internal async ValueTask FocusKeyboardTargetAsync()
+        {
+            if (UsesPopoverSearch && _isOpen)
+            {
+                try
+                {
+                    await _searchbox.InputReference.ElementReference.FocusAsync(preventScroll: true);
+                }
+                catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException or NullReferenceException)
+                {
+                    // The popover can be gone or the circuit disconnected, which is harmless.
+                }
+                return;
+            }
+
+            await FocusAsync();
         }
 
         // Pressed from the keyboard, where nothing renders the combobox after the handler.

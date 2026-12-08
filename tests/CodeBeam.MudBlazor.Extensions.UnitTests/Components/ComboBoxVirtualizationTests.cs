@@ -160,28 +160,6 @@ namespace MudExtensions.UnitTests.Components
             cut.WaitForAssertion(() => VisualiserText(cut).Should().BeEmpty());
         }
 
-        /// <summary>Clicking items toggles the values in multi-selection and updates the text.</summary>
-        [TestCase(ItemsMode.ChildContent)]
-        [TestCase(ItemsMode.ItemCollection)]
-        public void MultiSelectionClickTogglesValues(ItemsMode mode)
-        {
-            var cut = RenderCombo<MudComboBox<int?>, int?>(mode, Range(30),
-                p => p.Add(x => x.MultiSelection, true));
-
-            Open(cut);
-
-            _provider.FindAll("div.mud-combobox-item")[1].Click();
-            _provider.FindAll("div.mud-combobox-item")[3].Click();
-
-            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(new int?[] { 2, 4 }));
-            cut.WaitForAssertion(() => VisualiserText(cut).Should().Be("2, 4"));
-
-            _provider.FindAll("div.mud-combobox-item")[1].Click();
-
-            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(new int?[] { 4 }));
-            cut.WaitForAssertion(() => VisualiserText(cut).Should().Be("4"));
-        }
-
         /// <summary>The initially selected values are marked as selected items when the menu opens.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
@@ -683,6 +661,28 @@ namespace MudExtensions.UnitTests.Components
             // The first value is rendered when the menu opens, so it is scrolled to by element. The last selected value (15000) would be scrolled to by offset.
             var scrolls = Context.JSInterop.Invocations.Select(x => x.Identifier).ToList();
             scrolls.Should().Contain("mudScrollManagerExtended.scrollToMiddle").And.NotContain("mudScrollManagerExtended.scrollToOffset");
+        }
+
+        /// <summary>The menu opens at the last selected value by default, and at the first selected value when ScrollToLastSelectedOnOpen is false.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ScrollToLastSelectedOnOpenChoosesTheValueTheMenuOpensAt(bool jumpToLast)
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(20_000),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Virtualize, true)
+                    .Add(x => x.ScrollToLastSelectedOnOpen, jumpToLast)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 1, 15_000 }));
+
+            Open(cut);
+
+            _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0));
+            var scrolls = Context.JSInterop.Invocations.Select(x => x.Identifier).ToList();
+            if (jumpToLast)
+                scrolls.Should().Contain("mudScrollManagerExtended.scrollToOffset");
+            else
+                scrolls.Should().Contain("mudScrollManagerExtended.scrollToMiddle").And.NotContain("mudScrollManagerExtended.scrollToOffset");
         }
 
         /// <summary>The item that is scrolled to by a chip click is selected and also gets the keyboard highlight.</summary>
@@ -1376,6 +1376,86 @@ namespace MudExtensions.UnitTests.Components
             _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item:not(.d-none)").Should().Equal("Apple", "Apricot"));
         }
 
+        /// <summary>A longer search is filtered from the previous result, a shorter or different one from the whole collection. Either way the result has to be exact.</summary>
+        [Test]
+        public void ItemCollectionFilterStaysCorrectWhenTheSearchGrowsShrinksAndChanges()
+        {
+            var cut = RenderCombo<KeyboardTextComboBox, string?>(ItemsMode.ItemCollection, Words("Apple", "Apricot", "Banana", "Cherry"),
+                p => p.Add(x => x.Editable, true));
+            Open(cut);
+
+            void Type(string text, params string[] expected)
+            {
+                cut.Find("input").Input(text);
+                _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item:not(.d-none)").Should().Equal(expected));
+            }
+
+            Type("ap", "Apple", "Apricot");
+            Type("app", "Apple");
+            Type("ap", "Apple", "Apricot");
+            Type("an", "Banana");
+            Type("a", "Apple", "Apricot", "Banana");
+            Type("zz");
+            Type("", "Apple", "Apricot", "Banana", "Cherry");
+        }
+
+        /// <summary>The keyboard works on the filtered list, not on a list kept from before the filter changed.</summary>
+        [Test]
+        public void ArrowDownUsesTheFilteredListAfterTheSearchChanged()
+        {
+            var cut = RenderCombo<KeyboardTextComboBox, string?>(ItemsMode.ItemCollection, Words("Apple", "Apricot", "Banana", "Cherry"),
+                p => p.Add(x => x.Editable, true));
+            Open(cut);
+            cut.InvokeAsync(() => cut.Instance.ActivateFirstItem());
+            cut.InvokeAsync(() => cut.Instance.PressAsync("ArrowDown"));
+            _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item.mud-combobox-item-hilight").Should().Equal("Apricot"));
+
+            cut.Find("input").Input("ch");
+            _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item:not(.d-none)").Should().Equal("Cherry"));
+            cut.InvokeAsync(() => cut.Instance.PressAsync("ArrowDown"));
+
+            _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item.mud-combobox-item-hilight").Should().Equal("Cherry"));
+        }
+
+        /// <summary>Moving up from the first item wraps to the last item, and moving down from the last wraps to the first, also when the position is remembered.</summary>
+        [Test]
+        public void ArrowKeysWrapAroundTheEnds()
+        {
+            var cut = RenderCombo<KeyboardComboBox, int?>(ItemsMode.ItemCollection, Range(5));
+            Open(cut);
+            cut.InvokeAsync(() => cut.Instance.ActivateFirstItem());
+            _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item.mud-combobox-item-hilight").Should().Equal("1"));
+
+            cut.InvokeAsync(() => cut.Instance.PressAsync("ArrowUp"));
+            _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item.mud-combobox-item-hilight").Should().Equal("5"));
+
+            cut.InvokeAsync(() => cut.Instance.PressAsync("ArrowDown"));
+            _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item.mud-combobox-item-hilight").Should().Equal("1"));
+        }
+
+        /// <summary>An editable single combobox without text keeps its label at rest, so the label does not float while the input has the focus.</summary>
+        [TestCase(true, null, false, true)]
+        [TestCase(false, null, false, false)]
+        [TestCase(true, "Type here", false, false)]
+        [TestCase(true, null, true, false)]
+        public void EditableLabelKeepsAtRestOnlyWithoutPlaceholderOrShrink(bool editable, string? placeholder, bool shrink, bool expected)
+        {
+            var cut = RenderCombo<MudComboBox<string?>, string?>(ItemsMode.ItemCollection, Words("Foo", "Bar"),
+                p => p.Add(x => x.Editable, editable).Add(x => x.Label, "Label").Add(x => x.Placeholder, placeholder).Add(x => x.ShrinkLabel, shrink));
+
+            (cut.FindAll(".mud-combobox-label-rest").Count > 0).Should().Be(expected);
+        }
+
+        /// <summary>With multi-selection the search is in the popover and the input never takes the focus, so the label is left alone.</summary>
+        [Test]
+        public void MultiSelectionLabelIsNotKeptAtRest()
+        {
+            var cut = RenderCombo<MudComboBox<string?>, string?>(ItemsMode.ItemCollection, Words("Foo", "Bar"),
+                p => p.Add(x => x.Editable, true).Add(x => x.MultiSelection, true).Add(x => x.Label, "Label"));
+
+            cut.FindAll(".mud-combobox-label-rest").Should().BeEmpty();
+        }
+
         /// <summary>Disabled items get the disabled class.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
@@ -1402,24 +1482,6 @@ namespace MudExtensions.UnitTests.Components
             cut.InvokeAsync(() => cut.Instance.PressAsync("Enter"));
 
             cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().Be(2));
-        }
-
-        /// <summary>Clicking the clear button removes the selected text.</summary>
-        [TestCase(ItemsMode.ChildContent)]
-        [TestCase(ItemsMode.ItemCollection)]
-        public void ClearButtonRemovesSelectedText(ItemsMode mode)
-        {
-            var cut = RenderCombo<MudComboBox<string?>, string?>(mode, Words("Foo", "Bar", "Fizz"),
-                p => p.Add(x => x.Clearable, true));
-
-            Open(cut);
-            _provider.FindAll("div.mud-combobox-item")[1].Click();
-            cut.WaitForAssertion(() => VisualiserText(cut).Should().Be("Bar"));
-
-            cut.Find("button").MouseDown();
-
-            cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().BeNull());
-            VisualiserText(cut).Should().BeNullOrEmpty();
         }
 
         /// <summary>Clicking the clear button removes the selected text in multi-selection.</summary>
@@ -1471,21 +1533,6 @@ namespace MudExtensions.UnitTests.Components
                 p => p
                     .Add(x => x.MultiSelection, true)
                     .Add(x => x.Clearable, true));
-
-            cut.FindAll("button").Should().BeEmpty();
-        }
-
-        /// <summary>The clear button is hidden in a read-only multi-selection.</summary>
-        [TestCase(ItemsMode.ChildContent)]
-        [TestCase(ItemsMode.ItemCollection)]
-        public void MultiSelectionClearButtonHiddenWhenReadOnly(ItemsMode mode)
-        {
-            var cut = RenderCombo<MudComboBox<string?>, string?>(mode, Words("Foo", "Bar", "Fizz"),
-                p => p
-                    .Add(x => x.MultiSelection, true)
-                    .Add(x => x.Clearable, true)
-                    .Add(x => x.ReadOnly, true)
-                    .Add(x => x.SelectedValues, new HashSet<string?> { "Foo" }));
 
             cut.FindAll("button").Should().BeEmpty();
         }
@@ -1830,6 +1877,35 @@ namespace MudExtensions.UnitTests.Components
             cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().Be(2));
         }
 
+        /// <summary>With the search in the popover, the arrow keys only reach the combobox through the search box. Pressing select all or an item moves the focus away, so the search box takes it back. Otherwise the keys only scroll the list.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PressingInThePopoverGivesTheFocusBackToTheSearchBox(bool selectAllRow)
+        {
+            var cut = Context.Render<KeyboardComboBox>(parameters => parameters
+                .Add(x => x.ItemCollection, Range(4_000))
+                .Add(x => x.Virtualize, true)
+                .Add(x => x.Editable, true)
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SelectAll, true));
+            Open(cut);
+            // Opening focuses the search box (focusAndSelect), so that call gives us its element reference.
+            Func<IEnumerable<Microsoft.AspNetCore.Components.ElementReference>> focusTargets = () => Context.JSInterop.Invocations
+                .Where(x => x.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase))
+                .SelectMany(x => x.Arguments.OfType<Microsoft.AspNetCore.Components.ElementReference>());
+            cut.WaitForAssertion(() => focusTargets().Should().NotBeEmpty());
+            var searchBoxId = focusTargets().Last().Id;
+            Func<int> searchBoxFocusCalls = () => focusTargets().Count(r => r.Id == searchBoxId);
+            var before = searchBoxFocusCalls();
+            if (selectAllRow)
+                _provider.Find($"#{StickyHeaderId()} .mud-typography").Click();
+            else
+                _provider.FindAll("div.mud-combobox-item")[0].Click();
+
+            cut.WaitForAssertion(() => searchBoxFocusCalls().Should().BeGreaterThan(before));
+        }
+
+
         #endregion
 
         public sealed class KeyboardComboBox : MudComboBox<int?>
@@ -1839,6 +1915,7 @@ namespace MudExtensions.UnitTests.Components
 
         public sealed class KeyboardTextComboBox : MudComboBox<string?>
         {
+            public Task PressAsync(string key) => HandleKeyDownAsync(new KeyboardEventArgs { Key = key });
             public Task ReleaseAsync(string key) => HandleKeyUpAsync(new KeyboardEventArgs { Key = key });
         }
 

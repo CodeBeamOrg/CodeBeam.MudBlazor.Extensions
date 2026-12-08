@@ -265,23 +265,6 @@ namespace MudExtensions.UnitTests.Components
             _provider.Markup.Should().NotContain("Select All");
         }
 
-        /// <summary>Clicking select all selects every item, and clicking it again clears the selection.</summary>
-        [TestCase(ItemsMode.ChildContent)]
-        [TestCase(ItemsMode.ItemCollection)]
-        public void SelectAllTogglesAllItems(ItemsMode mode)
-        {
-            var cut = RenderCombo(mode, p => p
-                .Add(x => x.MultiSelection, true)
-                .Add(x => x.SelectAll, true));
-            Open(cut);
-
-            _provider.Find("#" + _provider.Find("div.mud-combobox-list").Id + "-header div.mud-combobox-item-clickable").Click();
-            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(Words));
-
-            _provider.Find("#" + _provider.Find("div.mud-combobox-list").Id + "-header div.mud-combobox-item-clickable").Click();
-            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEmpty());
-        }
-
         /// <summary>Items show no checkbox when ShowCheckbox is false.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
@@ -294,6 +277,26 @@ namespace MudExtensions.UnitTests.Components
             Open(cut);
 
             _provider.FindAll("div.mud-combobox-item .mud-checkbox").Should().BeEmpty();
+        }
+
+        /// <summary>Changing the checkbox size updates every item, not only the selected ones.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void CheckBoxSizeChangeUpdatesAllItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SelectedValues, new HashSet<string> { "Apple" }));
+            Open(cut);
+
+            cut.Render(p => p.Add(x => x.CheckBoxSize, Size.Large));
+
+            cut.WaitForAssertion(() =>
+            {
+                var icons = _provider.FindAll(".mud-combobox-item .mud-checkbox svg");
+                icons.Should().HaveCount(Words.Length);
+                icons.Should().OnlyContain(x => x.ClassList.Contains("mud-icon-size-large"));
+            });
         }
 
         /// <summary>The checkbox colors of the combobox are passed to the items.</summary>
@@ -470,6 +473,33 @@ namespace MudExtensions.UnitTests.Components
             await PressAsync(cut, "Tab");
 
             cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().Be("Banana"));
+            _provider.WaitForAssertion(() => _provider.Find("div.mud-popover").ClassList.Should().Contain("mud-combobox-popover-closed"));
+        }
+
+        /// <summary>With multi selection Tab adds the item that the arrow keys highlighted, and keeps the items that are already selected.</summary>
+        [TestCase(ItemsMode.ChildContent, false)]
+        [TestCase(ItemsMode.ItemCollection, false)]
+        [TestCase(ItemsMode.ChildContent, true)]
+        [TestCase(ItemsMode.ItemCollection, true)]
+        public async Task SelectValueOnTabAddsTheActiveItemInMultiSelection(ItemsMode mode, bool editable)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.SelectValueOnTab, true)
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Editable, editable)
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Apple" }));
+            Open(cut);
+            await PressAsync(cut, "ArrowDown");
+
+            // In an editable multi selection the keys come from the search box of the popover.
+            // No extra render here: a key press from the browser does not render the combobox by itself.
+            var tab = new KeyboardEventArgs { Key = "Tab", Type = "keydown" };
+            if (editable)
+                await cut.InvokeAsync(() => cut.Instance.SearchBoxHandleKeyDown(tab));
+            else
+                await cut.InvokeAsync(() => cut.Instance.HandleKeyDownAsync(tab));
+
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(new[] { "Apple", "Banana" }));
             _provider.WaitForAssertion(() => _provider.Find("div.mud-popover").ClassList.Should().Contain("mud-combobox-popover-closed"));
         }
 

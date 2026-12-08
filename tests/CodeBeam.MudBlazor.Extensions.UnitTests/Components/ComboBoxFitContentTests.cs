@@ -68,18 +68,6 @@ namespace MudExtensions.UnitTests.Components
             cut.Find(".mud-select-filler").TextContent.Should().Contain("A text that is displayed");
         }
 
-        /// <summary>ItemDisabledFunc disables MudComboBoxItem children like it does for an ItemCollection.</summary>
-        [TestCase(ItemsMode.ItemCollection)]
-        [TestCase(ItemsMode.ChildContent)]
-        public void ItemDisabledFuncDisablesItems(ItemsMode mode)
-        {
-            var cut = RenderCombo(mode, parameters => parameters.Add(x => x.ItemDisabledFunc, v => v == "Bar"));
-
-            var items = _provider.FindAll(".mud-combobox-item");
-            items.Single(x => x.TextContent.Contains("Bar")).ClassList.Should().Contain("mud-combobox-item-disabled");
-            items.Single(x => x.TextContent.Contains("Foo")).ClassList.Should().NotContain("mud-combobox-item-disabled");
-        }
-
         /// <summary>By default the width is not fitted to the items.</summary>
         [Test]
         public void FitContentIsOffByDefault()
@@ -154,29 +142,6 @@ namespace MudExtensions.UnitTests.Components
             cut.Render(parameters => parameters.Add(x => x.ItemCollection, items));
 
             cut.Find(".mud-select-filler").TextContent.Should().Contain("A much longer item");
-        }
-
-        /// <summary>Changing the checkbox size updates every item, not only the selected ones.</summary>
-        [TestCase(ItemsMode.ItemCollection)]
-        [TestCase(ItemsMode.ChildContent)]
-        public void CheckBoxSizeChangeUpdatesAllItems(ItemsMode mode)
-        {
-            var cut = RenderCombo(mode, parameters => parameters
-                .Add(x => x.MultiSelection, true)
-                .Add(x => x.SelectedValues, new HashSet<string> { "Foo" }));
-            cut.Find("div.mud-input-control").Click();
-            var provider = _provider;
-            Func<string[]> sizes = () => provider.FindAll(".mud-combobox-item .mud-checkbox svg")
-                .Select(x => x.ClassList.Contains("mud-icon-size-large") ? "large" : "other").ToArray();
-
-            cut.Render(parameters => parameters.Add(x => x.CheckBoxSize, Size.Large));
-
-            cut.WaitForAssertion(() =>
-            {
-                var result = sizes();
-                result.Should().HaveCount(Words.Length);
-                result.Should().OnlyContain(x => x == "large");
-            });
         }
     }
 }

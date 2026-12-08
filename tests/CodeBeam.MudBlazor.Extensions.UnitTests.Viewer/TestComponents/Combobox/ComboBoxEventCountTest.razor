@@ -30,24 +30,6 @@
     MudComboBoxItem<string> SecondItem { get; set; } = new();
     MudComboBoxItem<string> ThirdItem { get; set; } = new();
 
-    //public void SetSelectedItem()
-    //{
-    //    #pragma warning disable BL0005
-    //    _select.SelectedItem = SecondItem;
-    //}
-
-    //public void SetSelectedItems()
-    //{
-    //    _select.SelectedItems = new HashSet<MudSelectItem<string>>() { SecondItem, ThirdItem };
-    //    //StateHasChanged();
-    //}
-
-    //public void SetReverseSelectedItems()
-    //{
-    //    _select.SelectedItems = new HashSet<MudSelectItem<string>>() { ThirdItem, FirstItem };
-    //    //StateHasChanged();
-    //}
-
     private void ValueChanged()
     {
         ValueChangeCount++;

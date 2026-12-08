@@ -158,7 +158,21 @@ IJSRuntime JsRuntime { get; set; } = null!;
                 return _eligibleCache;
             }
 
-            _eligibleCache = [.. source.Where(x => IsValueEligible(x, null))];
+            // Text that contains the previous search only matches values that matched the previous search, so only those are checked again.
+            var candidates = source;
+            if (_eligibleCache is not null
+                && SearchFunc is null
+                && ReferenceEquals(_eligibleCacheSource, source)
+                && _eligibleCacheSourceCount == source.Count
+                && _eligibleCacheSearchFunc is null
+                && _eligibleCacheToStringFunc == ToStringFunc
+                && !string.IsNullOrWhiteSpace(_eligibleCacheSearch)
+                && SearchString?.Contains(_eligibleCacheSearch, StringComparison.OrdinalIgnoreCase) == true)
+            {
+                candidates = _eligibleCache;
+            }
+
+            _eligibleCache = [.. candidates.Where(x => IsValueEligible(x, null))];
             _eligibleCacheSource = source;
             _eligibleCacheSourceCount = source.Count;
             _eligibleCacheSearch = SearchString;
@@ -259,15 +273,59 @@ IJSRuntime JsRuntime { get; set; } = null!;
             return GetDisplayRows().Where(x => !x.IsHeader).Select(x => x.Value);
         }
 
+        // The navigable values are kept while the eligible values stay the same. Disabled items come from a function that can change without notice, so that case is not kept.
+        List<T?>? _navigableCache;
+        object? _navigableCacheSource;
+        int _navigableCacheSourceCount;
+        int _navigableIndexHint = -1;
+
         List<T?> GetNavigableValues()
         {
+            var cacheable = ItemDisabledFunc is null;
+            object? source = null;
+            var sourceCount = 0;
+            if (cacheable)
+            {
+                if (GroupBy is null)
+                {
+                    var eligible = GetEligibleCollection();
+                    source = eligible;
+                    sourceCount = eligible?.Count ?? 0;
+                }
+                else
+                {
+                    var rows = GetDisplayRows();
+                    source = rows;
+                    sourceCount = rows.Count;
+                }
+
+                if (_navigableCache is not null && ReferenceEquals(_navigableCacheSource, source) && _navigableCacheSourceCount == sourceCount)
+                    return _navigableCache;
+            }
+
             var result = new List<T?>(GetEligibleCollection()?.Count ?? 0);
             foreach (var value in GetOrderedEligibleValues())
             {
                 if (ItemDisabledFunc?.Invoke(value) != true)
                     result.Add(value);
             }
+
+            _navigableCache = cacheable ? result : null;
+            _navigableCacheSource = source;
+            _navigableCacheSourceCount = sourceCount;
             return result;
+        }
+
+        // Moving with the keyboard goes to a neighbour of the last position, so that position is tried before searching the list.
+        int IndexOfAnchor(List<T?> items)
+        {
+            if (!_hasAnchor)
+                return -1;
+
+            if (_navigableIndexHint >= 0 && _navigableIndexHint < items.Count && ValuesEqual(items[_navigableIndexHint], _anchorValue))
+                return _navigableIndexHint;
+
+            return IndexOfValue(items, _anchorValue);
         }
 
         /// <summary>
@@ -488,7 +546,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
                 return Task.CompletedTask;
 
             var indexUpperMax = items.Count - 1;
-            var index = _hasAnchor ? IndexOfValue(items, _anchorValue) : -1;
+            var index = IndexOfAnchor(items);
 
             if (changeCount < 0)
             {
@@ -509,6 +567,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
                     index += changeCount;
             }
 
+            _navigableIndexHint = index;
             return ActivateValueAsync(items[index]);
         }
 

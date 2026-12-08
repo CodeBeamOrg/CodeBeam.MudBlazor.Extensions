@@ -321,10 +321,10 @@ namespace MudExtensions
         /// <returns></returns>
         protected async Task HandleOnClick()
         {
-            if (MudComboBox is null) return;
+            if (MudComboBox is null || IsDisabled) return;
             await MudComboBox.ToggleOption(this, !Selected);
             await InvokeAsync(StateHasChanged);
-            await MudComboBox.FocusAsync();
+            await MudComboBox.FocusKeyboardTargetAsync();
             await OnClick.InvokeAsync();
         }
 
