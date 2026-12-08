@@ -55,6 +55,8 @@
                     @* Typing and editing *@
                     <MudSwitchM3 @bind-Value=@_options.Editable Label="Editable" Color=Color.Secondary />
                     <MudSwitchM3 @bind-Value=@_options.Strict Label="Strict (enable Editable)" Color=Color.Secondary Disabled="@(!_options.Editable)" />
+                    <MudSwitchM3 @bind-Value=@_options.SearchBoxAutoFocus Label="SearchBoxAutoFocus" Color=Color.Secondary Disabled="@(!_options.Editable)" />
+
                     <MudSwitchM3 @bind-Value=@_options.ReadOnly Label="ReadOnly" Color=Color.Secondary />
                     <MudDivider Class="my-2" />
                     @* Menu and keyboard *@
@@ -126,6 +128,7 @@
         public bool Bordered { get; set; } = _defaults.Bordered;
         public bool Editable { get; set; } = _defaults.Editable;
         public bool Strict { get; set; } = _defaults.Strict;
+        public bool SearchBoxAutoFocus { get; set; } = _defaults.SearchBoxAutoFocus;
         public bool Virtualize { get; set; } = _defaults.Virtualize;
         public bool LimitPresenterHeight { get; set; } = _defaults.LimitPresenterHeight;
         public int? PresenterMaxHeight { get; set; } = _defaults.PresenterMaxHeight;
@@ -180,6 +183,7 @@
                       Variant=@variant
                       Editable=@_options.Editable
                       Strict=@_options.Strict
+                      SearchBoxAutoFocus=@_options.SearchBoxAutoFocus
                       Margin=@_options.Margin
                       Dense=@_options.Dense
                       Color=@_options.Color
