@@ -1090,6 +1090,10 @@ namespace MudExtensions
         /// </summary>
         void SetSelectedValues(IEnumerable<T?>? value)
         {
+            // The parent hands back the set it got from the SelectedValuesChanged event on every render. Copying and comparing a huge selection again would change nothing.
+            if (value is not null && ReferenceEquals(value, _selectedValues))
+                return;
+
             var incoming = CreateSelectionSet(value);
             if (CurrentSelectedValues.SetEquals(incoming))
                 return;
@@ -1122,6 +1126,22 @@ namespace MudExtensions
         /// <returns></returns>
         protected Task UpdateDataVisualiserTextAsync()
         {
+            // A virtualized presenter renders the values itself, so the text of a huge selection is only built when something asks for it.
+            if (UseVirtualizedPresenter)
+            {
+                _dataVisualiserTextStale = true;
+                return Task.CompletedTask;
+            }
+
+            BuildDataVisualiserText();
+            return Task.CompletedTask;
+        }
+
+        bool _dataVisualiserTextStale;
+
+        void BuildDataVisualiserText()
+        {
+            _dataVisualiserTextStale = false;
             var textList = new List<string?>();
             // Only the default multi selection text is built from this list, so the other cases must not pay for scanning the items.
             var needsTexts = MultiSelection && MultiSelectionTextFunc is null;
@@ -1152,18 +1172,11 @@ namespace MudExtensions
             {
                 if (MultiSelectionTextFunc != null)
                 {
-                    if (!SelectedValues.Any())
-                    {
-                        _dataVisualiserText = null;
-                        return Task.CompletedTask;
-                    }
-                    _dataVisualiserText = MultiSelectionTextFunc.Invoke([.. SelectedValues]);
-                    return Task.CompletedTask;
+                    _dataVisualiserText = SelectedValues.Any() ? MultiSelectionTextFunc.Invoke([.. SelectedValues]) : null;
                 }
                 else
                 {
                     _dataVisualiserText = string.Join(Delimiter, textList);
-                    return Task.CompletedTask;
                 }
             }
             else
@@ -1172,8 +1185,6 @@ namespace MudExtensions
                 _dataVisualiserText = item is null
                     ? ConvertSet(ReadValue)
                     : (!string.IsNullOrWhiteSpace(item.Text) ? item.Text : ConvertSet(item.Value));
-
-                return Task.CompletedTask;
             }
         }
 
@@ -1206,6 +1217,9 @@ namespace MudExtensions
         /// <returns></returns>
         protected internal string? GetPresenterText()
         {
+            if (_dataVisualiserTextStale)
+                BuildDataVisualiserText();
+
             return _dataVisualiserText;
         }
 
@@ -2266,7 +2280,7 @@ namespace MudExtensions
             {
                 if (ItemCollection is not null)
                 {
-                    SetSelectedValues([.. GetEligibleCollection()!]);
+                    SetSelectedValues(GetEligibleCollection());
                 }
                 else
                 {
