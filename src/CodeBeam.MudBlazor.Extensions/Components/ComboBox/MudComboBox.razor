@@ -251,9 +251,9 @@ RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="p
 
    @if (MultiSelection && SelectAll)
    {
-      <div class=@SelectAllClassname @onclick="SelectAllItems" @onclick:stopPropagation>
+      <div class=@SelectAllClassname @onclick="SelectAllClickedAsync" @onclick:stopPropagation>
          <MudCheckBox Class="mx-4" Dense
-                      @bind-Value=@_allSelected @onclick=@SelectAllItems
+                      @bind-Value=@_allSelected @onclick=@SelectAllClickedAsync
                       IndeterminateIcon=@IndeterminateIcon
                       Size=@CheckBoxSize
                       Color=@EffectiveCheckBoxCheckedColor

@@ -39,9 +39,9 @@
                     <MudSwitchM3 @bind-Value=@_options.LimitPresenterHeight Label="LimitPresenterHeight" Color=Color.Secondary Disabled="@(!HasValue)" />
                     <MudDivider Class="my-2" />
                     @* List *@
-                    <MudSwitchM3 @bind-Value=@_options.Bordered Label="Bordered" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.ShowCheckbox Label="ShowCheckbox" Color=Color.Secondary Disabled="@(!_options.MultiSelection)" />
-                    <MudSwitchM3 @bind-Value=@_options.SelectAll Label="SelectAll" Color=Color.Secondary Disabled="@(!_options.MultiSelection)" />
+                    <MudSwitchM3 @bind-Value=@_options.Bordered Label="Bordered (List)" Color=Color.Secondary />
+                    <MudSwitchM3 @bind-Value=@_options.ShowCheckbox Label="ShowCheckbox (List)" Color=Color.Secondary Disabled="@(!_options.MultiSelection)" />
+                    <MudSwitchM3 @bind-Value=@_options.SelectAll Label="SelectAll (List)" Color=Color.Secondary Disabled="@(!_options.MultiSelection)" />
                     <MudSwitchM3 @bind-Value=@_options.Highlight Label="Highlight (search match)" Color=Color.Secondary Disabled="@(!_options.Editable)" />
                 </MudStack>
             </MudItem>
@@ -62,6 +62,7 @@
                     @* Menu and keyboard *@
                     <MudSwitchM3 @bind-Value=@_options.Modal Label="Modal" Color=Color.Secondary />
                     <MudSwitchM3 @bind-Value=@_options.HighlightFirstItemOnOpen Label="HighlightFirstItemOnOpen" Color=Color.Secondary />
+                    <MudSwitchM3 @bind-Value=@_options.ScrollToLastSelectedOnOpen Label="ScrollToLastSelectedOnOpen" Color=Color.Secondary Disabled=@(!_options.MultiSelection) />
                     <MudSwitchM3 @bind-Value=@_options.SelectValueOnTab Label="SelectValueOnTab" Color=Color.Secondary />
                     <MudSwitchM3 @bind-Value=@_options.OpenMenuAfterClear Label="OpenMenuAfterClear" Color=Color.Secondary Disabled=@(!IsClearable) />
                 </MudStack>
@@ -145,6 +146,7 @@
         public bool Placeholder { get; set; } = !string.IsNullOrWhiteSpace(_defaults.Placeholder);
         public bool HelperTextOnFocus { get; set; } = _defaults.HelperTextOnFocus;
         public bool HighlightFirstItemOnOpen { get; set; } = _defaults.HighlightFirstItemOnOpen;
+        public bool ScrollToLastSelectedOnOpen { get; set; } = _defaults.ScrollToLastSelectedOnOpen;
         public bool SelectValueOnTab { get; set; } = _defaults.SelectValueOnTab;
     }
 
@@ -175,6 +177,7 @@
                       HelperTextOnFocus=@_options.HelperTextOnFocus
                       Modal=@_options.Modal
                       HighlightFirstItemOnOpen=@_options.HighlightFirstItemOnOpen
+                      ScrollToLastSelectedOnOpen=@_options.ScrollToLastSelectedOnOpen
                       SelectValueOnTab=@_options.SelectValueOnTab
                       Virtualize=@(useItemCollection && _options.Virtualize)
                       ItemCollection=@(useItemCollection ? _states : null)

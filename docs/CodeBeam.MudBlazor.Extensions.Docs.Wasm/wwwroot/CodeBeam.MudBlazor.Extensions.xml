@@ -739,7 +739,7 @@
         </member>
         <member name="P:MudExtensions.MudComboBox`1.SelectValueOnTab">
             <summary>
-            If true the active (hilighted) item select on tab key. Designed for only single selection. Default is false.
+            If true the active (highlighted) item is selected when the Tab key is pressed in the open menu. With MultiSelection the item is added, never removed. Default is false.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.HighlightFirstItemOnOpen">
@@ -747,6 +747,12 @@
             If true, the first item is highlighted when the menu opens and nothing is selected. Default is true.
             It never applies when there is already a selection.
             If false, the first item is only the starting point for the keyboard, without a highlight.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ScrollToLastSelectedOnOpen">
+            <summary>
+            If true, the menu opens at the last selected item. If false, it opens at the first selected item. Default is true.
+            It only applies with <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/>, where there can be more than one selected item. The order is the order of selection.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.PopoverClass">
@@ -1308,6 +1314,11 @@
             Toggles between selecting all items and clearing the selection (multi selection).
             </summary>
             <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.FocusKeyboardTargetAsync">
+            <summary>
+            Gives the focus to the element that receives the keyboard. With the search in the popover that is the search box, because the main input is hidden and the popover is outside the key interceptor.
+            </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetAllSelectedState">
             <summary>

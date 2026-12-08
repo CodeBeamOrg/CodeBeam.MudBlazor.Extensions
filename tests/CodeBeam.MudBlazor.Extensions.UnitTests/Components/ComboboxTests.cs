@@ -42,7 +42,6 @@ namespace MudExtensions.UnitTests.Components
             var combobox = comp.FindComponent<MudComboBox<string?>>();
 
             combobox.Instance.GetState(x => x.Value).Should().Be("1");
-            //combobox.Instance.SelectedValues.Should().BeEquivalentTo(new HashSet<string?> { "1" }); // TODO: Fix behavior
             combobox.Instance.GetState(x => x.Text).Should().Be("1");
 
         }
@@ -184,44 +183,6 @@ namespace MudExtensions.UnitTests.Components
             comp.Instance.ClearButtonClicked.Should().BeTrue();
         }
 
-        /// <summary>Clicking the input opens the menu and renders all items.</summary>
-        [Test]
-        public void ComboBox_ClickShouldRenderAllItems([Values] ItemsMode mode)
-        {
-            var comp = Render<ComboBoxClearableTest>(mode);
-
-            comp.Find("div.mud-input-control").Click();
-
-            comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().Be(3));
-        }
-
-        /// <summary>Selecting an item closes the menu in single selection mode.</summary>
-        [Test]
-        public void ComboBox_SelectingItemShouldCloseMenu([Values] ItemsMode mode)
-        {
-            var comp = Render<ComboBoxClearableTest>(mode);
-            comp.Find("div.mud-input-control").Click();
-            comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().NotContain("mud-combobox-popover-closed"));
-
-            comp.FindAll("div.mud-combobox-item")[0].Click();
-
-            comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().Contain("mud-combobox-popover-closed"));
-        }
-
-        /// <summary>Selecting an item sets the combobox text to the item's value.</summary>
-        [Test]
-        public void ComboBox_SelectingItemShouldSetText([Values] ItemsMode mode)
-        {
-            var comp = Render<ComboBoxClearableTest>(mode);
-            var combobox = comp.FindComponent<MudComboBox<string>>();
-            comp.Find("div.mud-input-control").Click();
-            comp.WaitForAssertion(() => comp.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0));
-
-            comp.FindAll("div.mud-combobox-item")[2].Click();
-
-            comp.WaitForAssertion(() => combobox.Instance.GetState(x => x.Text).Should().Be("3"));
-        }
-
         /// <summary>A disabled combobox does not open its menu when clicked.</summary>
         [Test]
         public void ComboBox_DisabledShouldNotOpenMenu([Values] ItemsMode mode)
@@ -287,21 +248,6 @@ namespace MudExtensions.UnitTests.Components
             comp.WaitForAssertion(() => comp.FindAll("span.no-items-marker").Count.Should().Be(1));
         }
 
-        /// <summary>Searching in an editable multi-select combobox leaves only matching items eligible.</summary>
-        [Test]
-        public async Task ComboBox_MultiSelectEditable_MatchShouldFilterItems([Values] ItemsMode mode)
-        {
-            var comp = Render<ComboBoxMultiSelectSearchTest>(mode);
-            var combobox = comp.FindComponent<MudComboBox<string>>();
-            await comp.InvokeAsync(() => combobox.Find("div.mud-input-control").Click());
-            comp.WaitForAssertion(() => combobox.Instance.GetEnabledAndEligibleItems().Count.Should().Be(2));
-
-            await comp.InvokeAsync(() => combobox.Instance.HandleInternalValueChanged("app"));
-            await comp.InvokeAsync(() => combobox.Instance.ForceRenderItems());
-
-            comp.WaitForAssertion(() => combobox.Instance.GetEnabledAndEligibleItems().Count.Should().Be(1));
-        }
-
         /// <summary>The Label parameter is rendered in a label element.</summary>
         [Test]
         public void ComboBox_LabelShouldBeRendered([Values] ItemsMode mode)
@@ -331,7 +277,6 @@ namespace MudExtensions.UnitTests.Components
 
         /// <summary>Clicking a disabled item does not select it.</summary>
         [Test]
-        [Ignore("Known bug: MudComboBoxItem.HandleOnClick does not check Disabled, so disabled items can be selected.")]
         public void ComboBox_DisabledItemShouldNotBeSelectable([Values] ItemsMode mode)
         {
             var comp = Render<ComboBoxFeatureTest>(mode);

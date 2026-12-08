@@ -232,5 +232,51 @@ namespace MudExtensions.UnitTests.Components
 
             SelectedItemTexts().Should().Equal("Cherry");
         }
+
+        // State of a host that binds Value and SelectedValues, like the docs playground.
+        private static readonly string[] States = Enumerable.Range(1, 30).Select(x => $"State {x}").ToArray();
+        private string? _hostValue;
+        private IEnumerable<string>? _hostValues;
+        private bool _hostMulti;
+
+        private void ApplyHostState(IRenderedComponent<MudComboBox<string>> cut)
+        {
+            cut.Render(p => p
+                .Add(x => x.ItemCollection, States)
+                .Add(x => x.MultiSelection, _hostMulti)
+                .Add(x => x.Value, _hostValue)
+                .Add(x => x.ValueChanged, EventCallback.Factory.Create<string?>(this, v => _hostValue = v))
+                .Add(x => x.SelectedValues, _hostValues!)
+                .Add(x => x.SelectedValuesChanged, EventCallback.Factory.Create<IEnumerable<string?>?>(this, v => _hostValues = v!)));
+        }
+
+        private void ResetHostState(IRenderedComponent<MudComboBox<string>> cut)
+        {
+            _hostMulti = true;
+            _hostValue = null;
+            _hostValues = States.Take(15).ToList();
+            ApplyHostState(cut);
+            ApplyHostState(cut);
+        }
+
+        /// <summary>Turning multi-selection off and resetting the host to its defaults restores the selection, also the second time.</summary>
+        [Test]
+        public void ResettingAfterTurningMultiSelectionOffRestoresTheSelection()
+        {
+            var cut = Context.Render<MudComboBox<string>>();
+            ResetHostState(cut);
+            cut.Instance.SelectedValues.Should().HaveCount(15);
+
+            for (var round = 0; round < 2; round++)
+            {
+                _hostMulti = false;
+                ApplyHostState(cut);
+                ApplyHostState(cut);
+
+                ResetHostState(cut);
+                cut.Instance.SelectedValues.Should().HaveCount(15);
+                _hostValues.Should().HaveCount(15);
+            }
+        }
     }
 }
