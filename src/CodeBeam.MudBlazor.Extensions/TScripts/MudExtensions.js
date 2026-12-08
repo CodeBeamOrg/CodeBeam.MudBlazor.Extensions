@@ -1,4 +1,4 @@
-﻿class MudScrollManagerExtended {
+class MudScrollManagerExtended {
 
     _latestScrollRequests = new Map();
 
