@@ -897,7 +897,7 @@
             <summary>
             Define the text of the Select All option.
             </summary>
-            <remarks>The default is <c>Select All</c></remarks>
+            <remarks>The default is <c>Select all</c></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.MultiSelectionTextFunc">
             <summary>
@@ -1373,6 +1373,11 @@
             The text currently used to filter the items.
             </summary>
             <returns>The search string.</returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetHighlightedText">
+            <summary>
+            The text to highlight in the items. The text of the selected value is not a search, so it is not highlighted.
+            </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetTypo">
             <summary>

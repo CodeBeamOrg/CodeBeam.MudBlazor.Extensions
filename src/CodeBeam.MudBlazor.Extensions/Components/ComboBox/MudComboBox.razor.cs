@@ -24,8 +24,6 @@ namespace MudExtensions
         /// </summary>
         public MudComboBox()
         {
-            Adornment = Adornment.End;
-            IconSize = Size.Medium;
         }
 
         string? _searchStringField;

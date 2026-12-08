@@ -1,42 +1,7 @@
 @namespace MudExtensions.Docs.Examples
 <MudGrid>
     <MudItem xs="12" sm="8" Class="d-flex align-start justify-center">
-        @if (_useCollection)
-        {
-            <MudComboBox T="string" Label="ItemCollection with GroupBy"
-                         @bind-Value=@_selectedValue 
-                         @bind-SelectedValues=@_selectedValues 
-                         MultiSelection=@_multiSelection 
-                         Editable=@_editable
-                         SelectAll=@_selectAll
-                         Clearable=@_clearable 
-                         ItemCollection=@_collection 
-                         GroupBy=@GetGroup 
-                         GroupSticky=@_sticky 
-                         GroupExpandable=@_expandable 
-                         GroupInitiallyExpanded=@_initiallyExpanded
-                         Virtualize=@_virtualize />
-        }
-        else
-        {
-            <MudComboBox T="string" Label="Groups & Items" 
-                         @bind-Value=@_selectedValue 
-                         @bind-SelectedValues=@_selectedValues 
-                         MultiSelection=@_multiSelection 
-                         Editable=@_editable 
-                         SelectAll=@_selectAll 
-                         Clearable=@_clearable>
-                @foreach (var group in _foods.GroupBy(x => x.Value))
-                {
-                    <MudComboBoxItemGroup T="string" Text=@group.Key Sticky=@_sticky Expandable=@_expandable InitiallyExpanded=@_initiallyExpanded>
-                        @foreach (var item in group)
-                        {
-                            <MudComboBoxItem Value=@item.Key />
-                        }
-                    </MudComboBoxItemGroup>
-                }
-            </MudComboBox>
-        }
+        @ComboBox(_useCollection)
     </MudItem>
 
     <MudItem xs="12" sm="4">
@@ -67,8 +32,48 @@
     bool _initiallyExpanded = false;
     string? _selectedValue;
     IEnumerable<string>? _selectedValues;
+    ICollection<string?> _collection = [];
 
-    static readonly Dictionary<string, string> _foods = new()
+    protected override void OnInitialized()
+    {
+        _collection = [.. _states.Keys];
+        _selectedValues = _states.Keys.Take(15).ToList();
+    }
+
+    // Virtualize and GroupBy only apply to ItemCollection, otherwise the list is filled with MudComboBoxItemGroup components.
+    RenderFragment ComboBox(bool useCollection) =>
+        @<MudComboBox T="string"
+                      Label=@(useCollection ? "ItemCollection with GroupBy" : "Groups & Items")
+                      @bind-Value=@_selectedValue
+                      @bind-SelectedValues=@_selectedValues
+                      MultiSelection=@_multiSelection
+                      Editable=@_editable
+                      SelectAll=@_selectAll
+                      Clearable=@_clearable
+                      ItemCollection=@(useCollection ? _collection : null)
+                      GroupBy=@(useCollection ? GetGroup : null)
+                      GroupSticky=@_sticky
+                      GroupExpandable=@_expandable
+                      GroupInitiallyExpanded=@_initiallyExpanded
+                      Virtualize=@(useCollection && _virtualize)
+                      HighlightFirstItemOnOpen=@false>
+            @if (!useCollection)
+            {
+                @foreach (var group in _foods.GroupBy(x => x.Value))
+                {
+                    <MudComboBoxItemGroup T="string" Text=@group.Key Sticky=@_sticky Expandable=@_expandable InitiallyExpanded=@_initiallyExpanded>
+                        @foreach (var item in group)
+                        {
+                            <MudComboBoxItem Value=@item.Key />
+                        }
+                    </MudComboBoxItemGroup>
+                }
+            }
+        </MudComboBox>;
+
+    string? GetGroup(string? value) => value is not null && _states.TryGetValue(value, out var group) ? group : null;
+
+    readonly Dictionary<string, string> _foods = new()
     {
         ["Apple"] = "Fruits",
         ["Banana"] = "Fruits",
@@ -81,7 +86,7 @@
         ["Wheat"] = "Grains"
     };
 
-    static readonly Dictionary<string, string> _states = new()
+    readonly Dictionary<string, string> _states = new()
     {
         ["Alabama"] = "South",
         ["Alaska"] = "West",
@@ -135,14 +140,4 @@
         ["Wisconsin"] = "Midwest",
         ["Wyoming"] = "West"
     };
-
-    ICollection<string?> _collection = [];
-
-    protected override void OnInitialized()
-    {
-        _collection = [.. _states.Keys];
-        _selectedValues = _states.Keys.Take(15).ToList();
-    }
-
-    string? GetGroup(string? value) => value is not null && _states.TryGetValue(value, out var group) ? group : null;
 }
