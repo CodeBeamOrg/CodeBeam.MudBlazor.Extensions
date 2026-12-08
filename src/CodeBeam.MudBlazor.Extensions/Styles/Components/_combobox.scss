@@ -13,6 +13,47 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
     }
 }
 
+// The label of a focused input shrinks. Without a value, text or open menu it stays in the field, as it does when the combobox is not focused.
+.mud-combobox-label-rest .mud-input-slot {
+    caret-color: transparent;
+}
+
+// The outlined border has a gap for the floated label.
+.mud-combobox-label-rest .mud-input.mud-input-outlined:focus-within > .mud-input-outlined-border legend {
+    width: 0;
+    padding: 0;
+}
+
+.mud-combobox-label-rest .mud-input:focus-within ~ label.mud-input-label.mud-input-label-inputcontrol:not(.mud-input-error) {
+    color: var(--mud-palette-text-secondary);
+}
+
+.mud-combobox-label-rest .mud-input:focus-within ~ label.mud-input-label.mud-input-label-inputcontrol {
+    transform: translate(0, 24px) scale(1);
+
+    &.mud-input-label-margindense {
+        transform: translate(0, 21px) scale(1);
+    }
+
+    &.mud-input-label-filled {
+        transform: translate(12px, 20px) scale(1);
+        max-width: calc(100% - 12px);
+
+        &.mud-input-label-margin-dense {
+            transform: translate(12px, 17px) scale(1);
+        }
+    }
+
+    &.mud-input-label-outlined {
+        transform: translate(14px, 20px) scale(1);
+        max-width: calc(100% - 14px);
+
+        &.mud-input-label-margin-dense {
+            transform: translate(14px, 12px) scale(1);
+        }
+    }
+}
+
 // The height of an item per density. Items and the group headers share it, so a header is never taller than an item.
 .mud-combobox-list {
     --mud-combobox-item-height: 48px;

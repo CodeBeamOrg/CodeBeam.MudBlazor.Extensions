@@ -434,10 +434,20 @@ namespace MudExtensions
                 return new CssBuilder("mud-select-extended")
                     .AddClass("mud-width-content", FitContent && !FullWidth)
                     .AddClass("mud-combobox-inactive", Disabled || ReadOnly)
-                    .AddClass("mud-combobox-disabled", Disabled)
-                    .Build();
-            }
-        }
+                                 .AddClass("mud-combobox-disabled", Disabled)
+                                 .AddClass("mud-combobox-label-rest", KeepsLabelAtRest)
+                                 .Build();
+                        }
+                    }
+
+                    // A focused input shrinks its label by CSS. An editable input without a value, text or open menu (for example right after clearing) keeps the label in the field instead, like a combobox that is not focused.
+                    bool KeepsLabelAtRest
+                    {
+                        get
+                        {
+                            return Editable && !UsesPopoverSearch && !ShrinkInputLabel && string.IsNullOrEmpty(SearchString) && string.IsNullOrWhiteSpace(Placeholder);
+                        }
+                    }
 
         // The widest item has the longest text. Without a custom width this is only an approximation, but it is the same one MudSelect uses.
         string? _longestText;
@@ -1980,8 +1990,12 @@ namespace MudExtensions
                 {
                     if (SearchBoxAutoFocus)
                     {
-                        await Task.Delay(1);
-                        await _searchbox.SelectAsync();
+                        // The popover only becomes visible after the next render, and a hidden input can't take focus. The script waits for that.
+                        try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.focusAndSelect", _searchbox.InputReference.ElementReference); }
+                        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+                        {
+                            // The circuit can be disconnected or the component disposed, which is harmless.
+                        }
                     }
                 }
                 else if (selectInputText)

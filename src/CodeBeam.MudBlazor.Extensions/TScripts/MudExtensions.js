@@ -83,6 +83,26 @@ class MudScrollManagerExtended {
         }
     }
 
+    // Focuses the input and selects its text. A closed combobox popover is only hidden with visibility, and a hidden element can't take focus.
+    // Right after the menu opens the popover may not be visible yet, so it waits for a few frames until it is.
+    focusAndSelect(element, attempts = 10) {
+        if (!element || !element.isConnected) {
+            return;
+        }
+
+        if (getComputedStyle(element).visibility === "hidden") {
+            if (attempts > 0) {
+                requestAnimationFrame(() => this.focusAndSelect(element, attempts - 1));
+            }
+            return;
+        }
+
+        element.focus({ preventScroll: true });
+        if (typeof element.select === "function") {
+            element.select();
+        }
+    }
+
     // Keeps --mud-combobox-sticky-top of the scroll container equal to the height of its sticky header (search and select all),
     // so that sticky group headers stay visible below it instead of being covered.
     observeStickyHeader(parentId, headerId) {

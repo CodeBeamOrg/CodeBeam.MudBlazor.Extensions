@@ -587,12 +587,7 @@
             an item that is not rendered yet (virtualization) is located from its index and the item size.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBox`1.#ctor">
-            <summary>
-            Constructor for ComboBox
-            </summary>
-        </member>
-        <member name="P:MudExtensions.MudComboBox`1._searchString">
+        <member name="P:MudExtensions.MudComboBox`1.SearchString">
             <summary>
             The text used to filter the items. Assigning it means the text was typed.
             </summary>
