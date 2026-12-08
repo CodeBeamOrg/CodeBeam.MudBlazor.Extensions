@@ -23,7 +23,7 @@
             }
             else
             {
-                <MudHighlighter Text=@DisplayString HighlightedText="@(MudComboBox.Highlight ? MudComboBox.GetSearchString() : null)" Class=@HighlighterClassname />
+                <MudHighlighter Text=@DisplayString HighlightedText="@MudComboBox.GetHighlightedText()" Class=@HighlighterClassname />
             }
         </MudText>
     </div>

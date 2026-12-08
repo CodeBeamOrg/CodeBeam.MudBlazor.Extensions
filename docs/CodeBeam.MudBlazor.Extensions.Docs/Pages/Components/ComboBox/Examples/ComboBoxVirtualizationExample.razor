@@ -1,18 +1,19 @@
 @namespace MudExtensions.Docs.Examples
-<MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined Clearable ToStringFunc=@_toString
-             Virtualize ItemCollection=@_products Editable
+<MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined ToStringFunc=@_productName
+             Virtualize ItemCollection=@_products Editable Clearable
              @bind-Value=@_value />
 
-<MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined Clearable ToStringFunc=@_toString
-             Virtualize ItemCollection=@_products Editable
-             MultiSelection SelectAll SelectAllText=@($"Select all {_totalItems:N0} products")
+<MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined ToStringFunc=@_productName
+             Virtualize ItemCollection=@_products Editable Clearable
+             MultiSelection SelectAll SelectAllText=@($"Select all ({_totalItems:N0})")
              LimitPresenterHeight Modal=@false
              @bind-SelectedValues=@_selectedValues />
+
 @code {
     record Product(int Id, string Name);
     const int _totalItems = 20_000;
-    List<Product> _products = Enumerable.Range(1, _totalItems).Select(x => new Product(x, $"Product {x}")).ToList();
-    Func<Product?, string?> _toString = x => x?.Name;
     Product? _value;
+    Func<Product?, string?> _productName = x => x?.Name;
     IEnumerable<Product?>? _selectedValues;
+    List<Product> _products = Enumerable.Range(1, _totalItems).Select(x => new Product(x, $"Product {x}")).ToList();
 }

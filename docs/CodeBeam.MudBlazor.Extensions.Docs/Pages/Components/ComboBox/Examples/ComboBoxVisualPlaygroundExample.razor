@@ -1,7 +1,7 @@
 @namespace MudExtensions.Docs.Examples
 <MudGrid>
-    <MudItem xs="12" sm="5">
-        <MudStack>
+    <MudItem xs="12" sm="5" >
+        <MudStack Spacing="15">
             @ComboBox(Variant.Text, useItemCollection: false)
             @foreach (var variant in _variants)
             {
@@ -31,7 +31,9 @@
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudStack Spacing="0">
+                    <MudSwitchM3 @bind-Value=@_options.Strict Label="Strict" Color=Color.Secondary Disabled="@(!_options.Editable)" />
                     <MudSwitchM3 @bind-Value=@_options.Editable Label="Editable" Color=Color.Secondary />
+                    <MudSwitchM3 @bind-Value=@_options.Virtualize Label="Virtualize (ItemCollection)" Color=Color.Secondary />
                     <MudSwitchM3 @bind-Value=@_options.MultiSelection Label="MultiSelection" Color=Color.Secondary />
                     <MudSwitchM3 @bind-Value=@_options.SelectAll Label="SelectAll" Color=Color.Secondary Disabled="@(!_options.MultiSelection)" />
                     <MudSwitchM3 @bind-Value=@_options.ShowCheckbox Label="ShowCheckbox" Color=Color.Secondary Disabled="@(!_options.MultiSelection)" />
@@ -75,20 +77,23 @@
     string? _selectedValue;
     IEnumerable<string>? _selectedValues;
     Options _options = new();
-    static readonly Variant[] _variants = [Variant.Text, Variant.Filled, Variant.Outlined];
+    Variant[] _variants = [Variant.Text, Variant.Filled, Variant.Outlined];
 
     // A combobox that is never rendered: its property initializers are the defaults of the options.
-    static readonly MudComboBox<string> _defaults = new();
+    static MudComboBox<string> _defaults = new();
 
     record Options
     {
-        public bool MultiSelection { get; set; } = true; // The example starts with multi selection, which shows the most options.
+        public bool MultiSelection { get; set; } = true;
+        public bool Clearable { get; set; } = true;
+        public bool HelperText { get; set; } = true;
+        public bool Modal { get; set; }
+        public bool Error { get; set; } // A parameter state of MudBlazor, which cannot be read from _defaults (MUD0012). It is false by default.
         public Margin Margin { get; set; } = _defaults.Margin;
         public Dense Dense { get; set; } = _defaults.Dense;
         public Color Color { get; set; } = _defaults.Color;
         public Color TextColor { get; set; } = _defaults.TextColor;
         public Size CheckBoxSize { get; set; } = _defaults.CheckBoxSize;
-        // The checkboxes fall back to Color when their own colors are not set.
         public Color CheckBoxCheckedColor { get; set; } = _defaults.CheckBoxCheckedColor ?? Color.Default;
         public Color CheckBoxUnCheckedColor { get; set; } = _defaults.CheckBoxUnCheckedColor ?? Color.Default;
         public ValuePresenter InputPresenter { get; set; } = _defaults.InputPresenter;
@@ -99,6 +104,8 @@
         public bool ShowCheckbox { get; set; } = _defaults.ShowCheckbox;
         public bool Bordered { get; set; } = _defaults.Bordered;
         public bool Editable { get; set; } = _defaults.Editable;
+        public bool Strict { get; set; } = _defaults.Strict;
+        public bool Virtualize { get; set; } = _defaults.Virtualize;
         public bool LimitPresenterHeight { get; set; } = _defaults.LimitPresenterHeight;
         public int? PresenterMaxHeight { get; set; } = _defaults.PresenterMaxHeight;
         public bool FitContent { get; set; } = _defaults.FitContent;
@@ -106,26 +113,22 @@
         public int MaxHeight { get; set; } = _defaults.MaxHeight;
         public bool Underline { get; set; } = _defaults.Underline;
         public bool Highlight { get; set; } = _defaults.Highlight;
-        public bool StartAdornment { get; set; }
+        public bool StartAdornment { get; set; } = _defaults.AdornmentStart is not null;
         public Color AdornmentColor { get; set; } = _defaults.AdornmentColor;
         public bool Disabled { get; set; } = _defaults.Disabled;
         public bool ReadOnly { get; set; } = _defaults.ReadOnly;
-        public bool Error { get; set; } = _defaults.Error;
-        public bool Clearable { get; set; } = true;
         public bool OpenMenuAfterClear { get; set; } = _defaults.OpenMenuAfterClear;
-        public bool Placeholder { get; set; }
-        public bool HelperText { get; set; } = true;
-        public bool HelperTextOnFocus { get; set; }
-        public bool Modal { get; set; }
+        public bool Placeholder { get; set; } = !string.IsNullOrWhiteSpace(_defaults.Placeholder);
+        public bool HelperTextOnFocus { get; set; } = _defaults.HelperTextOnFocus;
         public bool HighlightFirstItemOnOpen { get; set; } = _defaults.HighlightFirstItemOnOpen;
         public bool SelectValueOnTab { get; set; } = _defaults.SelectValueOnTab;
     }
 
-    RenderFragment StartAdornmentContent => @<MudIcon Icon=@Icons.Material.Filled.Language Color=@_options.AdornmentColor />;
+    RenderFragment StartAdornmentContent => @<MudIcon Icon=@Icons.Material.Filled.LocationCity Color=@_options.AdornmentColor />;
 
     string Label { get { return $"MudComboBox{(_options.MultiSelection ? $" ({(_selectedValues?.Count() ?? 0):N0} selected)" : null)}"; } }
 
-    // With ItemCollection the list is virtualized, otherwise it is filled with MudComboBoxItem components.
+    // Virtualize only applies to ItemCollection, otherwise the list is filled with MudComboBoxItem components.
     RenderFragment ComboBox(Variant variant, bool useItemCollection) =>
         @<MudComboBox T="string"
                       @bind-Value=@_selectedValue
@@ -139,12 +142,13 @@
                       Modal=@_options.Modal
                       HighlightFirstItemOnOpen=@_options.HighlightFirstItemOnOpen
                       SelectValueOnTab=@_options.SelectValueOnTab
-                      Virtualize=@useItemCollection
+                      Virtualize=@(useItemCollection && _options.Virtualize)
                       ItemCollection=@(useItemCollection ? _states : null)
                       MultiSelection=@_options.MultiSelection
                       SelectAll=@(_options.MultiSelection && _options.SelectAll)
                       Variant=@variant
                       Editable=@_options.Editable
+                      Strict=@_options.Strict
                       Margin=@_options.Margin
                       Dense=@_options.Dense
                       Color=@_options.Color
@@ -166,7 +170,7 @@
                       Highlight=@_options.Highlight
                       AdornmentStart=@(_options.StartAdornment ? StartAdornmentContent : null)
                       AdornmentColor=@_options.AdornmentColor
-                      Disabled=@_options.Disabled
+                      Disabled=@(_options.Disabled || (_options.Virtualize && !useItemCollection))
                       ReadOnly=@_options.ReadOnly
                       Error=@_options.Error
                       ErrorText="Example error">

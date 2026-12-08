@@ -1,11 +1,11 @@
 @namespace MudExtensions.Docs.Examples
-<MudComboBox T="string" Label="RenderFragment Based" Variant=Variant.Outlined>
+<MudComboBox T="string" Label="RenderFragment Based" Variant=Variant.Outlined Clearable>
     @foreach (var item in _collection)
     {
         <MudComboBoxItem Value=@item Text=@item />
     }
 </MudComboBox>
-<MudComboBox T="string" Label="Data Based" Variant=Variant.Outlined
+<MudComboBox T="string" Label="Data Based" Variant=Variant.Outlined Clearable
              ItemCollection=@_collection />
 
 @code {

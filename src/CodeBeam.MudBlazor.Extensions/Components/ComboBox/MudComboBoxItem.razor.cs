@@ -87,10 +87,10 @@ namespace MudExtensions
         /// The parent select component
         /// </summary>
         [CascadingParameter]
-MudComboBox<T>? MudComboBox { get; set; }
+        MudComboBox<T>? MudComboBox { get; set; }
 
         [CascadingParameter]
-MudComboBoxItemGroup<T>? Group { get; set; }
+        MudComboBoxItemGroup<T>? Group { get; set; }
 
         /// <summary>
         /// Prevents the user from interacting with this item.

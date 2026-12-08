@@ -229,3 +229,8 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
         pointer-events: none;
     }
 }
+
+// The selected values of a disabled combobox are grayed out like the text of a disabled MudSelect.
+.mud-combobox-disabled .mud-input-slot {
+    color: var(--mud-palette-text-disabled);
+}

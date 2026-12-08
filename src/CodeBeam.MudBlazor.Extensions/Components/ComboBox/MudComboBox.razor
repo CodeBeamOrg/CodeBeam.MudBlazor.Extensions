@@ -107,7 +107,7 @@
       else if (InputPresenter == ValuePresenter.Chip && MultiSelection && !showDefault)
       {
          <MudChipSet T="string" AllClosable=@ChipCloseable>
-            <MudChip T="string" Class=@ChipClass Text=@text Style=@LimitedChipStyle Size=@EffectiveChipSize Variant=@ChipVariant />
+            <MudChip T="string" Class=@ChipClass Text=@text Style=@LimitedChipStyle Size=@EffectiveChipSize Variant=@ChipVariant Disabled=@Disabled />
          </MudChipSet>
       }
       else
@@ -155,7 +155,7 @@
                 @foreach (var (value, text) in GetChipEntries())
                 {
                    <MudChip Class=@ChipClass Value=@value Text=@text OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback Style=@LimitedChipStyle
-                            Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant @onmousedown:stopPropagation />
+                            Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant Disabled=@Disabled @onmousedown:stopPropagation />
                 }
              </MudChipSet>
           }
@@ -219,7 +219,7 @@
             @foreach (var value in chunk)
             {
                <MudChip Class=@ChipClass Value=@value Text=@ConvertSet(value) OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback Style=@LimitedChipStyle
-                        Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant @onmousedown:stopPropagation />
+                        Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant Disabled=@Disabled @onmousedown:stopPropagation />
             }
          </span>
       </MudVirtualize>
