@@ -19,20 +19,13 @@ namespace MudExtensions
         [Inject]
         IPopoverService PopoverService { get; set; } = null!;
 
-        /// <summary>
-        /// Constructor for ComboBox
-        /// </summary>
-        public MudComboBox()
-        {
-        }
-
         string? _searchStringField;
         bool _searchStringIsValueText;
 
         /// <summary>
         /// The text used to filter the items. Assigning it means the text was typed.
         /// </summary>
-        internal string? _searchString
+        internal string? SearchString
         {
             get
             {
@@ -548,6 +541,11 @@ namespace MudExtensions
             }
         }
 
+        // The number of selected values, without enumerating a collection that already knows its count.
+        int SelectedCount => SelectedValues is null ? 0
+            : SelectedValues.TryGetNonEnumeratedCount(out var count) ? count
+            : SelectedValues.Count();
+
         // Rendering every value of a huge selection freezes the page or grows the input without end, so past this many values an unlimited presenter gets a height limit as well.
         const int MaxUnlimitedChipCount = 500;
 
@@ -557,7 +555,7 @@ namespace MudExtensions
             {
                 return !LimitPresenterHeight
                     && CanVirtualizePresenter
-                    && SelectedValues?.Count() > MaxUnlimitedChipCount;
+                    && SelectedCount > MaxUnlimitedChipCount;
             }
         }
 
@@ -617,7 +615,7 @@ namespace MudExtensions
             get
             {
                 return EffectivePresenterMaxHeight is not null
-                    && SelectedValues?.Count() > PresenterChunkSize
+                    && SelectedCount > PresenterChunkSize
                     && CanVirtualizePresenter;
             }
         }
@@ -693,7 +691,8 @@ namespace MudExtensions
                 return InputPresenter == ValuePresenter.Text
                     && MultiSelection
                     && MultiSelectionTextFunc is null
-                    && SelectedValues?.Count() <= MaxClickableTextCount;
+                    && SelectedValues is not null
+                    && SelectedCount <= MaxClickableTextCount;
             }
         }
 
@@ -1182,7 +1181,7 @@ namespace MudExtensions
             if (updateSearchString)
             {
                 SetSearchStringFromValue(ConvertSet(ReadValue));
-                await _inputReference.SetText(_searchString);
+                await _inputReference.SetText(SearchString);
             }
         }
 
@@ -1252,6 +1251,7 @@ namespace MudExtensions
         }
 
         bool _firstRendered = false;
+        bool _disposed;
         T? _oldValue;
         bool _oldMultiselection = false;
         bool _oldUsesPopoverSearch;
@@ -1269,7 +1269,7 @@ namespace MudExtensions
                 ForceRenderItems();
                 if (MultiSelection == true)
                 {
-                    _searchString = null;
+                    SearchString = null;
                 }
                 else
                 {
@@ -1291,7 +1291,7 @@ namespace MudExtensions
                     SetSearchStringFromValue(ConvertSet(ReadValue));
                     if (_inputReference != null)
                     {
-                        await SetTextCoreAsync(_searchString);
+                        await SetTextCoreAsync(SearchString);
                     }
                 }
             }
@@ -1299,7 +1299,7 @@ namespace MudExtensions
             if (!MultiSelection && UsesPopoverSearch != _oldUsesPopoverSearch)
             {
                 SetSearchStringFromValue(ConvertSet(ReadValue));
-                await SetTextCoreAsync(_searchString);
+                await SetTextCoreAsync(SearchString);
             }
             if (Strict != _oldStrict)
             {
@@ -1332,21 +1332,20 @@ namespace MudExtensions
             {
                 await Clear();
             }
-            else if (_searchString is not null && !string.Equals(_searchString, ConvertSet(ReadValue), StringComparison.Ordinal))
+            else if (SearchString is not null && !string.Equals(SearchString, ConvertSet(ReadValue), StringComparison.Ordinal))
             {
                 // Typed text that is not committed yet is free text as well.
                 SetSearchStringFromValue(ConvertSet(ReadValue));
-                await SetTextCoreAsync(_searchString);
+                await SetTextCoreAsync(SearchString);
             }
         }
 
         bool IsKnownValue(T? value)
-            => ItemCollection is not null ? CollectionContains(value) : Items.Any(x => ValuesEqual(x.Value, value));
+            => ItemCollection is not null ? CollectionContains(value) : Items.Exists(x => ValuesEqual(x.Value, value));
 
         /// <inheritdoc />
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
-
             if (firstRender)
             {
                 var options = new KeyInterceptorOptions(
@@ -1373,6 +1372,13 @@ namespace MudExtensions
 
                 await KeyInterceptorService.SubscribeAsync(_elementId, options, keyDown: HandleKeyDownAsync, keyUp: HandleKeyUpAsync);
 
+                // Disposed while subscribing: the disposal did not see the subscription yet.
+                if (_disposed)
+                {
+                    await KeyInterceptorService.UnsubscribeAsync(_elementId);
+                    return;
+                }
+
                 await UpdateDataVisualiserTextAsync();
                 _firstRendered = true;
                 StateHasChanged();
@@ -1392,6 +1398,7 @@ namespace MudExtensions
         /// <inheritdoc />
         protected override async ValueTask DisposeAsyncCore()
         {
+            _disposed = true;
             await base.DisposeAsyncCore();
 
             if (IsJSRuntimeAvailable)
@@ -1430,11 +1437,11 @@ namespace MudExtensions
             {
                 case " ":
                     // Only open the ComboBox menu when search string is empty.
-                    if (!Editable || _searchString is null || _searchString.Length == 0)
+                    if (!Editable || SearchString is null || SearchString.Length == 0)
                         await ToggleMenu();
                     else
                         // For example: "new jersey"
-                        _searchString += " ";
+                        SearchString += " ";
                     break;
 
                 case "Escape":
@@ -1683,13 +1690,13 @@ namespace MudExtensions
                 return Task.CompletedTask;
 
             if (!Strict)
-                return UpdateComboBoxValueAsync(base.ConvertGet(_searchString), updateText: true, updateSearchString: true);
+                return UpdateComboBoxValueAsync(base.ConvertGet(SearchString), updateText: true, updateSearchString: true);
 
             if (ItemCollection is not null)
                 return CommitSearchStringToCollectionAsync();
 
             // Check if the user-provided search string is an exact (case-insensitive) match against an item in the collection.
-            var item = Items.FirstOrDefault(x => ConvertSet(x.Value)?.Equals(_searchString, StringComparison.OrdinalIgnoreCase) == true);
+            var item = Items.FirstOrDefault(x => ConvertSet(x.Value)?.Equals(SearchString, StringComparison.OrdinalIgnoreCase) == true);
             if (item is not null)
                 return ToggleOption(item, true);
 
@@ -1714,7 +1721,7 @@ namespace MudExtensions
             if (ReadValue is not null && CollectionContains(ReadValue))
             {
                 var selectedText = ConvertSet(ReadValue);
-                if (_searchString is null || string.Equals(selectedText, _searchString, StringComparison.Ordinal))
+                if (SearchString is null || string.Equals(selectedText, SearchString, StringComparison.Ordinal))
                 {
                     SetSearchStringFromValue(selectedText);
                     return Task.CompletedTask;
@@ -1723,11 +1730,11 @@ namespace MudExtensions
 
             // Check if the user-provided search string is an exact (case-insensitive) match against a value in the collection.
             // Without typed text nothing can match, so the collection is not scanned. This keeps closing after erasing the text cheap.
-            if (!string.IsNullOrEmpty(_searchString))
+            if (!string.IsNullOrEmpty(SearchString))
             {
                 foreach (var value in collection)
                 {
-                    if (ConvertSet(value)?.Equals(_searchString, StringComparison.OrdinalIgnoreCase) == true)
+                    if (ConvertSet(value)?.Equals(SearchString, StringComparison.OrdinalIgnoreCase) == true)
                         return ToggleOptionCoreAsync(value, true, FindRenderedItem(value));
                 }
             }
@@ -1746,7 +1753,7 @@ namespace MudExtensions
         /// <param name="val">The typed text.</param>
         protected internal void HandleInternalValueChanged(string val)
         {
-            _searchString = val;
+            SearchString = val;
         }
 
         /// <summary>
@@ -1996,7 +2003,7 @@ namespace MudExtensions
             DeactiveAllItems();
 
             if (UsesPopoverSearch)
-                _searchString = null;
+                SearchString = null;
 
             // Enable escape propagation: The ComboBox popover was closed, no underlying components are allowed to handle escape key.
             await KeyInterceptorService.UpdateKeyAsync(_elementId, new KeyOptions("Escape", stopDown: "none"));
@@ -2146,9 +2153,9 @@ namespace MudExtensions
         /// </summary>
         protected async Task ClearButtonClickHandlerAsync(MouseEventArgs e)
         {
-            var wasFiltered = Items.Any(x => x.Eligible == false);
+            var wasFiltered = Items.Exists(x => !x.Eligible);
             await UpdateComboBoxValueAsync(default);
-            _searchString = null;
+            SearchString = null;
             await SetTextAndUpdateValueAsync(default, false);
             _selectedValues?.Clear();
             DeselectAllItems();
@@ -2168,9 +2175,9 @@ namespace MudExtensions
         /// </summary>
         public async Task Clear()
         {
-            var wasFiltered = Items.Any(x => x.Eligible == false);
+            var wasFiltered = Items.Exists(x => !x.Eligible);
             await SetValueAndUpdateTextAsync(default, false);
-            _searchString = null;
+            SearchString = null;
             await SetTextAndUpdateValueAsync(default, false);
             _selectedValues?.Clear();
             await BeginValidateAsync();
@@ -2281,7 +2288,7 @@ namespace MudExtensions
         {
             if (MultiSelection)
             {
-                var count = SelectedValues?.Count();
+                var count = SelectedValues is null ? (int?)null : SelectedCount;
                 if (count == 0)
                     return false;
 
@@ -2518,12 +2525,12 @@ namespace MudExtensions
         /// The text currently used to filter the items.
         /// </summary>
         /// <returns>The search string.</returns>
-        protected internal string? GetSearchString() => _searchString;
+        protected internal string? GetSearchString() => SearchString;
 
         /// <summary>
         /// The text to highlight in the items. The text of the selected value is not a search, so it is not highlighted.
         /// </summary>
-        internal string? GetHighlightedText() => Highlight && !_searchStringIsValueText ? _searchString : null;
+        internal string? GetHighlightedText() => Highlight && !_searchStringIsValueText ? SearchString : null;
 
         /// <summary>
         /// The typography of the items: body2 for slim densities, otherwise body1.
@@ -2651,14 +2658,6 @@ namespace MudExtensions
         /// <summary>
         /// Converts a value to text using <see cref="ToStringFunc"/> when set, otherwise the converter.
         /// </summary>
-        internal string? ConverterSetCore(T? input)
-        {
-            if (ToStringFunc is null)
-            {
-                return base.ConvertSet(input);
-            }
-
-            return ToStringFunc(input);
-        }
+        internal string? ConverterSetCore(T? input) => ToStringFunc is not null ? ToStringFunc(input) : base.ConvertSet(input);
     }
 }

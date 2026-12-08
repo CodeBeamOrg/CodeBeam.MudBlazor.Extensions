@@ -2,6 +2,7 @@
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Utilities;
+using static MudBlazor.CategoryTypes;
 
 namespace MudExtensions
 {
@@ -21,18 +22,19 @@ namespace MudExtensions
                 var color = MudComboBox?.Color.ToDescriptionString();
                 var bordered = MudComboBox?.Bordered == true;
                 var disabled = IsDisabled;
-
+                var selected = Selected;
+                var active = Active;
                 return new CssBuilder("mud-combobox-item")
                     .AddClass($"mud-combobox-item-{MudComboBox?.Dense.ToDescriptionString()}")
-                    .AddClass("mud-ripple", Ripple && !disabled)
+                    .AddClass("mud-ripple", !disabled && Ripple)
                     .AddClass("mud-combobox-item-gutters")
                     .AddClass("mud-combobox-item-clickable")
-                    .AddClass("mud-combobox-item-hilight", Active && !disabled)
-                    .AddClass("mud-combobox-item-hilight-selected", Active && Selected && !disabled)
-                    .AddClass($"mud-selected-item mud-{color}-text mud-{color}-hover", Selected && !disabled)
+                    .AddClass("mud-combobox-item-hilight", active && !disabled)
+                    .AddClass("mud-combobox-item-hilight-selected", active && !disabled && selected)
+                    .AddClass($"mud-selected-item mud-{color}-text mud-{color}-hover", !disabled && selected)
                     .AddClass("mud-combobox-item-disabled", disabled)
-                    .AddClass("mud-combobox-item-bordered", bordered && Active)
-                    .AddClass($"mud-combobox-item-bordered-{color}", bordered && Selected)
+                    .AddClass("mud-combobox-item-bordered", bordered && active)
+                    .AddClass($"mud-combobox-item-bordered-{color}", bordered && selected)
                     .AddClass("d-none", !Eligible)
                     .AddClass(Class)
                     .Build();
@@ -71,9 +73,12 @@ namespace MudExtensions
         {
             get
             {
-                return MudComboBox is null ? null : new CssBuilder()
-                    .AddClass("mud-combobox-highlighter", MudComboBox.Highlight && string.IsNullOrWhiteSpace(MudComboBox.HighlightClass))
-                    .AddClass(MudComboBox.HighlightClass, MudComboBox.Highlight)
+                if (MudComboBox is null) return null;
+                var highlight = MudComboBox.Highlight;
+                var highlightClass = MudComboBox.HighlightClass;
+                return new CssBuilder()
+                    .AddClass("mud-combobox-highlighter", highlight && string.IsNullOrWhiteSpace(highlightClass))
+                    .AddClass(highlightClass, highlight)
                     .Build();
             }
         }
@@ -236,6 +241,7 @@ namespace MudExtensions
         /// <inheritdoc />
         protected override void OnInitialized()
         {
+            base.OnInitialized();
             MudComboBox?.AddItem(this);
             Group?.AddItem(this);
             // A value set from code before the item exists must show as selected right away.
@@ -281,7 +287,7 @@ namespace MudExtensions
             if (MudComboBox.SearchFunc is not null)
                 return MudComboBox.SearchFunc.Invoke(Value, Text, MudComboBox.GetSearchString());
 
-            var searchString = MudComboBox._searchString ?? string.Empty;
+            var searchString = MudComboBox.SearchString ?? string.Empty;
             var itemText = !string.IsNullOrWhiteSpace(Text) ? Text : MudComboBox.ConverterSetCore(Value);
             return itemText?.Contains(searchString, StringComparison.OrdinalIgnoreCase) == true;
         }
@@ -315,13 +321,10 @@ namespace MudExtensions
         /// <returns></returns>
         protected async Task HandleOnClick()
         {
-            if (MudComboBox is not null)
-            {
-                await MudComboBox.ToggleOption(this, !Selected);
-                await InvokeAsync(StateHasChanged);
-                await MudComboBox.FocusAsync();
-            }
-
+            if (MudComboBox is null) return;
+            await MudComboBox.ToggleOption(this, !Selected);
+            await InvokeAsync(StateHasChanged);
+            await MudComboBox.FocusAsync();
             await OnClick.InvokeAsync();
         }
 
@@ -330,12 +333,9 @@ namespace MudExtensions
         /// </summary>
         public void Dispose()
         {
-            try
-            {
-                MudComboBox?.RemoveItem(this);
-                Group?.RemoveItem(this);
-            }
-            catch { }
+            MudComboBox?.RemoveItem(this);
+            Group?.RemoveItem(this);
+            GC.SuppressFinalize(this);
         }
     }
 }
