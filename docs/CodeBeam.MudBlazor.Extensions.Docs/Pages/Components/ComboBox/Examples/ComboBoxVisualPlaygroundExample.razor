@@ -15,6 +15,8 @@
         <MudGrid Spacing="2">
             <MudItem xs="12" sm="6">
                 <MudStack Spacing="0">
+                    <MudSwitchM3 @bind-Value=@_options.Label Label="Label" Color=Color.Secondary />
+                    <MudSwitchM3 @bind-Value=@_options.ShrinkLabel Label="ShrinkLabel" Color=Color.Secondary />
                     <MudSwitchM3 @bind-Value=@_options.FitContent Label="FitContent" Color=Color.Secondary />
                     <MudSwitchM3 @bind-Value=@_options.LimitPresenterHeight Label="LimitPresenterHeight" Color=Color.Secondary />
                     <MudSwitchM3 @bind-Value=@_options.Chip Label=@($"InputPresenter: {(_options.Chip ? "Chip" : "Text")}") Color=Color.Secondary />
@@ -84,11 +86,14 @@
 
     record Options
     {
-        public bool MultiSelection { get; set; } = true;
-        public bool Clearable { get; set; } = true;
-        public bool HelperText { get; set; } = true;
-        public bool Modal { get; set; }
-        public bool Error { get; set; } // A parameter state of MudBlazor, which cannot be read from _defaults (MUD0012). It is false by default.
+        public bool MultiSelection { get; set; } = true; // Default: false
+        public bool Clearable { get; set; } = true;      // Default: false
+        public bool HelperText { get; set; } = true;     // Default: false
+        public bool Modal { get; set; }                  // Default: true
+        public bool Label { get; set; } = true;          // Default: false
+        public bool Error { get; set; }                  // Default: false, a parameter state of MudBlazor which cannot be read (MUD0012)
+
+        public bool ShrinkLabel { get; set; } = _defaults.ShrinkLabel;
         public Margin Margin { get; set; } = _defaults.Margin;
         public Dense Dense { get; set; } = _defaults.Dense;
         public Color Color { get; set; } = _defaults.Color;
@@ -126,7 +131,7 @@
 
     RenderFragment StartAdornmentContent => @<MudIcon Icon=@Icons.Material.Filled.LocationCity Color=@_options.AdornmentColor />;
 
-    string Label { get { return $"MudComboBox{(_options.MultiSelection ? $" ({(_selectedValues?.Count() ?? 0):N0} selected)" : null)}"; } }
+    string LabelText { get { return $"MudComboBox{(_options.MultiSelection ? $" ({(_selectedValues?.Count() ?? 0):N0} selected)" : null)}"; } }
 
     // Virtualize only applies to ItemCollection, otherwise the list is filled with MudComboBoxItem components.
     RenderFragment ComboBox(Variant variant, bool useItemCollection) =>
@@ -135,7 +140,8 @@
                       @bind-SelectedValues=@_selectedValues
                       Clearable=@_options.Clearable
                       OpenMenuAfterClear=@_options.OpenMenuAfterClear
-                      Label=@Label
+                      Label=@(_options.Label ? LabelText : null)
+                      ShrinkLabel=@_options.ShrinkLabel
                       Placeholder=@(_options.Placeholder ? "Placeholder" : null)
                       HelperText=@(_options.HelperText ? $"Variant.{variant} - {(useItemCollection ? "Using ItemCollection" : "Using MudComboBoxItem")}" : null)
                       HelperTextOnFocus=@_options.HelperTextOnFocus
