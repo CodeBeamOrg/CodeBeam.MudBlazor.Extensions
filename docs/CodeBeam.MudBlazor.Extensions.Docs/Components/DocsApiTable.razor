@@ -1,10 +1,9 @@
 ﻿@namespace MudExtensions.Docs.Components
 @using System.Text.RegularExpressions
 @using System.Reflection
-@inject HttpClient Http
 
 <MudText Class="my-2" Color="Color.Secondary" Typo="Typo.h6">Parameters</MudText>
-<MudTable Items="@(SafeProperties)" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeProperties)" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
         <MudTh>Name</MudTh>
         <MudTh>Type</MudTh>
@@ -12,18 +11,10 @@
         <MudTh>Description</MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd DataLabel="Name">@context.Name</MudTd>
-        <MudTd DataLabel="Type">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</MudTd>
-        <MudTd DataLabel="Default">
-            @{
-                object? instance = TryCreateInstance(SafeComponentType);
-                string? value = instance != null ? context.GetValue(instance)?.ToString() : "null";
-            }
-            <MudText Typo="Typo.body2">@value</MudText>
-        </MudTd>
-        <MudTd DataLabel="Description">
-            @(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")
-        </MudTd>
+        <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
+        <MudTd DataLabel="Type" Class="docs-api-type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</code></MudTd>
+        <MudTd DataLabel="Default" Class="docs-api-default"><code class="docs-api-code">@DefaultValue(context)</code></MudTd>
+        <MudTd DataLabel="Description" Class="docs-api-description">@Description(context)</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         No specific items.
@@ -31,16 +22,16 @@
 </MudTable>
 
 <MudText Class="mt-8 mb-2" Color="Color.Secondary" Typo="Typo.h6">Events</MudText>
-<MudTable Items="@(SafeEventProperties)" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeEventProperties)" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
         <MudTh>Name</MudTh>
         <MudTh>Type</MudTh>
         <MudTh>Description</MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd DataLabel="Name">@context.Name</MudTd>
-        <MudTd DataLabel="Type">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</MudTd>
-        <MudTd DataLabel="Description">@(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")</MudTd>
+        <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
+        <MudTd DataLabel="Type" Class="docs-api-type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</code></MudTd>
+        <MudTd DataLabel="Description" Class="docs-api-description">@Description(context)</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         No specific items.
@@ -48,16 +39,16 @@
 </MudTable>
 
 <MudText Class="mt-8 mb-2" Color="Color.Secondary" Typo="Typo.h6">Methods</MudText>
-<MudTable Items="@(SafeMethods)" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeMethods)" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
         <MudTh>Name</MudTh>
         <MudTh>Return Type</MudTh>
         <MudTh>Description</MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd DataLabel="Name">@context.Name</MudTd>
-        <MudTd DataLabel="Return Type">@DocUtilities.GetFriendlyTypeName(context.ReturnType)</MudTd>
-        <MudTd DataLabel="Description">@(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")</MudTd>
+        <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
+        <MudTd DataLabel="Return Type" Class="docs-api-type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.ReturnType)</code></MudTd>
+        <MudTd DataLabel="Description" Class="docs-api-description">@Description(context)</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         No specific items.
@@ -69,110 +60,9 @@
 {
     foreach (var comp in Component.RelatedComponents)
     {
-        <ExampleCard Title="@($"Api - {comp.Name.Replace("`1", "")}")" ComponentName="@Type?.Name.Replace("Mud", "")" AliasName="api" ShowCodeSection="false">
+        <ExampleCard Title="@($"Api - {comp.Name.Replace("`1", "")}")" ComponentName="@Type?.Name.Replace("Mud", "")" AliasName="@($"api-{comp.Name.Replace("`1", "").ToLowerInvariant()}")" ShowCodeSection="false">
             <DocsApiTable Type="comp" />
         </ExampleCard>
     }
 }
 
-@code {
-    [Parameter] public Type? Type { get; set; }
-    [Parameter] public MudExtensionComponentInfo? Component { get; set; }
-
-    // private SimpleXmlDocReader? _docReader;
-    private readonly Dictionary<string, SimpleXmlDocReader> _docReaders = new();
-
-    private List<string> _excludedMethods = new()
-    {
-        "SetParametersAsync", "Equals", "GetHashCode", "GetType", "ToString"
-    };
-
-    private Type? SafeComponentType =>
-        (Type?.IsGenericTypeDefinition == true)
-            ? Type?.MakeGenericType(Type.GetGenericArguments().Select(_ => typeof(string)).ToArray())
-            : Type;
-
-    private IEnumerable<PropertyInfo> SafeProperties =>
-        SafeComponentType?.GetProperties()
-            .Where(x => !x.PropertyType.Name.Contains("EventCallback") &&
-                        x.Name != "FieldId" && x.Name != "UserAttributes")
-            .OrderBy(x => x.Name) ?? Enumerable.Empty<PropertyInfo>();
-
-    private IEnumerable<PropertyInfo> SafeEventProperties =>
-        SafeComponentType?.GetProperties()
-            .Where(x => x.PropertyType.Name.Contains("EventCallback"))
-            .OrderBy(x => x.Name) ?? Enumerable.Empty<PropertyInfo>();
-
-    private IEnumerable<MethodInfo> SafeMethods =>
-        SafeComponentType?.GetMethods()
-            .Where(x => !_excludedMethods.Contains(x.Name) &&
-                        Regex.IsMatch(x.Name[0].ToString(), "[A-Z]"))
-            .OrderBy(x => x.Name) ?? Enumerable.Empty<MethodInfo>();
-
-    private object? TryCreateInstance(Type? type)
-    {
-        try
-        {
-            return (type?.ContainsGenericParameters == false)
-                ? Activator.CreateInstance(type)
-                : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private SimpleXmlDocReader? GetDocReaderFor(Type memberType)
-    {
-        var asmName = memberType.Assembly.GetName().Name;
-
-        return asmName switch
-        {
-            "CodeBeam.MudBlazor.Extensions" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.xml"),
-            "CodeBeam.MudBlazor.Extensions.Qr" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.Qr.xml"),
-            "CodeBeam.MudBlazor.Extensions.Code" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.Code.xml"),
-            "CodeBeam.MudBlazor.Extensions.CsvMapper" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.CsvMapper.xml"),
-            _ => null
-        };
-    }
-
-    protected override async Task OnInitializedAsync()
-    {
-        var xmlFiles = new[]
-        {
-        "CodeBeam.MudBlazor.Extensions.xml",
-        "CodeBeam.MudBlazor.Extensions.Qr.xml",
-        "CodeBeam.MudBlazor.Extensions.Code.xml",
-        "CodeBeam.MudBlazor.Extensions.CsvMapper.xml"
-    };
-
-        foreach (var file in xmlFiles)
-        {
-            string? xmlContent = null;
-
-            try
-            {
-                if (OperatingSystem.IsBrowser())
-                {
-                    xmlContent = await Http.GetStringAsync(file);
-                }
-                else
-                {
-                    var xmlPath = Path.Combine(AppContext.BaseDirectory, file);
-                    if (File.Exists(xmlPath))
-                        xmlContent = await File.ReadAllTextAsync(xmlPath);
-                }
-
-                if (!string.IsNullOrWhiteSpace(xmlContent))
-                {
-                    _docReaders[file] = new SimpleXmlDocReader(xmlContent);
-                }
-            }
-            catch
-            {
-                
-            }
-        }
-    }
-}

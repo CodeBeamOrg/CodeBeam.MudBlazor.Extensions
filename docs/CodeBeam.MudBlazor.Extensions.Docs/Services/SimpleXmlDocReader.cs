@@ -1,4 +1,6 @@
 ﻿using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace MudExtensions.Docs.Services
@@ -15,16 +17,60 @@ namespace MudExtensions.Docs.Services
                 .Where(m => m.Attribute("name") != null)
                 .ToDictionary(
                     m => m.Attribute("name")!.Value,
-                    m => CleanSummaryText(m.Element("summary")?.Value)
+                    m => CleanSummaryText(m.Element("summary"))
                 );
         }
 
-        private string CleanSummaryText(string? summary)
+        private static string CleanSummaryText(XElement? summary)
         {
-            if (string.IsNullOrWhiteSpace(summary))
+            if (summary == null)
                 return "";
 
-            return string.Join(" ", summary.Trim().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()));
+            // Collapse the line breaks and indentation of the XML into single spaces.
+            return Regex.Replace(RenderNodes(summary.Nodes()), @"\s+", " ").Trim();
+        }
+
+        // Element.Value drops tags without text such as <see cref="..." />, so inline tags are rendered by hand.
+        private static string RenderNodes(IEnumerable<XNode> nodes)
+        {
+            var sb = new StringBuilder();
+            foreach (var node in nodes)
+            {
+                switch (node)
+                {
+                    case XText text:
+                        sb.Append(text.Value);
+                        break;
+                    case XElement element when element.Name.LocalName is "see" or "seealso":
+                        sb.Append(element.Attribute("langword")?.Value
+                                  ?? ShortCrefName(element.Attribute("cref")?.Value)
+                                  ?? element.Attribute("href")?.Value
+                                  ?? element.Value);
+                        break;
+                    case XElement element when element.Name.LocalName is "paramref" or "typeparamref":
+                        sb.Append(element.Attribute("name")?.Value);
+                        break;
+                    case XElement element:
+                        sb.Append(RenderNodes(element.Nodes()));
+                        break;
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        // "P:Ns.Type`1.Prop" and "M:Ns.Type.Method(System.String)" become "Prop" and "Method".
+        private static string? ShortCrefName(string? cref)
+        {
+            if (string.IsNullOrWhiteSpace(cref))
+                return null;
+
+            var name = cref.Length > 1 && cref[1] == ':' ? cref[2..] : cref;
+            name = Regex.Replace(name, @"\(.*\)", "");
+            name = Regex.Replace(name, @"\{.*\}", "");
+            name = name[(name.LastIndexOf('.') + 1)..];
+            var backtick = name.IndexOf('`');
+            return backtick > 0 ? name[..backtick] : name;
         }
 
         private static string GetParameterTypeName(Type type)

@@ -53,7 +53,6 @@
 
         @if (_component != null)
         {
-            <a id="api" class="my-16"><MudDivider Class="my-16"></MudDivider></a>
             <ExampleCard Title="@($"Api - {Component?.Name.Replace("`1", "")}")" ComponentName="@Component?.Name.Replace("Mud", "")" AliasName="api" ShowCodeSection="false">
                 <DocsApiTable Type="Component" Component="_component" />
             </ExampleCard>
