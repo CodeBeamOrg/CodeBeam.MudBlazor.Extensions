@@ -139,14 +139,14 @@ namespace MudExtensions.UnitTests.Components
             html.IndexOf("end-content", StringComparison.Ordinal).Should().BeGreaterThan(html.LastIndexOf("mud-combobox-item", StringComparison.Ordinal));
         }
 
-        /// <summary>The no items content is only shown while no item is eligible.</summary>
+        /// <summary>The no items template is only shown while no item is eligible.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
-        public async Task NoItemsContentIsShownOnlyWithoutEligibleItems(ItemsMode mode)
+        public async Task NoItemsTemplateIsShownOnlyWithoutEligibleItems(ItemsMode mode)
         {
             var cut = RenderCombo(mode, p => p
                 .Add(x => x.Editable, true)
-                .Add(x => x.NoItemsContent, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"no-items\">Nothing found</span>"))));
+                .Add(x => x.NoItemsTemplate, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"no-items\">Nothing found</span>"))));
 
             Open(cut);
             _provider.FindAll("#no-items").Should().BeEmpty();
@@ -154,6 +154,188 @@ namespace MudExtensions.UnitTests.Components
             await SearchAsync(cut, "zzz");
 
             _provider.WaitForAssertion(() => _provider.FindAll("#no-items").Should().ContainSingle());
+        }
+
+        /// <summary>The before and after items templates surround the items and are hidden while no item matches.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task BeforeAndAfterItemsTemplatesSurroundTheItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.BeforeItemsTemplate, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"before-items\">Before</span>")))
+                .Add(x => x.AfterItemsTemplate, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"after-items\">After</span>"))));
+
+            Open(cut);
+
+            var html = _provider.Find("div.mud-combobox-list").InnerHtml;
+            html.IndexOf("before-items", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("mud-combobox-item", StringComparison.Ordinal));
+            html.IndexOf("after-items", StringComparison.Ordinal).Should().BeGreaterThan(html.LastIndexOf("mud-combobox-item", StringComparison.Ordinal));
+
+            await SearchAsync(cut, "zzz");
+
+            _provider.WaitForAssertion(() =>
+            {
+                _provider.FindAll("#before-items").Should().BeEmpty();
+                _provider.FindAll("#after-items").Should().BeEmpty();
+            });
+        }
+
+        /// <summary>The before items template stays on top with the sticky header, and the after items template sticks to the bottom of the scrolling popover.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void BeforeAndAfterItemsTemplatesAreSticky(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.BeforeItemsTemplate, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"before-items\">Before</span>")))
+                .Add(x => x.AfterItemsTemplate, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"after-items\">After</span>"))));
+
+            Open(cut);
+
+            var before = _provider.Find("#before-items").Closest("div.mud-combobox-before-items")!;
+            before.ParentElement!.GetAttribute("style").Should().Contain("position: sticky").And.Contain("top: 0px");
+            var after = _provider.Find("#after-items").Closest("div.mud-combobox-after-items")!;
+            after.GetAttribute("style").Should().Contain("position: sticky").And.Contain("bottom: 0px");
+        }
+
+        /// <summary>By default the popover is open and mounted while the menu is closed, so the items exist.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void PopoverIsMountedWhileClosedByDefault(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode);
+
+            cut.Instance.MountPopoverWhenClosed.Should().BeTrue();
+            _provider.FindAll("div.mud-popover-open").Should().ContainSingle();
+            _provider.FindAll("div.mud-combobox-item").Should().NotBeEmpty();
+        }
+
+        /// <summary>With MountPopoverWhenClosed false the popover is open only while the menu is open, and selecting still works.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void PopoverIsOnlyOpenWhileTheMenuIsOpenWhenNotMounted(ItemsMode mode)
+        {
+            string? value = null;
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MountPopoverWhenClosed, false)
+                .Add(x => x.ValueChanged, v => value = v));
+
+            _provider.FindAll("div.mud-popover-open").Should().BeEmpty();
+
+            Open(cut);
+
+            _provider.FindAll("div.mud-popover-open").Should().ContainSingle();
+            _provider.FindAll("div.mud-combobox-item")[1].Click();
+
+            cut.WaitForAssertion(() => value.Should().Be("Banana"));
+            _provider.WaitForAssertion(() => _provider.FindAll("div.mud-popover-open").Should().BeEmpty());
+        }
+
+        /// <summary>The text of the value is available while the unmounted popover is closed when the items come from ItemCollection.</summary>
+        [Test]
+        public void ValueTextIsShownWithoutMountedPopoverForItemCollection()
+        {
+            var cut = RenderCombo(ItemsMode.ItemCollection, p => p
+                .Add(x => x.MountPopoverWhenClosed, false)
+                .Add(x => x.Value, "Banana"));
+
+            cut.WaitForAssertion(() => cut.Instance.GetPresenterText().Should().Be("Banana"));
+        }
+
+        /// <summary>The placeholder and clear button of the popover search box follow SearchBoxPlaceholder and SearchBoxClearable.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void PopoverSearchBoxUsesPlaceholder(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SearchBoxPlaceholder, "Find a fruit"));
+
+            Open(cut);
+
+            _provider.FindAll("input[placeholder='Find a fruit']").Should().ContainSingle();
+        }
+
+        /// <summary>Opening a menu with the search in the popover focuses the search box, unless SearchBoxAutoFocus is off.</summary>
+        [TestCase(ItemsMode.ChildContent, true)]
+        [TestCase(ItemsMode.ChildContent, false)]
+        [TestCase(ItemsMode.ItemCollection, true)]
+        [TestCase(ItemsMode.ItemCollection, false)]
+        public void SearchBoxAutoFocusFocusesThePopoverSearchOnOpen(ItemsMode mode, bool autoFocus)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SearchBoxAutoFocus, autoFocus));
+
+            Open(cut);
+
+            if (autoFocus)
+                cut.WaitForAssertion(() => Context.JSInterop.Invocations.Should().ContainSingle(x => x.Identifier == "mudScrollManagerExtended.focusAndSelect"));
+            else
+                Context.JSInterop.Invocations.Should().NotContain(x => x.Identifier == "mudScrollManagerExtended.focusAndSelect");
+        }
+
+        /// <summary>The search box is focused by default.</summary>
+        [Test]
+        public void SearchBoxAutoFocusIsOnByDefault()
+        {
+            RenderCombo(ItemsMode.ItemCollection).Instance.SearchBoxAutoFocus.Should().BeTrue();
+        }
+
+        /// <summary>The select all checkbox shows the custom indeterminate icon while only some items are selected.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void IndeterminateIconIsShownOnPartialSelection(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SelectAll, true)
+                .Add(x => x.IndeterminateIcon, Icons.Material.Filled.Add)
+                .Add(x => x.SelectedValues, new HashSet<string?> { "Apple" }));
+
+            Open(cut);
+
+            _provider.WaitForAssertion(() => _provider.Markup.Should().Contain(Icons.Material.Filled.Add));
+            _provider.Markup.Should().NotContain(Icons.Material.Filled.IndeterminateCheckBox);
+        }
+
+        /// <summary>InputClass and InputStyle are applied to the input of the combobox.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void InputClassAndInputStyleAreApplied(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.InputClass, "my-input")
+                .Add(x => x.InputStyle, "color: red;"));
+
+            cut.FindAll(".mud-select-input-extended.my-input").Should().NotBeEmpty();
+            cut.FindAll("[style*='color: red']").Should().NotBeEmpty();
+            cut.FindAll(".my-input").Should().OnlyContain(x => x.ClassList.Contains("mud-select-input-extended"));
+        }
+
+        /// <summary>MaxItems limits the shown items and the more items template appears only while more items match.</summary>
+        [Test]
+        public async Task MoreItemsTemplateIsShownOnlyWhenMaxItemsHidesMatches()
+        {
+            var cut = RenderCombo(ItemsMode.ItemCollection, p => p
+                .Add(x => x.Editable, true)
+                .Add(x => x.MaxItems, 2)
+                .Add(x => x.MoreItemsTemplate, (RenderFragment)(b => b.AddMarkupContent(0, "<span id=\"more-items\">More</span>"))));
+
+            Open(cut);
+
+            ItemTexts().Should().Equal("Apple", "Banana");
+            _provider.FindAll("#more-items").Should().ContainSingle();
+
+            await SearchAsync(cut, "an");
+
+            _provider.WaitForAssertion(() =>
+            {
+                ItemTexts().Should().Equal("Banana");
+                _provider.FindAll("#more-items").Should().BeEmpty();
+            });
         }
 
         /// <summary>The maximum height of the popover list follows MaxHeight.</summary>
@@ -263,6 +445,112 @@ namespace MudExtensions.UnitTests.Components
             Open(cut);
 
             _provider.Markup.Should().NotContain("Select All");
+        }
+
+        /// <summary>Select all sits above the search box with BeforeSearchBox and below it with AfterSearchBox, which is the default.</summary>
+        [TestCase(ItemsMode.ChildContent, SelectAllPosition.BeforeSearchBox)]
+        [TestCase(ItemsMode.ItemCollection, SelectAllPosition.BeforeSearchBox)]
+        [TestCase(ItemsMode.ChildContent, SelectAllPosition.AfterSearchBox)]
+        [TestCase(ItemsMode.ItemCollection, SelectAllPosition.AfterSearchBox)]
+        public void SelectAllPositionPlacesTheRowAroundTheSearchBox(ItemsMode mode, SelectAllPosition position)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Editable, true)
+                .Add(x => x.SelectAll, true)
+                .Add(x => x.SelectAllPosition, position)
+                .Add(x => x.SelectAllText, "Pick everything"));
+
+            Open(cut);
+
+            var markup = _provider.Markup;
+            var selectAll = markup.IndexOf("Pick everything", StringComparison.Ordinal);
+            var search = markup.IndexOf("-autocomplete", StringComparison.Ordinal);
+            selectAll.Should().BeGreaterThan(-1);
+            search.Should().BeGreaterThan(-1);
+            if (position == SelectAllPosition.BeforeSearchBox)
+                selectAll.Should().BeLessThan(search);
+            else
+                selectAll.Should().BeGreaterThan(search);
+        }
+
+        /// <summary>The default position is after the search box, as it was before the parameter had an effect.</summary>
+        [Test]
+        public void SelectAllPositionIsAfterTheSearchBoxByDefault()
+        {
+            RenderCombo(ItemsMode.ItemCollection).Instance.SelectAllPosition.Should().Be(SelectAllPosition.AfterSearchBox);
+        }
+
+        /// <summary>NextToSearchBox puts the checkbox in the row of the search box instead of a row of its own, and it selects all items.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void SelectAllNextToSearchBoxIsInTheSearchRow(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Editable, true)
+                .Add(x => x.SelectAll, true)
+                .Add(x => x.SelectAllPosition, SelectAllPosition.NextToSearchBox));
+
+            Open(cut);
+
+            _provider.FindAll("div.mud-combobox-item-clickable.mud-ripple.d-flex").Should().BeEmpty();
+            var searchRow = _provider.Find("div.pa-2.d-flex");
+            searchRow.QuerySelector("input[type=checkbox]").Should().NotBeNull();
+            searchRow.InnerHtml.Should().Contain("-autocomplete");
+
+            searchRow.QuerySelector("div.d-flex")!.Click();
+
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(Words));
+        }
+
+        /// <summary>Without a search box in the popover NextToSearchBox falls back to the select all row.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void SelectAllNextToSearchBoxFallsBackToTheRowWithoutSearchBox(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SelectAll, true)
+                .Add(x => x.SelectAllPosition, SelectAllPosition.NextToSearchBox)
+                .Add(x => x.SelectAllText, "Pick everything"));
+
+            Open(cut);
+
+            _provider.Find("div.mud-combobox-item-clickable.mud-ripple.d-flex").TextContent.Should().Contain("Pick everything");
+        }
+
+        /// <summary>ItemSelectedTemplate renders the selected items, and the other items keep their text.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void ItemSelectedTemplateRendersOnlySelectedItems(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.Value, "Banana")
+                .Add(x => x.ItemSelectedTemplate, item => $"<span class=\"selected-template\">Chosen {item.Value}</span>"));
+
+            Open(cut);
+
+            var templates = _provider.FindAll("span.selected-template");
+            templates.Should().ContainSingle().Which.TextContent.Should().Be("Chosen Banana");
+            ItemTexts().Should().BeEquivalentTo("Apple", "Chosen Banana", "Cherry");
+        }
+
+        /// <summary>ItemDisabledTemplate renders the disabled items, also when they are selected.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void ItemDisabledTemplateRendersDisabledItemsBeforeTheSelectedTemplate(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.ItemDisabledFunc, v => v == "Cherry")
+                .Add(x => x.Value, "Cherry")
+                .Add(x => x.ItemDisabledTemplate, item => $"<span class=\"disabled-template\">Locked {item.Value}</span>")
+                .Add(x => x.ItemSelectedTemplate, item => $"<span class=\"selected-template\">Chosen {item.Value}</span>"));
+
+            Open(cut);
+
+            _provider.FindAll("span.disabled-template").Should().ContainSingle().Which.TextContent.Should().Be("Locked Cherry");
+            _provider.FindAll("span.selected-template").Should().BeEmpty();
         }
 
         /// <summary>Items show no checkbox when ShowCheckbox is false.</summary>
@@ -447,18 +735,6 @@ namespace MudExtensions.UnitTests.Components
                 updated.AnchorOrigin.Should().Be(Origin.TopLeft);
                 updated.TransformOrigin.Should().Be(Origin.BottomRight);
             });
-        }
-
-        /// <summary>LockScroll is passed to the overlay.</summary>
-        [TestCase(ItemsMode.ChildContent, true)]
-        [TestCase(ItemsMode.ItemCollection, true)]
-        [TestCase(ItemsMode.ChildContent, false)]
-        [TestCase(ItemsMode.ItemCollection, false)]
-        public void LockScrollIsPassedToTheOverlay(ItemsMode mode, bool lockScroll)
-        {
-            var cut = RenderCombo(mode, p => p.Add(x => x.LockScroll, lockScroll));
-
-            cut.FindComponent<MudOverlay>().Instance.LockScroll.Should().Be(lockScroll);
         }
 
         /// <summary>Tab selects the active item with SelectValueOnTab and closes the menu.</summary>

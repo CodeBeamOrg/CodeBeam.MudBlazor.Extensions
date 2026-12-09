@@ -157,22 +157,77 @@ window.mudScrollManagerExtended = new MudScrollManagerExtended();
         return [...tops].sort((a, b) => a - b);
     };
 
+    // The presenter the wheel acts on. The whole input control counts as hovering it: it is only a line or a few high, so a wheel over the padding, label or adornments would scroll the page.
+    const findPresenter = target => {
+        const hovered = target instanceof Element ? target : null;
+        return hovered?.closest("[data-mud-wheel-step]") ?? hovered?.closest(".mud-input-control")?.querySelector("[data-mud-wheel-step]") ?? null;
+    };
+
+    // The distance of one line, used when no line is rendered in the scroll direction yet (the virtualizer is catching up).
+    const lineStep = el => {
+        const chip = el.querySelector(".mud-chip");
+        const step = chip ? chip.offsetHeight : parseFloat(getComputedStyle(el).lineHeight);
+        return step > 0 ? step : el.clientHeight;
+    };
+
     let remainder = 0;
+    let remainderOwner = null;
+    let lastWheel = 0;
+    let lastEdgeWheel = 0;
+
+    // Like the cursor keys, the start and end wrap around: scrolling past one edge continues at the other. WrapMouseWheel turns it off (data-mud-wheel-wrap="false").
+    // A mouse notch wraps at once. Trackpad momentum would cycle through the list, so a trackpad gesture wraps only after a pause.
+    const wrapAtEdge = (e, el, dir, now, paused) => {
+        const notch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 100;
+        const wrap = paused || (notch && now - lastEdgeWheel > 250);
+        lastEdgeWheel = now;
+        if (wrap) {
+            el.scrollTo({ top: dir > 0 ? 0 : el.scrollHeight, behavior: "instant" });
+        }
+    };
+
     document.addEventListener("wheel", e => {
-        const el = e.target instanceof Element ? e.target.closest("[data-mud-wheel-step]") : null;
-        if (!el || e.ctrlKey || e.deltaY === 0 || el.scrollHeight <= el.clientHeight) {
+        // Ctrl is browser zoom, and a mostly horizontal gesture is not meant to scroll lines.
+        if (e.defaultPrevented || e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
             return;
         }
 
+        const el = findPresenter(e.target);
         const dir = e.deltaY > 0 ? 1 : -1;
+        const now = performance.now();
+        const paused = now - lastWheel > 250;
+        lastWheel = now;
+
+        if (!el) {
+            // The dropdown list scrolls natively, only its edges are taken over.
+            const list = e.target instanceof Element ? e.target.closest(".mud-combobox-list") : null;
+            if (list && list.dataset.mudWheelWrap !== "false" && list.scrollHeight > list.clientHeight && (dir > 0 ? list.scrollTop + list.clientHeight >= list.scrollHeight - 1 : list.scrollTop <= 0)) {
+                e.preventDefault();
+                wrapAtEdge(e, list, dir, now, paused);
+            }
+            return;
+        }
+
+        if (el.scrollHeight <= el.clientHeight) {
+            return;
+        }
+
+        if (remainderOwner !== el) {
+            remainderOwner = el;
+            remainder = 0;
+        }
+
         const atEnd = dir > 0 ? el.scrollTop + el.clientHeight >= el.scrollHeight - 1 : el.scrollTop <= 0;
+        // The page must not scroll while the presenter does, nor when it has reached its start or end.
+        e.preventDefault();
         if (atEnd) {
             remainder = 0;
+            if (el.dataset.mudWheelWrap !== "false") {
+                wrapAtEdge(e, el, dir, now, paused);
+            }
             return;
         }
 
-        // The page must not scroll while the presenter does.
-        e.preventDefault();
         if (Math.sign(remainder) !== dir) {
             remainder = 0;
         }
@@ -186,26 +241,7 @@ window.mudScrollManagerExtended = new MudScrollManagerExtended();
         // A partly visible line counts as the line above the next one, so scrolling up completes it and scrolling down skips to the next.
         const current = el.scrollTop;
         const tops = lineTops(el);
-        let target = null;
-        if (dir > 0) {
-            target = tops.find(t => t > current + 1) ?? null;
-        }
-        else {
-            target = tops.findLast(t => t < current - 1) ?? null;
-        }
-
-        // Nothing rendered in that direction yet (the virtualizer is catching up): move by one line.
-        if (target === null) {
-            let step = parseFloat(getComputedStyle(el).lineHeight);
-            const chip = el.querySelector(".mud-chip");
-            if (chip) {
-                step = chip.offsetHeight;
-            }
-            if (!(step > 0)) {
-                step = el.clientHeight;
-            }
-            target = current + dir * step;
-        }
+        const target = (dir > 0 ? tops.find(t => t > current + 1) : tops.findLast(t => t < current - 1)) ?? current + dir * lineStep(el);
 
         el.scrollTo({ top: target, behavior: "instant" });
     }, { passive: false });

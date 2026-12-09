@@ -1,94 +1,145 @@
 @namespace MudExtensions.Docs.Examples
 <MudGrid>
-    <MudItem xs="12" sm="5" >
-        <MudStack Spacing="15">
-            @ComboBox(Variant.Text, useItemCollection: false)
+    @* A combobox fills its parent, so each one sits in a flex item that is only 250px wide unless FullWidth is set.
+       The fixed height keeps the page from jumping when the comboboxes change size; the container scrolls instead. *@
+    <MudItem xs="12">
+        <MudStack Row Wrap=Wrap.Wrap AlignItems=AlignItems.Start Justify=Justify.Center Spacing="4" Class="pa-1 overflow-y-auto" Style="height: 280px;">
+            @if (!_options.Virtualize)
+            {
+                <MudStack Style=@WrapperStyle(Variant.Text)>
+                    @ComboBox(Variant.Text, useItemCollection: false)
+                </MudStack>
+            }
             @foreach (var variant in _variants)
             {
-                @ComboBox(variant, useItemCollection: true)
+                <MudStack Style=@WrapperStyle(variant)>
+                    @ComboBox(variant, useItemCollection: true)
+                </MudStack>
             }
         </MudStack>
     </MudItem>
-    
-    <MudItem xs="12" sm="7">
+
+    <MudItem xs="12">
         <MudButton Variant=Variant.Outlined Color=Color.Secondary Size=Size.Small FullWidth StartIcon=@Icons.Material.Filled.Refresh OnClick=@Reset Class="mb-2">Reset</MudButton>
         <MudGrid Spacing="2">
-            <MudItem xs="12" sm="6">
-                <MudStack Spacing="0">
-                    <MudText Typo=Typo.subtitle2 Color=Color.Secondary Class="mb-1">Visual</MudText>
-                    @* Label and texts *@
-                    <MudSwitchM3 @bind-Value=@_options.Label Label="Label" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.ShrinkLabel Label="ShrinkLabel" Color=Color.Secondary Disabled="@(!CanShrinkLabel)" />
-                    <MudSwitchM3 @bind-Value=@_options.Placeholder Label="Placeholder" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.HelperText Label="HelperText" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.HelperTextOnFocus Label="HelperTextOnFocus" Color=Color.Secondary Disabled=@(!_options.HelperText) />
-                    <MudDivider Class="my-2" />
-                    @* Input appearance and state *@
-                    <MudSwitchM3 @bind-Value=@_options.Underline Label="Underline (Variant.Text)" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.FitContent Label="FitContent" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.Error Label="Error" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.Disabled Label="Disabled" Color=Color.Secondary />
-                    <MudDivider Class="my-2" />
-                    @* Adornments *@
-                    <MudSwitchM3 @bind-Value=@_options.StartAdornment Label="Start adornment" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.Clearable Label="Clearable" Color=Color.Secondary Disabled="@(!HasValue)" />
-                    <MudDivider Class="my-2" />
-                    @* Selected value presentation *@
-                    <MudSwitchM3 @bind-Value=@_options.Chip Label=@($"InputPresenter: {(_options.Chip ? "Chip" : "Text")}") Color=Color.Secondary Disabled="@(!HasValue)" />
-                    <MudSwitchM3 @bind-Value=@_options.ChipCloseable Label="ChipCloseable" Color=Color.Secondary Disabled="@(!IsChipPresenter)" />
-                    <MudSwitchM3 @bind-Value=@_options.LimitPresenterHeight Label="LimitPresenterHeight" Color=Color.Secondary Disabled="@(!HasValue)" />
-                    <MudDivider Class="my-2" />
-                    @* List *@
-                    <MudSwitchM3 @bind-Value=@_options.Bordered Label="Bordered (List)" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.ShowCheckbox Label="ShowCheckbox (List)" Color=Color.Secondary Disabled="@(!_options.MultiSelection)" />
-                    <MudSwitchM3 @bind-Value=@_options.SelectAll Label="SelectAll (List)" Color=Color.Secondary Disabled="@(!_options.MultiSelection)" />
-                    <MudSwitchM3 @bind-Value=@_options.Highlight Label="Highlight (search match)" Color=Color.Secondary Disabled="@(!_options.Editable)" />
+            <MudItem xs="12" md="6" lg="4">
+                <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Visual</MudText>
+                <MudGrid Spacing="6">
+            <MudItem xs="6">
+                <MudStack Spacing="1">
+                    <MudText Typo=Typo.subtitle2 Class="mb-1">Label and texts</MudText>
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Label Label="Label" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.ShrinkLabel Label="ShrinkLabel" Color=Color.Secondary Disabled=@(!CanShrinkLabel) />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Placeholder Label="Placeholder" Color=Color.Secondary Disabled=@HasValue />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.HelperText Label="HelperText" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.HelperTextOnFocus Label="HelperTextOnFocus" Color=Color.Secondary Disabled=@(!_options.HelperText) />
+                </MudStack>
+                <MudStack Spacing="1" Class="mt-2">
+                    <MudText Typo=Typo.subtitle2 Class="mb-1">Input appearance and state</MudText>
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Underline Label="Underline (Variant.Text)" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.FullWidth Label="FullWidth" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.FitContent Label="FitContent" Color=Color.Secondary Disabled=@_options.FullWidth />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Error Label="Error" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Disabled Label="Disabled" Color=Color.Secondary />
                 </MudStack>
             </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudStack Spacing="0">
-                    <MudText Typo=Typo.subtitle2 Color=Color.Secondary Class="mb-1">Behavior</MudText>
-                    @* Selection and items *@
-                    <MudSwitchM3 @bind-Value=@_options.MultiSelection Label="MultiSelection" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.Virtualize Label="Virtualize (using ItemCollection)" Color=Color.Secondary />
-                    <MudDivider Class="my-2" />
-                    @* Typing and editing *@
-                    <MudSwitchM3 @bind-Value=@_options.Editable Label="Editable" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.Strict Label="Strict (enable Editable)" Color=Color.Secondary Disabled="@(!_options.Editable)" />
-                    <MudSwitchM3 @bind-Value=@_options.SearchBoxAutoFocus Label="SearchBoxAutoFocus" Color=Color.Secondary Disabled="@(!_options.Editable)" />
+            <MudItem xs="6">
+                <MudStack Spacing="1" Class="mb-2">
+                    <MudText Typo=Typo.subtitle2 Class="mb-1">Selected value presentation</MudText>
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Chip Label=@($"InputPresenter: {(_options.Chip ? "Chip" : "Text")}") Color=Color.Secondary Disabled=@(!HasValue) />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.ChipCloseable Label="ChipCloseable" Color=Color.Secondary Disabled=@(!IsChipPresenter) />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.LimitPresenterHeight Label="LimitPresenterHeight" Color=Color.Secondary Disabled=@(!HasValue) />
+                </MudStack>
+                <MudStack Spacing="1">
+                    <MudText Typo=Typo.subtitle2 Class="mb-1">List</MudText>
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Bordered Label="Bordered" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.ShowCheckbox Label="ShowCheckbox" Color=Color.Secondary Disabled=@(!_options.MultiSelection) />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.SelectAll Label="SelectAll" Color=Color.Secondary Disabled=@(!_options.MultiSelection) />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Highlight Label="Highlight (search match)" Color=Color.Secondary Disabled=@(!_options.Editable) />
+                </MudStack>
+                <MudStack Spacing="1" Class="mt-2">
+                    <MudText Typo=Typo.subtitle2 Class="mb-1">Adornments</MudText>
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.StartAdornment Label="Start adornment" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Clearable Label="Clearable" Color=Color.Secondary Disabled=@(!HasValue) />
+                </MudStack>
+            </MudItem>
 
-                    <MudSwitchM3 @bind-Value=@_options.ReadOnly Label="ReadOnly" Color=Color.Secondary />
-                    <MudDivider Class="my-2" />
-                    @* Menu and keyboard *@
-                    <MudSwitchM3 @bind-Value=@_options.Modal Label="Modal" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.HighlightFirstItemOnOpen Label="HighlightFirstItemOnOpen" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.ScrollToLastSelectedOnOpen Label="ScrollToLastSelectedOnOpen" Color=Color.Secondary Disabled=@(!_options.MultiSelection) />
-                    <MudSwitchM3 @bind-Value=@_options.SelectValueOnTab Label="SelectValueOnTab" Color=Color.Secondary />
-                    <MudSwitchM3 @bind-Value=@_options.OpenMenuAfterClear Label="OpenMenuAfterClear" Color=Color.Secondary Disabled=@(!IsClearable) />
+                </MudGrid>
+            </MudItem>
+            <MudItem xs="12" md="6" lg="4" Class="ps-md-12">
+                <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Behavior</MudText>
+                <MudGrid Spacing="2">
+            <MudItem xs="12">
+                <MudStack Spacing="1">
+                    <MudText Typo=Typo.subtitle2 Class="mb-1">Selection and items</MudText>
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.MultiSelection Label="MultiSelection" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Virtualize Label="Virtualize (ItemCollection)" Color=Color.Secondary />
                 </MudStack>
             </MudItem>
-        </MudGrid>
+            <MudItem xs="12">
+                <MudStack Spacing="1">
+                    <MudText Typo=Typo.subtitle2 Class="mb-1">Typing and editing</MudText>
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Editable Label="Editable" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Strict Label="Strict (enable Editable)" Color=Color.Secondary Disabled=@(!_options.Editable) />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.SearchBoxAutoFocus Label="SearchBoxAutoFocus" Color=Color.Secondary Disabled=@(!_options.Editable) />
 
-        <MudGrid Spacing="2">
-            <MudItem xs="12" sm="6">
-                <MudStack Spacing="2">
-                    <MudSelectExtended @bind-Value=@_options.Margin ItemCollection="@(Enum.GetValues<Margin>())" Label="Margin" Variant=Variant.Outlined Margin=Margin.Dense Dense />
-                    <MudSelectExtended @bind-Value=@_options.Dense ItemCollection="@(Enum.GetValues<Dense>())" Label="Dense (List)" Variant=Variant.Outlined Margin=Margin.Dense Dense />
-                    <MudSelectExtended @bind-Value=@_options.Color ItemCollection="@(Enum.GetValues<Color>())" Label="Color (List + Chips)" Variant=Variant.Outlined Margin=Margin.Dense Dense />
-                    <MudSelectExtended @bind-Value=@_options.TextColor ItemCollection="@(Enum.GetValues<Color>())" Label="TextColor (List)" Variant=Variant.Outlined Margin=Margin.Dense Dense />
-                    <MudNumericField T="int?" @bind-Value=@_options.PresenterMaxHeight Label="PresenterMaxHeight (px)" Placeholder="Not limited" Min="0" Step="10" Clearable Variant=Variant.Outlined Margin=Margin.Dense Disabled=@(!HasValue || !_options.LimitPresenterHeight) />
-                    <MudNumericField T="int" @bind-Value=@_options.MaxHeight Label="MaxHeight (px, List)" Min="100" Step="50" Variant=Variant.Outlined Margin=Margin.Dense />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.ReadOnly Label="ReadOnly" Color=Color.Secondary />
+                                </MudStack>
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudStack Spacing="1">
+                                    <MudText Typo=Typo.subtitle2 Class="mb-1">Menu and keyboard</MudText>
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.Modal Label="Modal" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.HighlightFirstItemOnOpen Label="HighlightFirstItemOnOpen" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.ScrollToLastSelectedOnOpen Label="ScrollToLastSelectedOnOpen" Color=Color.Secondary Disabled=@(!_options.MultiSelection) />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.SelectValueOnTab Label="SelectValueOnTab" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.WrapKeyboardNavigation Label="WrapKeyboardNavigation" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.WrapMouseWheel Label="WrapMouseWheel" Color=Color.Secondary />
+                    <MudSwitch Size=Size.Small @bind-Value=@_options.OpenMenuAfterClear Label="OpenMenuAfterClear" Color=Color.Secondary Disabled=@(!IsClearable) />
                 </MudStack>
             </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudStack Spacing="2">
-                    <MudSelectExtended @bind-Value=@_options.ChipSize ItemCollection="@(Enum.GetValues<Size>())" Label="ChipSize" Variant=Variant.Outlined Margin=Margin.Dense Dense Disabled="@(!IsChipPresenter || _options.LimitPresenterHeight)" />
-                    <MudSelectExtended @bind-Value=@_options.ChipVariant ItemCollection="@(Enum.GetValues<Variant>())" Label="ChipVariant" Variant=Variant.Outlined Margin=Margin.Dense Dense Disabled="@(!IsChipPresenter)" />
-                    <MudSelectExtended @bind-Value=@_options.CheckBoxSize ItemCollection="@(Enum.GetValues<Size>())" Label="CheckBoxSize" Variant=Variant.Outlined Margin=Margin.Dense Dense />
-                    <MudSelectExtended @bind-Value=@_options.CheckBoxCheckedColor ItemCollection="@(Enum.GetValues<Color>())" Label="CheckBoxCheckedColor" Variant=Variant.Outlined Margin=Margin.Dense Dense />
-                    <MudSelectExtended @bind-Value=@_options.CheckBoxUnCheckedColor ItemCollection="@(Enum.GetValues<Color>())" Label="CheckBoxUnCheckedColor" Variant=Variant.Outlined Margin=Margin.Dense Dense />
-                    <MudSelectExtended @bind-Value=@_options.AdornmentColor ItemCollection="@(Enum.GetValues<Color>())" Label="AdornmentColor (Arrow + Start)" Variant=Variant.Outlined Margin=Margin.Dense Dense />
-                </MudStack>
+                </MudGrid>
+            </MudItem>
+            <MudItem xs="12" md="12" lg="4">
+                <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Values</MudText>
+                <MudGrid Spacing="1">
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.Margin ItemCollection=@(Enum.GetValues<Margin>()) Label="Margin" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.Dense ItemCollection=@(Enum.GetValues<Dense>()) Label="Dense (List)" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.Color ItemCollection=@(Enum.GetValues<Color>()) Label="Color (List + Chips)" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.TextColor ItemCollection=@(Enum.GetValues<Color>()) Label="TextColor (List)" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.ChipSize ItemCollection=@(Enum.GetValues<Size>()) Label="ChipSize" Variant=Variant.Outlined Margin=Margin.Dense Dense Disabled=@(!IsChipPresenter || _options.LimitPresenterHeight) />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.ChipVariant ItemCollection=@(Enum.GetValues<Variant>()) Label="ChipVariant" Variant=Variant.Outlined Margin=Margin.Dense Dense Disabled=@(!IsChipPresenter) />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.CheckBoxSize ItemCollection=@(Enum.GetValues<Size>()) Label="CheckBoxSize" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.AdornmentColor ItemCollection=@(Enum.GetValues<Color>()) Label="AdornmentColor (Arrow + Start)" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.CheckBoxCheckedColor ItemCollection=@(Enum.GetValues<Color>()) Label="CheckBoxCheckedColor" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudSelectExtended @bind-Value=@_options.CheckBoxUnCheckedColor ItemCollection=@(Enum.GetValues<Color>()) Label="CheckBoxUnCheckedColor" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudNumericField T="int?" @bind-Value=@_options.PresenterMaxHeight Label="PresenterMaxHeight (px)" Placeholder="Not limited" Min="0" Step="10" Clearable Variant=Variant.Outlined Margin=Margin.Dense Disabled=@(!HasValue || !_options.LimitPresenterHeight) />
+                    </MudItem>
+                    <MudItem xs="6" Class="py-0">
+                        <MudNumericField T="int" @bind-Value=@_options.MaxHeight Label="MaxHeight (px, List)" Min="100" Step="50" Variant=Variant.Outlined Margin=Margin.Dense />
+                    </MudItem>
+                </MudGrid>
             </MudItem>
         </MudGrid>
     </MudItem>
@@ -134,6 +185,7 @@
         public bool LimitPresenterHeight { get; set; } = _defaults.LimitPresenterHeight;
         public int? PresenterMaxHeight { get; set; } = _defaults.PresenterMaxHeight;
         public bool FitContent { get; set; } = _defaults.FitContent;
+        public bool FullWidth { get; set; } = _defaults.FullWidth;
         public bool ChipCloseable { get; set; } = _defaults.ChipCloseable;
         public int MaxHeight { get; set; } = _defaults.MaxHeight;
         public bool Underline { get; set; } = _defaults.Underline;
@@ -148,6 +200,8 @@
         public bool HighlightFirstItemOnOpen { get; set; } = _defaults.HighlightFirstItemOnOpen;
         public bool ScrollToLastSelectedOnOpen { get; set; } = _defaults.ScrollToLastSelectedOnOpen;
         public bool SelectValueOnTab { get; set; } = _defaults.SelectValueOnTab;
+        public bool WrapKeyboardNavigation { get; set; } = _defaults.WrapKeyboardNavigation;
+        public bool WrapMouseWheel { get; set; } = _defaults.WrapMouseWheel;
     }
 
     RenderFragment StartAdornmentContent => @<MudIcon Icon=@Icons.Material.Filled.LocationCity Color=@_options.AdornmentColor />;
@@ -157,13 +211,17 @@
     // With a value the label is already shrunk, so ShrinkLabel only matters for an empty combobox with a label.
     bool CanShrinkLabel => _options.Label && !HasValue;
 
+    // MudBlazor puts a top margin of 8px on an outlined input with a label, which pushes it down. The other variants get the same offset to stay aligned with it.
+    string WrapperStyle(Variant variant) =>
+        (_options.FullWidth ? "flex: 1 1 100%" : "flex: 0 1 250px") + (_options.Label && variant != Variant.Outlined ? "; padding-top: 8px" : "");
+
     bool IsClearable => HasValue && _options.Clearable;
 
     bool IsChipPresenter => HasValue && _options.InputPresenter == ValuePresenter.Chip;
 
     string LabelText { get { return $"MudComboBox{(_options.MultiSelection ? $" ({(_selectedValues?.Count() ?? 0):N0} selected)" : null)}"; } }
 
-    // Virtualize only applies to ItemCollection, otherwise the list is filled with MudComboBoxItem components.
+    // Virtualize only applies to ItemCollection, so the MudComboBoxItem combobox is hidden while it is on.
     RenderFragment ComboBox(Variant variant, bool useItemCollection) =>
         @<MudComboBox T="string"
                       @bind-Value=@_selectedValue
@@ -179,6 +237,8 @@
                       HighlightFirstItemOnOpen=@_options.HighlightFirstItemOnOpen
                       ScrollToLastSelectedOnOpen=@_options.ScrollToLastSelectedOnOpen
                       SelectValueOnTab=@_options.SelectValueOnTab
+                      WrapKeyboardNavigation=@_options.WrapKeyboardNavigation
+                      WrapMouseWheel=@_options.WrapMouseWheel
                       Virtualize=@(useItemCollection && _options.Virtualize)
                       ItemCollection=@(useItemCollection ? _states : null)
                       MultiSelection=@_options.MultiSelection
@@ -203,12 +263,13 @@
                       LimitPresenterHeight=@(HasValue && _options.LimitPresenterHeight)
                       PresenterMaxHeight=@_options.PresenterMaxHeight
                       FitContent=@_options.FitContent
+                      FullWidth=@_options.FullWidth
                       MaxHeight=@_options.MaxHeight
                       Underline=@_options.Underline
                       Highlight=@_options.Highlight
                       AdornmentStart=@(_options.StartAdornment ? StartAdornmentContent : null)
                       AdornmentColor=@_options.AdornmentColor
-                      Disabled=@(_options.Disabled || (_options.Virtualize && !useItemCollection))
+                      Disabled=@_options.Disabled
                       ReadOnly=@_options.ReadOnly
                       Error=@_options.Error
                       ErrorText="Example error">

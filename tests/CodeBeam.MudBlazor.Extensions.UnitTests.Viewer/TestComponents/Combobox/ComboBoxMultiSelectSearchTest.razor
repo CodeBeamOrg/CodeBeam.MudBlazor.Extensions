@@ -3,7 +3,7 @@
 <MudPopoverProvider></MudPopoverProvider>
 
 <MudComboBox T="string" @bind-SelectedValues="values" MultiSelection="true" Editable="true" EnableFilter="@EnableFilter" ItemCollection="@ItemValues">
-    <NoItemsContent><span class="no-items-marker">Nothing here</span></NoItemsContent>
+    <NoItemsTemplate><span class="no-items-marker">Nothing here</span></NoItemsTemplate>
     <ChildContent>
         <MudComboBoxItem Value="@("apple")">apple</MudComboBoxItem>
         <MudComboBoxItem Value="@("banana")">banana</MudComboBoxItem>

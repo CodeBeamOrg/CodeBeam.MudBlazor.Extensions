@@ -137,9 +137,41 @@ IJSRuntime JsRuntime { get; set; } = null!;
         }
 
         /// <summary>
-        /// The items of the collection that match the current search. This is the collection itself when no filter applies.
+        /// The items of the collection that match the current search, limited to <see cref="MaxItems"/>. This is the collection itself when no filter or limit applies.
         /// </summary>
         internal ICollection<T?>? GetEligibleCollection()
+        {
+            var filtered = GetFilteredCollection();
+            if (filtered is null || MaxItems is not > 0 || filtered.Count <= MaxItems)
+                return filtered;
+
+            if (_limitedCache is null
+                || !ReferenceEquals(_limitedCacheSource, filtered)
+                || _limitedCacheSourceCount != filtered.Count
+                || _limitedCacheMax != MaxItems)
+            {
+                _limitedCache = [.. filtered.Take(MaxItems.Value)];
+                _limitedCacheSource = filtered;
+                _limitedCacheSourceCount = filtered.Count;
+                _limitedCacheMax = MaxItems;
+            }
+            return _limitedCache;
+        }
+
+        ICollection<T?>? _limitedCache;
+        ICollection<T?>? _limitedCacheSource;
+        int _limitedCacheSourceCount;
+        int? _limitedCacheMax;
+
+        /// <summary>
+        /// Whether more items match the search than <see cref="MaxItems"/> shows.
+        /// </summary>
+        internal bool HasMoreItems => MaxItems is > 0 && GetFilteredCollection()?.Count > MaxItems;
+
+        /// <summary>
+        /// The items of the collection that match the current search, without the <see cref="MaxItems"/> limit. This is the collection itself when no filter applies.
+        /// </summary>
+        internal ICollection<T?>? GetFilteredCollection()
         {
             var source = ItemCollection;
             if (source is null)
@@ -551,7 +583,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
             if (changeCount < 0)
             {
                 if (index == 0)
-                    index = indexUpperMax;
+                    index = WrapKeyboardNavigation ? indexUpperMax : 0;
                 else if (index + changeCount < 0)
                     index = 0;
                 else
@@ -560,7 +592,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
             else
             {
                 if (index == indexUpperMax)
-                    index = 0;
+                    index = WrapKeyboardNavigation ? 0 : indexUpperMax;
                 else if (index + changeCount > indexUpperMax)
                     index = indexUpperMax;
                 else

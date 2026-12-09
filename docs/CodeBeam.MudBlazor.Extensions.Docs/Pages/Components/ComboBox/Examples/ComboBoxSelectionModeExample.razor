@@ -1,0 +1,25 @@
+@namespace MudExtensions.Docs.Examples
+<MudGrid>
+    <MudItem xs="12" sm="8" Class="d-flex gap-4 align-center justify-center">
+        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Text ItemCollection=@_items
+                     Label="Single Selection" HelperText="Standard combobox" Editable=@_editable autocomplete="new-password" Clearable />
+        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Filled ItemCollection=@_items ToggleSelection
+                     Label="Toggle Selection" HelperText="Can unselect the item" Editable=@_editable autocomplete="new-password" Clearable />
+        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Outlined ItemCollection=@_items MultiSelection
+                     Label="Multi Selection" HelperText="Can select multiple items" Editable=@_editable autocomplete="new-password" Clearable />
+    </MudItem>
+
+    <MudItem xs="12" sm="4">
+        <MudStack Spacing="4">
+            <MudSwitch Size=Size.Small @bind-Value=@_editable Label="Editable" Color=Color.Secondary />
+        </MudStack>
+    </MudItem>
+</MudGrid>
+
+@code{
+    string? _value;
+    string? _text;
+    IEnumerable<string>? _selectedValues;
+    bool _editable;
+    string[] _items = ["Foo", "Bar", "Fizz", "Buzz"];
+}

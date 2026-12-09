@@ -160,7 +160,7 @@ namespace MudExtensions
         {
             get
             {
-                return (MultiSelection && SelectAll) || UsesPopoverSearch;
+                return (MultiSelection && SelectAll) || UsesPopoverSearch || BeforeItemsTemplate is not null;
             }
         }
 
@@ -240,11 +240,48 @@ namespace MudExtensions
         public RenderFragment? PopoverEndContent { get; set; }
 
         /// <summary>
-        /// Content that shown when no items found.
+        /// Template that shown when no items found.
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListBehavior)]
-        public RenderFragment? NoItemsContent { get; set; }
+        public RenderFragment? NoItemsTemplate { get; set; }
+
+        /// <summary>
+        /// Template shown above the items, below the search box and select all row. Hidden while no item matches.
+        /// It stays on top of the popover while the items scroll.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListBehavior)]
+        public RenderFragment? BeforeItemsTemplate { get; set; }
+
+        /// <summary>
+        /// Template shown below the items. Hidden while no item matches.
+        /// It stays at the bottom of the popover while the items scroll.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListBehavior)]
+        public RenderFragment? AfterItemsTemplate { get; set; }
+
+        /// <summary>
+        /// Template shown below the items when more items match the search than <see cref="MaxItems"/> shows.
+        /// </summary>
+        /// <remarks>
+        /// It only has an effect when <see cref="ItemCollection"/> is set and <see cref="MaxItems"/> is limited.
+        /// </remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListBehavior)]
+        public RenderFragment? MoreItemsTemplate { get; set; }
+
+        /// <summary>
+        /// The maximum number of items of <see cref="ItemCollection"/> that are shown, or <c>null</c> for no limit.
+        /// </summary>
+        /// <remarks>
+        /// The default is <c>null</c>. The limit is applied after the search, so typing narrows down to the items that are not shown yet.
+        /// Selected values that are not shown stay selected, and select all selects all matching items. Use <see cref="MoreItemsTemplate"/> to tell the user that more items exist.
+        /// </remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListBehavior)]
+        public int? MaxItems { get; set; }
 
         /// <summary>
         /// Optional presentation template for items
@@ -254,14 +291,14 @@ namespace MudExtensions
         public RenderFragment<MudComboBoxItem<T>>? ItemTemplate { get; set; }
 
         /// <summary>
-        /// Optional presentation template for selected items
+        /// Optional presentation template for selected items in the list. It replaces the text of the item, the checkbox of a multi selection stays.
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListAppearance)]
         public RenderFragment<MudComboBoxItem<T>>? ItemSelectedTemplate { get; set; }
 
         /// <summary>
-        /// Optional presentation template for disabled items
+        /// Optional presentation template for disabled items in the list. It takes precedence over <see cref="ItemSelectedTemplate"/>.
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListAppearance)]
@@ -287,6 +324,24 @@ namespace MudExtensions
         [Parameter]
         [Category(CategoryTypes.List.Selecting)]
         public bool SelectValueOnTab { get; set; }
+
+        /// <summary>
+        /// If true, the cursor keys (and Page Up/Down) continue at the other end of the list after the first or last item: up from the first item goes to the last one, and down from the last item goes to the first. Default is true.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public bool WrapKeyboardNavigation { get; set; } = true;
+
+        /// <summary>
+        /// If true, the mouse wheel continues at the other end after the start or end of the item list or of the height-limited selected values (see <see cref="LimitPresenterHeight"/>) is reached. Default is true.
+        /// </summary>
+        /// <remarks>
+        /// A mouse wheel notch wraps at once. A trackpad gesture wraps only after a pause, so its momentum does not cycle through the list.
+        /// When false, the item list lets the page scroll at its ends, and the selected values keep the page still.
+        /// </remarks>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public bool WrapMouseWheel { get; set; } = true;
 
         /// <summary>
         /// If true, the first item is highlighted when the menu opens and nothing is selected. Default is true.
@@ -442,20 +497,10 @@ namespace MudExtensions
                 return new CssBuilder("mud-select-extended")
                     .AddClass("mud-width-content", FitContent && !FullWidth)
                     .AddClass("mud-combobox-inactive", Disabled || ReadOnly)
-                                 .AddClass("mud-combobox-disabled", Disabled)
-                                 .AddClass("mud-combobox-label-rest", KeepsLabelAtRest)
-                                 .Build();
-                        }
-                    }
-
-                    // A focused input shrinks its label by CSS. An editable input without a value, text or open menu (for example right after clearing) keeps the label in the field instead, like a combobox that is not focused.
-                    bool KeepsLabelAtRest
-                    {
-                        get
-                        {
-                            return Editable && !UsesPopoverSearch && !ShrinkInputLabel && string.IsNullOrEmpty(SearchString) && string.IsNullOrWhiteSpace(Placeholder);
-                        }
-                    }
+                    .AddClass("mud-combobox-disabled", Disabled)
+                    .Build();
+            }
+        }
 
         // The widest item has the longest text. Without a custom width this is only an approximation, but it is the same one MudSelect uses.
         string? _longestText;
@@ -608,12 +653,15 @@ namespace MudExtensions
             get
             {
                 return (EffectivePresenterMaxHeight is { } maxHeight
-                    ? $"flex-basis: content; flex-grow: 0; max-height: {maxHeight}; overflow-y: auto"
+                    ? $"flex-basis: content; flex-grow: 0; max-height: {maxHeight}"
                         + (IsSingleLineChips ? $"; margin: calc(({InputLineHeight} - {Px(ChipHeight)}) / 2 + {Px(ChipOffset)}) 0 calc(({InputLineHeight} - {Px(ChipHeight)}) / 2 - {Px(ChipOffset)})" : "")
                     : "flex-basis: content; flex-grow: 0")
                     + RaisedAboveOverlayStyle;
             }
         }
+
+        // A height-limited presenter scrolls.
+        string? DataVisualiserClass => EffectivePresenterMaxHeight is null ? null : "overflow-y-auto";
 
         // A modal overlay covers the input while the menu is open, so the selected values are raised above it, like the clear button.
         // Otherwise a click on a chip would hit the overlay and close the menu instead of moving to that value.
@@ -766,18 +814,33 @@ namespace MudExtensions
         public bool? Modal { get; set; } = true;
 
         /// <summary>
+        /// If true, the popover is always open and mounted, and only hidden while the menu is closed. If false, the popover is open only while the menu is open.
+        /// </summary>
+        /// <remarks>
+        /// The default is <c>true</c>, so the items exist while the menu is closed. Keyboard navigation, chips, scrolling to a value and select all rely on that.
+        /// Set it to false when the combobox is inside another popover or overlay and the always open popover gets in its way, for example by raising the z-index of that overlay.
+        /// Then the items exist only while the menu is open, so prefer <see cref="ItemCollection"/>, which works from values and not from rendered items.
+        /// </remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListBehavior)]
+        public bool MountPopoverWhenClosed { get; set; } = true;
+
+        /// <summary>
         /// Whether the overlay behind the popover is modal. Falls back to the popover service option when <see cref="Modal"/> is not set.
         /// </summary>
         /// <returns>True when the overlay is modal.</returns>
         protected bool GetModal() => Modal ?? PopoverService.PopoverOptions.ModalOverlay;
 
         /// <summary>
-        /// Sets position of the Select All checkbox
+        /// Sets position of the Select All checkbox relative to the search box in the popover.
         /// </summary>
-        /// <remarks>The default is <see cref="SelectAllPosition.BeforeSearchBox"/></remarks>
+        /// <remarks>
+        /// The default is <see cref="SelectAllPosition.AfterSearchBox"/>. Without a search box in the popover, <see cref="SelectAllPosition.BeforeSearchBox"/> and
+        /// <see cref="SelectAllPosition.AfterSearchBox"/> look the same, and <see cref="SelectAllPosition.NextToSearchBox"/> falls back to that row.
+        /// </remarks>
         [Parameter]
         [Category(CategoryTypes.List.Appearance)]
-        public SelectAllPosition SelectAllPosition { get; set; } = SelectAllPosition.BeforeSearchBox;
+        public SelectAllPosition SelectAllPosition { get; set; } = SelectAllPosition.AfterSearchBox;
 
         /// <summary>
         /// Define the text of the Select All option.
@@ -970,14 +1033,6 @@ namespace MudExtensions
         [Parameter]
         [Category(CategoryTypes.List.Behavior)]
         public bool SearchBoxClearable { get; set; }
-
-        /// <summary>
-        /// If true, prevent scrolling while dropdown is open.
-        /// </summary>
-        /// <remarks>The default is <c>true</c></remarks>
-        [Parameter]
-        [Category(CategoryTypes.FormComponent.ListBehavior)]
-        public bool LockScroll { get; set; } = true;
 
         /// <summary>
         /// Button click event for clear button. Called after text and value has been cleared.
@@ -1400,6 +1455,9 @@ namespace MudExtensions
                         new("ArrowDown", preventDown: "key+none"),
                         new("Home", preventDown: "key+none"),
                         new("End", preventDown: "key+none"),
+                        // only prevented while the menu is open (see SetPageKeysPreventedAsync), so a closed combobox still lets the page scroll
+                        new("PageUp"),
+                        new("PageDown"),
                         new("Escape"),
                         new("Enter", preventDown: "key+none"),
                         new("NumpadEnter", preventDown: "key+none"),
@@ -1868,7 +1926,22 @@ namespace MudExtensions
             if (_hasChipTarget && IsClickThatClosedTheMenu())
                 return OpenMenu();
 
-            return _isOpen ? CloseMenu() : IsClickThatClosedTheMenu() ? Task.CompletedTask : OpenMenu();
+            return _isOpen ? CloseMenu() : IsClickThatClosedTheMenu() ? Task.CompletedTask : OpenMenuFromClickAsync();
+        }
+
+        // A click on the padding, label or adornments of the control leaves the focus on the page, so the keys (and Page Up/Down) would scroll it. The input takes the focus then.
+        async Task OpenMenuFromClickAsync()
+        {
+            await OpenMenu();
+
+            if (!_isOpen || UsesPopoverSearch)
+                return;
+
+            try { await FocusAsync(); }
+            catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException or NullReferenceException)
+            {
+                // The input can be gone or the circuit disconnected, which is harmless.
+            }
         }
 
         T? _chipTarget;
@@ -1952,6 +2025,14 @@ namespace MudExtensions
         /// <returns></returns>
         public Task OpenMenu() => OpenMenuCore(selectInputText: true);
 
+        // Page Up/Down move the highlight in the open menu, so they must not scroll the page then. When the menu is closed they are left to the page.
+        async Task SetPageKeysPreventedAsync(bool prevent)
+        {
+            var preventDown = prevent ? "key+none" : "none";
+            await KeyInterceptorService.UpdateKeyAsync(_elementId, new KeyOptions("PageUp", preventDown: preventDown));
+            await KeyInterceptorService.UpdateKeyAsync(_elementId, new KeyOptions("PageDown", preventDown: preventDown));
+        }
+
         async Task OpenMenuCore(bool selectInputText)
         {
             if (Disabled || ReadOnly)
@@ -1962,6 +2043,7 @@ namespace MudExtensions
 
             // Disable escape propagation: if ComboBox menu is open, only the ComboBox popover should close and underlying components should not handle escape key.
             await KeyInterceptorService.UpdateKeyAsync(_elementId, new KeyOptions("Escape", stopDown: "key+none"));
+            await SetPageKeysPreventedAsync(true);
 
             _allSelected = GetAllSelectedState();
 
@@ -2060,6 +2142,7 @@ namespace MudExtensions
 
             // Enable escape propagation: The ComboBox popover was closed, no underlying components are allowed to handle escape key.
             await KeyInterceptorService.UpdateKeyAsync(_elementId, new KeyOptions("Escape", stopDown: "none"));
+            await SetPageKeysPreventedAsync(false);
 
             // A key press is not a Blazor event, and selecting an item renders before the menu closes. Without this the popover stays open.
             StateHasChanged();
@@ -2312,7 +2395,7 @@ namespace MudExtensions
             {
                 if (ItemCollection is not null)
                 {
-                    SetSelectedValues(GetEligibleCollection());
+                    SetSelectedValues(GetFilteredCollection());
                 }
                 else
                 {
@@ -2534,7 +2617,7 @@ namespace MudExtensions
                 // Going backward/up using Arrow Up/Page up keys.
 
                 if (index == 0)
-                    index = indexUpperMax;
+                    index = WrapKeyboardNavigation ? indexUpperMax : 0;
                 else if (index + changeCount < 0)
                     index = 0;
                 else
@@ -2545,7 +2628,7 @@ namespace MudExtensions
                 // Going forward/down using Arrow Down/Page Down keys.
 
                 if (index == indexUpperMax)
-                    index = 0;
+                    index = WrapKeyboardNavigation ? 0 : indexUpperMax;
                 else if (index + changeCount > indexUpperMax)
                     index = indexUpperMax;
                 else
@@ -2679,16 +2762,19 @@ namespace MudExtensions
         {
             get
             {
-                return $"overflow-y: auto; max-height: {MaxHeight}px";
+                return $"max-height: {MaxHeight}px";
             }
         }
+
+        // Read by the wheel script. The attribute is left out when wrapping is on.
+        string WheelWrapAttribute => WrapMouseWheel ? null : "false";
 
         // Provides --mud-combobox-item-height for the density, the height of the items and the limit of the group headers.
         string PopoverListClassname
         {
             get
             {
-                return $"mud-combobox-list mud-combobox-list-{Dense.ToDescriptionString()}";
+                return $"overflow-y-auto mud-combobox-list mud-combobox-list-{Dense.ToDescriptionString()}";
             }
         }
 

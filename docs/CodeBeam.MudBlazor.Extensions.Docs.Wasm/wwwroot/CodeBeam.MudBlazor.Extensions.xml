@@ -547,7 +547,17 @@
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetEligibleCollection">
             <summary>
-            The items of the collection that match the current search. This is the collection itself when no filter applies.
+            The items of the collection that match the current search, limited to <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/>. This is the collection itself when no filter or limit applies.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.HasMoreItems">
+            <summary>
+            Whether more items match the search than <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> shows.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetFilteredCollection">
+            <summary>
+            The items of the collection that match the current search, without the <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> limit. This is the collection itself when no filter applies.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetDisplayRows">
@@ -707,10 +717,39 @@
             Content that placed on bottom in popover.
             </summary>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1.NoItemsContent">
+        <member name="P:MudExtensions.MudComboBox`1.NoItemsTemplate">
             <summary>
-            Content that shown when no items found.
+            Template that shown when no items found.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.BeforeItemsTemplate">
+            <summary>
+            Template shown above the items, below the search box and select all row. Hidden while no item matches.
+            It stays on top of the popover while the items scroll.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.AfterItemsTemplate">
+            <summary>
+            Template shown below the items. Hidden while no item matches.
+            It stays at the bottom of the popover while the items scroll.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.MoreItemsTemplate">
+            <summary>
+            Template shown below the items when more items match the search than <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> shows.
+            </summary>
+            <remarks>
+            It only has an effect when <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> is set and <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> is limited.
+            </remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.MaxItems">
+            <summary>
+            The maximum number of items of <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> that are shown, or <c>null</c> for no limit.
+            </summary>
+            <remarks>
+            The default is <c>null</c>. The limit is applied after the search, so typing narrows down to the items that are not shown yet.
+            Selected values that are not shown stay selected, and select all selects all matching items. Use <see cref="P:MudExtensions.MudComboBox`1.MoreItemsTemplate"/> to tell the user that more items exist.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemTemplate">
             <summary>
@@ -719,12 +758,12 @@
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemSelectedTemplate">
             <summary>
-            Optional presentation template for selected items
+            Optional presentation template for selected items in the list. It replaces the text of the item, the checkbox of a multi selection stays.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemDisabledTemplate">
             <summary>
-            Optional presentation template for disabled items
+            Optional presentation template for disabled items in the list. It takes precedence over <see cref="P:MudExtensions.MudComboBox`1.ItemSelectedTemplate"/>.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemDisabledFunc">
@@ -882,6 +921,16 @@
             If true prevent background interaction when open. Default is true.
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.MountPopoverWhenClosed">
+            <summary>
+            If true, the popover is always open and mounted, and only hidden while the menu is closed. If false, the popover is open only while the menu is open.
+            </summary>
+            <remarks>
+            The default is <c>true</c>, so the items exist while the menu is closed. Keyboard navigation, chips, scrolling to a value and select all rely on that.
+            Set it to false when the combobox is inside another popover or overlay and the always open popover gets in its way, for example by raising the z-index of that overlay.
+            Then the items exist only while the menu is open, so prefer <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>, which works from values and not from rendered items.
+            </remarks>
+        </member>
         <member name="M:MudExtensions.MudComboBox`1.GetModal">
             <summary>
             Whether the overlay behind the popover is modal. Falls back to the popover service option when <see cref="P:MudExtensions.MudComboBox`1.Modal"/> is not set.
@@ -890,9 +939,12 @@
         </member>
         <member name="P:MudExtensions.MudComboBox`1.SelectAllPosition">
             <summary>
-            Sets position of the Select All checkbox
+            Sets position of the Select All checkbox relative to the search box in the popover.
             </summary>
-            <remarks>The default is <see cref="F:MudExtensions.SelectAllPosition.BeforeSearchBox"/></remarks>
+            <remarks>
+            The default is <see cref="F:MudExtensions.SelectAllPosition.AfterSearchBox"/>. Without a search box in the popover, <see cref="F:MudExtensions.SelectAllPosition.BeforeSearchBox"/> and
+            <see cref="F:MudExtensions.SelectAllPosition.AfterSearchBox"/> look the same, and <see cref="F:MudExtensions.SelectAllPosition.NextToSearchBox"/> falls back to that row.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.SelectAllText">
             <summary>

@@ -1,0 +1,92 @@
+@namespace MudExtensions.Docs.Examples
+
+<MudGrid>
+    <MudItem xs="12" sm="8" Class="d-flex gap-4">
+        <MudComboBox T="string" Label="Standard (MudComboBoxItem)" Variant=Variant.Outlined Editable InputPresenter=ValuePresenter.Chip
+                     MultiSelection=@_multiselection SearchBoxAutoFocus=@_searchBoxAutoFocus SearchBoxClearable=@_searchBoxClearable
+                     HelperText="Search with 'Contains' logic">
+            @foreach (var state in _states)
+            {
+                <MudComboBoxItem Value=@state Text=@state>@state</MudComboBoxItem>
+            }
+        </MudComboBox>
+        <MudComboBox T="string" Label="Standard (ItemCollection)" Variant=Variant.Outlined Editable InputPresenter=ValuePresenter.Chip
+                     ItemCollection=@_states MultiSelection=@_multiselection SearchBoxAutoFocus=@_searchBoxAutoFocus SearchBoxClearable=@_searchBoxClearable
+                     HelperText="Search with 'Contains' logic" />
+        <MudComboBox T="string" Label="Custom Search Func" Variant=Variant.Outlined Editable InputPresenter=ValuePresenter.Chip
+                     ItemCollection=@_states MultiSelection=@_multiselection SearchBoxAutoFocus=@_searchBoxAutoFocus SearchBoxClearable=@_searchBoxClearable
+                     SearchFunc=@(new Func<string?, string?, string?, bool>(SearchItems)) SearchBoxPlaceholder="Some Placeholder"
+                     HelperText="Search with 'StartsWith' logic" />
+    </MudItem>
+
+    <MudItem xs="12" sm="4">
+        <MudStack>
+            <MudSwitch Size=Size.Small @bind-Value=@_multiselection Color=Color.Secondary Label="MultiSelection" />
+            <MudSwitch Size=Size.Small @bind-Value=@_searchBoxAutoFocus Color=Color.Secondary Label="AutoFocus (SearchBox)" />
+            <MudSwitch Size=Size.Small @bind-Value=@_searchBoxClearable Color=Color.Secondary Label="Clearable (SearchBox)" />
+        </MudStack>
+    </MudItem>
+</MudGrid>
+
+<MudGrid Class="mt-8">
+    <MudItem xs="12">
+        <MudText Typo=Typo.h6 Class="mb-4">Complex Type with ToStringFunc and Search</MudText>
+    </MudItem>
+    <MudItem xs="12" sm="8" Class="d-flex gap-4">
+        <MudComboBox T="TestHouse" Label="Houses (Complex Type)" Variant=Variant.Outlined Editable MultiSelection
+                     ItemCollection=@_houses ToStringFunc=@((TestHouse? house) => house is null ? null : $"{house.Number} - {house.Name}")
+                     SearchFunc=@(new Func<TestHouse?, string?, string?, bool>(SearchHouses)) SearchBoxClearable
+                     HelperText="Search by number or name (e.g., '1 -' or 'Test3')" />
+    </MudItem>
+</MudGrid>
+
+@code {
+    bool _multiselection;
+    bool _searchBoxAutoFocus = true;
+    bool _searchBoxClearable;
+
+    string[] _states =
+    {
+        "Alabama", "Alaska", "American Samoa", "Arizona",
+        "Arkansas", "California", "Colorado", "Connecticut",
+        "Delaware", "District of Columbia", "Federated States of Micronesia",
+        "Florida", "Georgia", "Guam", "Hawaii", "Idaho",
+        "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky",
+        "Louisiana", "Maine", "Marshall Islands", "Maryland",
+        "Massachusetts", "Michigan", "Minnesota", "Mississippi",
+        "Missouri", "Montana", "Nebraska", "Nevada",
+        "New Hampshire", "New Jersey", "New Mexico", "New York",
+        "North Carolina", "North Dakota", "Northern Mariana Islands", "Ohio",
+        "Oklahoma", "Oregon", "Palau", "Pennsylvania", "Puerto Rico",
+        "Rhode Island", "South Carolina", "South Dakota", "Tennessee",
+        "Texas", "Utah", "Vermont", "Virgin Island", "Virginia",
+        "Washington", "West Virginia", "Wisconsin", "Wyoming",
+    };
+
+    record TestHouse(int Number, string Name);
+
+    List<TestHouse> _houses = new()
+    {
+        new TestHouse(1, "Test1"),
+        new TestHouse(2, "Test2"),
+        new TestHouse(3, "Test3"),
+        new TestHouse(4, "Test4"),
+        new TestHouse(5, "Test5"),
+    };
+
+    bool SearchItems(string? value, string? text, string? search)
+    {
+        if (string.IsNullOrEmpty(search))
+            return true;
+
+        return (text ?? value)?.StartsWith(search, StringComparison.CurrentCultureIgnoreCase) == true;
+    }
+
+    bool SearchHouses(TestHouse? house, string? text, string? search)
+    {
+        if (string.IsNullOrEmpty(search))
+            return true;
+
+        return house is not null && $"{house.Number} - {house.Name}".Contains(search, StringComparison.CurrentCultureIgnoreCase);
+    }
+}

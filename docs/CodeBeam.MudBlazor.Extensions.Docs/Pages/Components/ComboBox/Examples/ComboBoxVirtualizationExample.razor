@@ -1,12 +1,11 @@
 @namespace MudExtensions.Docs.Examples
-<MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined ToStringFunc=@_productName
-             Virtualize ItemCollection=@_products Editable Clearable
+<MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined Clearable ToStringFunc=@_productName
+             Virtualize ItemCollection=@_products
              @bind-Value=@_value />
 
-<MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined ToStringFunc=@_productName
-             Virtualize ItemCollection=@_products Editable Clearable
+<MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined Clearable ToStringFunc=@_productName
+             Virtualize ItemCollection=@_products LimitPresenterHeight
              MultiSelection SelectAll SelectAllText=@($"Select all ({_totalItems:N0})")
-             LimitPresenterHeight Modal=@false
              @bind-SelectedValues=@_selectedValues />
 
 @code {
