@@ -13,52 +13,59 @@ namespace MudExtensions.Docs.Components
         // The XML docs are the same for every table, so they are loaded once instead of once per table instance.
         private static readonly ConcurrentDictionary<string, Task<SimpleXmlDocReader?>> _docReaderCache = new();
 
-        private static readonly string[] _xmlFiles =
-        {
-            "CodeBeam.MudBlazor.Extensions.xml",
-            "CodeBeam.MudBlazor.Extensions.Qr.xml",
-            "CodeBeam.MudBlazor.Extensions.Code.xml",
-            "CodeBeam.MudBlazor.Extensions.CsvMapper.xml"
-        };
+        private const string CoreAssembly = "CodeBeam.MudBlazor.Extensions";
+        private const string QrAssembly = "CodeBeam.MudBlazor.Extensions.Qr";
+        private const string CodeAssembly = "CodeBeam.MudBlazor.Extensions.Code";
+        private const string CsvMapperAssembly = "CodeBeam.MudBlazor.Extensions.CsvMapper";
 
-        private static readonly HashSet<string> _excludedMethods = new()
-        {
-            "SetParametersAsync", "Equals", "GetHashCode", "GetType", "ToString"
-        };
+        private const string CoreXml = $"{CoreAssembly}.xml";
+        private const string QrXml = $"{QrAssembly}.xml";
+        private const string CodeXml = $"{CodeAssembly}.xml";
+        private const string CsvMapperXml = $"{CsvMapperAssembly}.xml";
 
-        private readonly Dictionary<string, SimpleXmlDocReader> _docReaders = new();
+        private static readonly string[] _xmlFiles = { CoreXml, QrXml, CodeXml, CsvMapperXml };
+
+        private static readonly HashSet<string> _excludedMethods = ["SetParametersAsync", "Equals", "GetHashCode", "GetType", "ToString"];
+
+        [GeneratedRegex("[A-Z]")]
+        private static partial Regex UppercaseLetterRegex();
+
+        private readonly Dictionary<string, SimpleXmlDocReader> _docReaders = [];
         private object? _defaultInstance;
         private Type? _defaultInstanceType;
         private string? _search;
 
-        [Inject] private HttpClient Http { get; set; } = default!;
+        [Inject] 
+        private HttpClient Http { get; set; } = default!;
 
-        [Parameter] public Type? Type { get; set; }
+        [Parameter] 
+        public Type? Type { get; set; }
 
-        [Parameter] public MudExtensionComponentInfo? Component { get; set; }
+        [Parameter] 
+        public MudExtensionComponentInfo? Component { get; set; }
 
-        private Type? SafeComponentType =>
-            (Type?.IsGenericTypeDefinition == true)
-                ? Type?.MakeGenericType(Type.GetGenericArguments().Select(_ => typeof(string)).ToArray())
-                : Type;
+        private Type? SafeComponentType => (Type?.IsGenericTypeDefinition == true)
+            ? Type?.MakeGenericType([.. Type.GetGenericArguments().Select(_ => typeof(string))])
+            : Type;
 
         private IEnumerable<PropertyInfo> SafeProperties =>
             SafeComponentType?.GetProperties()
-                .Where(x => !x.PropertyType.Name.Contains("EventCallback") &&
-                            x.Name != "FieldId" && x.Name != "UserAttributes")
+                .Where(x => !x.PropertyType.Name.Contains("EventCallback", StringComparison.OrdinalIgnoreCase) &&
+                             !x.Name.Equals("FieldId", StringComparison.OrdinalIgnoreCase) &&
+                             !x.Name.Equals("UserAttributes", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(x => x.Name) ?? Enumerable.Empty<PropertyInfo>();
 
         private IEnumerable<PropertyInfo> SafeEventProperties =>
             SafeComponentType?.GetProperties()
-                .Where(x => x.PropertyType.Name.Contains("EventCallback"))
+                .Where(x => x.PropertyType.Name.Contains("EventCallback", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(x => x.Name) ?? Enumerable.Empty<PropertyInfo>();
 
         private IEnumerable<MethodInfo> SafeMethods =>
             SafeComponentType?.GetMethods()
                 .Where(x => !x.IsSpecialName &&
-                            !_excludedMethods.Contains(x.Name) &&
-                            Regex.IsMatch(x.Name[0].ToString(), "[A-Z]"))
-                .OrderBy(x => x.Name)
+                            !_excludedMethods.Contains(x.Name, StringComparer.OrdinalIgnoreCase) &&
+                            UppercaseLetterRegex().IsMatch(x.Name[0].ToString()))
+                .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(x => x.GetParameters().Length) ?? Enumerable.Empty<MethodInfo>();
 
         protected override async Task OnInitializedAsync()
@@ -109,10 +116,10 @@ namespace MudExtensions.Docs.Components
 
             return asmName switch
             {
-                "CodeBeam.MudBlazor.Extensions" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.xml"),
-                "CodeBeam.MudBlazor.Extensions.Qr" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.Qr.xml"),
-                "CodeBeam.MudBlazor.Extensions.Code" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.Code.xml"),
-                "CodeBeam.MudBlazor.Extensions.CsvMapper" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.CsvMapper.xml"),
+                CoreAssembly => _docReaders.GetValueOrDefault(CoreXml),
+                QrAssembly => _docReaders.GetValueOrDefault(QrXml),
+                CodeAssembly => _docReaders.GetValueOrDefault(CodeXml),
+                CsvMapperAssembly => _docReaders.GetValueOrDefault(CsvMapperXml),
                 _ => null
             };
         }
@@ -196,10 +203,7 @@ namespace MudExtensions.Docs.Components
                 return "—";
             }
 
-            try
-            {
-                return DocUtilities.FormatDefaultValue(property.GetValue(_defaultInstance));
-            }
+            try { return DocUtilities.FormatDefaultValue(property.GetValue(_defaultInstance)); }
             catch
             {
                 // A getter that depends on the render context (or throws) has no meaningful default to show.
