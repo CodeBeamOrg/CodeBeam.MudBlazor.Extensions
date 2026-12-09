@@ -181,7 +181,7 @@ namespace MudExtensions.UnitTests.Components
             });
         }
 
-        /// <summary>The before items template stays on top with the sticky header, and the after items template sticks to the bottom of the scrolling popover.</summary>
+        /// <summary>The before items template stays on top in the header above the scrolling list, and the after items template sticks to the bottom of the list.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
         public void BeforeAndAfterItemsTemplatesAreSticky(ItemsMode mode)
@@ -193,7 +193,8 @@ namespace MudExtensions.UnitTests.Components
             Open(cut);
 
             var before = _provider.Find("#before-items").Closest("div.mud-combobox-before-items")!;
-            before.ParentElement!.GetAttribute("style").Should().Contain("position: sticky").And.Contain("top: 0px");
+            before.Closest("div.mud-combobox-list").Should().BeNull();
+            before.Closest("div.mud-combobox-popover-body").Should().NotBeNull();
             var after = _provider.Find("#after-items").Closest("div.mud-combobox-after-items")!;
             after.GetAttribute("style").Should().Contain("position: sticky").And.Contain("bottom: 0px");
         }
@@ -808,7 +809,7 @@ namespace MudExtensions.UnitTests.Components
             await SearchAsync(cut, "an");
 
             _provider.WaitForAssertion(() => ItemTexts().Should().Equal("Banana"));
-            _provider.FindAll("div.mud-combobox-list button").Should().NotBeEmpty();
+            _provider.FindAll("div.mud-combobox-popover-body button").Should().NotBeEmpty();
         }
 
         /// <summary>Without SearchBoxClearable, the popover search box has no clear button.</summary>
@@ -824,7 +825,7 @@ namespace MudExtensions.UnitTests.Components
             await SearchAsync(cut, "an");
 
             _provider.WaitForAssertion(() => ItemTexts().Should().Equal("Banana"));
-            _provider.FindAll("div.mud-combobox-list button").Should().BeEmpty();
+            _provider.FindAll("div.mud-combobox-popover-body button").Should().BeEmpty();
         }
 
         /// <summary>A non strict multi selection keeps and shows a value that is not an item.</summary>

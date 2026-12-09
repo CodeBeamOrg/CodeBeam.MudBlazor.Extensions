@@ -104,7 +104,7 @@ class MudScrollManagerExtended {
     }
 
     // Keeps --mud-combobox-sticky-top of the scroll container equal to the height of its sticky header (search and select all),
-    // so that sticky group headers stay visible below it instead of being covered.
+    // so that sticky group headers stay visible below it instead of being covered. A header outside of the scroll container covers nothing.
     observeStickyHeader(parentId, headerId) {
         const parent = document.getElementById(parentId);
         const header = document.getElementById(headerId);
@@ -112,7 +112,7 @@ class MudScrollManagerExtended {
             return;
         }
 
-        const update = () => parent.style.setProperty("--mud-combobox-sticky-top", header.offsetHeight + "px");
+        const update = () => parent.style.setProperty("--mud-combobox-sticky-top", (parent.contains(header) ? header.offsetHeight : 0) + "px");
         const current = parent._stickyHeaderObserver;
         if (current && current.header === header) {
             // The style attribute may have been rewritten by a render.
@@ -245,6 +245,23 @@ window.mudScrollManagerExtended = new MudScrollManagerExtended();
 
         el.scrollTo({ top: target, behavior: "instant" });
     }, { passive: false });
+
+    // Page Up/Down move the active item of an open combobox menu, they must never scroll the page. The combobox key interceptor only sees keys while the focus is inside the input,
+    // but the focus can also be on the body, a list item or a button of the popover. Textareas and editable content keep the keys for themselves.
+    document.addEventListener("keydown", e => {
+        if ((e.key !== "PageUp" && e.key !== "PageDown") || e.defaultPrevented) {
+            return;
+        }
+
+        const target = e.target instanceof Element ? e.target : null;
+        if (target?.closest("textarea, [contenteditable='true']")) {
+            return;
+        }
+
+        if (document.querySelector(".mud-popover-open:not(.mud-combobox-popover-closed) .mud-combobox-list")) {
+            e.preventDefault();
+        }
+    });
 }
 
 function auto_size(element) {

@@ -2778,11 +2778,20 @@ namespace MudExtensions
             }
         }
 
+        // Holds the header (search and select all) above the scrolling list, and provides the item height to the header too.
+        string PopoverBodyClassname
+        {
+            get
+            {
+                return $"d-flex flex-column mud-combobox-popover-body mud-combobox-list-{Dense.ToDescriptionString()}";
+            }
+        }
+
         string SelectAllClassname
         {
             get
             {
-                return $"mud-combobox-item mud-combobox-item-clickable mud-combobox-item-{Dense.ToDescriptionString()} mud-ripple d-flex";
+                return $"mud-combobox-item mud-combobox-item-clickable mud-combobox-item-{Dense.ToDescriptionString()} mud-ripple d-flex mb-2";
             }
         }
 
