@@ -212,8 +212,7 @@
     bool CanShrinkLabel => _options.Label && !HasValue;
 
     // MudBlazor puts a top margin of 8px on an outlined input with a label, which pushes it down. The other variants get the same offset to stay aligned with it.
-    string WrapperStyle(Variant variant) =>
-        (_options.FullWidth ? "flex: 1 1 100%" : "flex: 0 1 250px") + (_options.Label && variant != Variant.Outlined ? "; padding-top: 8px" : "");
+    string WrapperStyle(Variant variant) => (_options.FullWidth ? "flex: 1 1 100%" : "flex: 0 1 250px") + (_options.Label && variant != Variant.Outlined ? "; padding-top: 8px" : "");
 
     bool IsClearable => HasValue && _options.Clearable;
 

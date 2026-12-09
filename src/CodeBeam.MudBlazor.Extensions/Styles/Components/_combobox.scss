@@ -14,7 +14,8 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
 }
 
 // The height of an item per density. Items and the group headers share it, so a header is never taller than an item.
-.mud-combobox-list {
+.mud-combobox-list,
+.mud-combobox-popover-body {
     --mud-combobox-item-height: 48px;
 
     &.mud-combobox-list-comfort {

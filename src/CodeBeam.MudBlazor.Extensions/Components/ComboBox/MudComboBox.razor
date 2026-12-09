@@ -61,33 +61,36 @@
             @* The popover content is rendered by the popover provider, so the items get the combobox from this cascading value. *@
             <MudPopover Open=@(MountPopoverWhenClosed || _isOpen) MaxHeight=@MaxHeight AnchorOrigin=@AnchorOrigin TransformOrigin=@TransformOrigin OverflowBehavior=OverflowBehavior.FlipAlways Class=@PopoverClassname RelativeWidth=@RelativeWidth>
                <CascadingValue Value=@this IsFixed>
-                  <div id=@_popoverId class=@PopoverListClassname style=@PopoverContentStyle data-mud-wheel-wrap=@WheelWrapAttribute>
-                     @PopoverStartContent
+                  @* The search box and select all are outside of the scrolling list, so its scrollbar starts below them. *@
+                  <div class=@PopoverBodyClassname style=@PopoverContentStyle>
                      @if (MultiSelection || UsesPopoverSearch || BeforeItemsTemplate is not null)
                      {
                         @MultiSelectionHeaderContent
                      }
 
-                     @ItemsContent
-                     @if (MoreItemsTemplate is not null && ItemCollection is not null && HasMoreItems)
-                     {
-                        <div class="mud-combobox-more-items">
-                           @MoreItemsTemplate
-                        </div>
-                     }
-                     @if (AfterItemsTemplate is not null && HasEligibleItems())
-                     {
-                        <div class="mud-combobox-after-items" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
-                           @AfterItemsTemplate
-                        </div>
-                     }
-                     @if (NoItemsTemplate is not null && !HasEligibleItems())
-                     {
-                        <div class="pa-2">
-                           @NoItemsTemplate
-                        </div>
-                     }
-                     @PopoverEndContent
+                     <div id=@_popoverId class=@PopoverListClassname style=@PopoverContentStyle data-mud-wheel-wrap=@WheelWrapAttribute>
+                        @PopoverStartContent
+                        @ItemsContent
+                        @if (MoreItemsTemplate is not null && ItemCollection is not null && HasMoreItems)
+                        {
+                           <div class="mud-combobox-more-items">
+                              @MoreItemsTemplate
+                           </div>
+                        }
+                        @if (AfterItemsTemplate is not null && HasEligibleItems())
+                        {
+                           <div class="mud-combobox-after-items" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
+                              @AfterItemsTemplate
+                           </div>
+                        }
+                        @if (NoItemsTemplate is not null && !HasEligibleItems())
+                        {
+                           <div class="pa-2">
+                              @NoItemsTemplate
+                           </div>
+                        }
+                        @PopoverEndContent
+                     </div>
                   </div>
                </CascadingValue>
             </MudPopover>
@@ -247,7 +250,7 @@
    }
 </text>;
 
-RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="position: sticky; top: 0px; background-color: var(--mud-palette-background); z-index: 2" @onkeydown:stopPropagation>
+RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="flex: none" @onkeydown:stopPropagation>
    @{
       // Without a search box in the popover there is nothing to put the checkbox next to, so it stays a row.
       var rowPosition = SelectAllPosition == SelectAllPosition.NextToSearchBox && !UsesPopoverSearch ? SelectAllPosition.AfterSearchBox : SelectAllPosition;

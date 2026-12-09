@@ -8,13 +8,13 @@
     padding-top: 8px;
     padding-bottom: 8px; }
 
-.mud-combobox-list {
+.mud-combobox-list, .mud-combobox-popover-body {
   --mud-combobox-item-height: 48px; }
-  .mud-combobox-list.mud-combobox-list-comfort {
+  .mud-combobox-list.mud-combobox-list-comfort, .mud-combobox-popover-body.mud-combobox-list-comfort {
     --mud-combobox-item-height: 40px; }
-  .mud-combobox-list.mud-combobox-list-slim {
+  .mud-combobox-list.mud-combobox-list-slim, .mud-combobox-popover-body.mud-combobox-list-slim {
     --mud-combobox-item-height: 32px; }
-  .mud-combobox-list.mud-combobox-list-superslim {
+  .mud-combobox-list.mud-combobox-list-superslim, .mud-combobox-popover-body.mud-combobox-list-superslim {
     --mud-combobox-item-height: 24px; }
 
 .mud-combobox-item-group-header {
