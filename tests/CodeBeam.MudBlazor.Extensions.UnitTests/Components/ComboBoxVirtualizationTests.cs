@@ -1422,7 +1422,7 @@ namespace MudExtensions.UnitTests.Components
         [Test]
         public void ArrowKeysWrapAroundTheEnds()
         {
-            var cut = RenderCombo<KeyboardComboBox, int?>(ItemsMode.ItemCollection, Range(5));
+            var cut = RenderCombo<KeyboardComboBox, int?>(ItemsMode.ItemCollection, Range(5), parameters => parameters.Add(x => x.WrapKeyboardNavigation, true));
             Open(cut);
             cut.InvokeAsync(() => cut.Instance.ActivateFirstItem());
             _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item.mud-combobox-item-hilight").Should().Equal("1"));
@@ -1434,14 +1434,14 @@ namespace MudExtensions.UnitTests.Components
             _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item.mud-combobox-item-hilight").Should().Equal("1"));
         }
 
-        /// <summary>Without WrapKeyboardNavigation the cursor keys stop at the first and the last item.</summary>
+        /// <summary>The cursor keys stop at the first and the last item, because WrapKeyboardNavigation is off by default.</summary>
         [TestCase(ItemsMode.ChildContent, "ArrowUp", 1)]
         [TestCase(ItemsMode.ItemCollection, "ArrowUp", 1)]
         [TestCase(ItemsMode.ChildContent, "ArrowDown", 5)]
         [TestCase(ItemsMode.ItemCollection, "ArrowDown", 5)]
         public void ArrowKeysStopAtTheEndsWithoutWrap(ItemsMode mode, string key, int expected)
         {
-            var cut = RenderCombo<KeyboardComboBox, int?>(mode, Range(5), parameters => parameters.Add(x => x.WrapKeyboardNavigation, false));
+            var cut = RenderCombo<KeyboardComboBox, int?>(mode, Range(5));
             Open(cut);
 
             cut.InvokeAsync(() => key == "ArrowUp" ? cut.Instance.ActivateFirstItem() : cut.Instance.ActivateLastItem());
@@ -1451,19 +1451,19 @@ namespace MudExtensions.UnitTests.Components
             cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().Be(expected));
         }
 
-        /// <summary>WrapMouseWheel is on by default, and when it is off the list and the limited presenter tell the wheel script.</summary>
+        /// <summary>WrapMouseWheel is off by default, and when it is on the list and the limited presenter tell the wheel script.</summary>
         [Test]
         public void WrapMouseWheelIsExposedToTheWheelScript()
         {
-            var wrapping = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(5),
+            var notWrapping = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(5),
                 parameters => parameters.Add(x => x.LimitPresenterHeight, true).Add(x => x.Value, 1));
-            wrapping.Markup.Should().NotContain("data-mud-wheel-wrap");
+            notWrapping.Markup.Should().NotContain("data-mud-wheel-wrap");
             _provider.Markup.Should().NotContain("data-mud-wheel-wrap");
 
-            var notWrapping = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(5),
-                parameters => parameters.Add(x => x.WrapMouseWheel, false).Add(x => x.LimitPresenterHeight, true).Add(x => x.Value, 1));
-            notWrapping.FindAll("[data-mud-wheel-step][data-mud-wheel-wrap=false]").Should().ContainSingle();
-            _provider.FindAll(".mud-combobox-list[data-mud-wheel-wrap=false]").Should().NotBeEmpty();
+            var wrapping = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(5),
+                parameters => parameters.Add(x => x.WrapMouseWheel, true).Add(x => x.LimitPresenterHeight, true).Add(x => x.Value, 1));
+            wrapping.FindAll("[data-mud-wheel-step][data-mud-wheel-wrap=true]").Should().ContainSingle();
+            _provider.FindAll(".mud-combobox-list[data-mud-wheel-wrap=true]").Should().NotBeEmpty();
         }
 
         /// <summary>Disabled items get the disabled class.</summary>

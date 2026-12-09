@@ -301,6 +301,37 @@ namespace MudExtensions.UnitTests.Components
             cut.Instance.SelectedValues.Should().BeEmpty();
         }
 
+        /// <summary>SetGroupExpanded does the same as a click on the header, so a page can keep only one group open.</summary>
+        [Test]
+        public void SetGroupExpandedShouldExpandAndCollapseGroup([Values] bool virtualize)
+        {
+            var cut = Render(virtualize, p => p.Add(x => x.GroupExpandable, true).Add(x => x.GroupInitiallyExpanded, true));
+            Open(cut);
+
+            cut.InvokeAsync(() =>
+            {
+                cut.Instance.SetGroupExpanded("Fruits", false);
+                cut.Instance.SetGroupExpanded(null, false);
+            });
+            _provider.WaitForAssertion(() => Rows().Should().Equal("Fruits", "Vegetables", "carrot", "plain"));
+
+            cut.InvokeAsync(() => cut.Instance.SetGroupExpanded("Fruits", true));
+            _provider.WaitForAssertion(() => Rows().Should().Equal("Fruits", "apple", "banana", "Vegetables", "carrot", "plain"));
+        }
+
+        /// <summary>Scrolling to an item in a collapsed group, like a click on its chip or text, expands that group and keeps the other groups as they are.</summary>
+        [Test]
+        public void ScrollToItemShouldExpandCollapsedGroup([Values] bool virtualize)
+        {
+            var cut = Render(virtualize, p => p.Add(x => x.GroupExpandable, true));
+            Open(cut);
+            Rows().Should().Equal("Fruits", "Vegetables", "plain");
+
+            cut.InvokeAsync(() => cut.Instance.ScrollToItemAsync("carrot"));
+
+            _provider.WaitForAssertion(() => Rows().Should().Equal("Fruits", "Vegetables", "carrot", "plain"));
+        }
+
         /// <summary>A filter shows the groups expanded, and collapses them again when it is removed.</summary>
         [Test]
         public async Task ExpandableShouldExpandWhileFiltering([Values] bool virtualize)
@@ -342,6 +373,51 @@ namespace MudExtensions.UnitTests.Components
             cut.InvokeAsync(() => cut.Instance.PressAsync("Enter"));
 
             cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().Be("plain"));
+        }
+
+        /// <summary>A virtualized list removes the header of a group that is scrolled out of the rendered range. The script reports the group at the top, and its header is pinned, even though its row is not rendered.</summary>
+        [Test]
+        public async Task StickyHeaderShouldBePinnedForGroupReportedByScript()
+        {
+            var cut = Render(true, p => p.Add(x => x.GroupSticky, true));
+            Open(cut);
+            _provider.FindAll("div.mud-combobox-pinned-group").Should().BeEmpty();
+            Context.JSInterop.VerifyInvoke("mudScrollManagerExtended.observeGroupPin");
+
+            await cut.InvokeAsync(() => cut.Instance.SetPinnedGroupAsync("Vegetables"));
+
+            var pinned = _provider.WaitForElement("div.mud-combobox-pinned-group");
+            pinned.TextContent.Trim().Should().Be("Vegetables");
+            pinned.GetAttribute("style").Should().Contain("position: sticky").And.Contain("height: 0");
+
+            await cut.InvokeAsync(() => cut.Instance.SetPinnedGroupAsync(null));
+
+            _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-pinned-group").Should().BeEmpty());
+        }
+
+        /// <summary>Without virtualization all headers are rendered, so nothing is pinned.</summary>
+        [Test]
+        public async Task StickyHeaderShouldNotBePinnedWithoutVirtualize()
+        {
+            var cut = Render(false, p => p.Add(x => x.GroupSticky, true));
+            Open(cut);
+
+            await cut.InvokeAsync(() => cut.Instance.SetPinnedGroupAsync("Vegetables"));
+
+            _provider.FindAll("div.mud-combobox-pinned-group").Should().BeEmpty();
+            Context.JSInterop.Invocations.Should().NotContain(x => x.Identifier == "mudScrollManagerExtended.observeGroupPin");
+        }
+
+        /// <summary>Headers and items tell their group, so the script can find the group at the top of the list.</summary>
+        [Test]
+        public void RowsShouldTellTheirGroup()
+        {
+            var cut = Render(true, p => p.Add(x => x.GroupSticky, true));
+
+            Open(cut);
+
+            var groups = _provider.FindAll("div.mud-list-subheader-extended, div.mud-combobox-item").Select(x => x.GetAttribute("data-mud-group"));
+            groups.Should().Equal("Fruits", "Fruits", "Fruits", "Vegetables", "Vegetables", string.Empty);
         }
 
         public sealed class KeyboardComboBox : MudComboBox<string?>

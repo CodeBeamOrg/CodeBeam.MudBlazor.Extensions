@@ -206,6 +206,7 @@ namespace MudExtensions.UnitTests.Components
 
             IsCollapsed(comp, "Fruits").Should().Be(!initiallyExpanded);
             IsCollapsed(comp, "Vegetables").Should().BeFalse();
+            ExpandableHeader(comp, "Fruits").ClassList.Should().Contain("mud-combobox-item-group-header-expandable");
         }
 
         /// <summary>Clicking the header of an expandable group collapses and expands it, without selecting the group.</summary>

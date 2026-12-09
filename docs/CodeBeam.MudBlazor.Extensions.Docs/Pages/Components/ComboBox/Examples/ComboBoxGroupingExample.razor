@@ -7,13 +7,13 @@
     <MudItem xs="12" sm="4">
         <MudCheckBox @bind-Value=@_useCollection Label="ItemCollection + GroupBy" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_virtualize Label="Virtualize (ItemCollection only)" Color=Color.Secondary Disabled=@(!_useCollection) />
-        <MudCheckBox @bind-Value=@_multiSelection Label="MultiSelection" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_multiSelection @bind-Value:after=@ResetGroups Label="MultiSelection (a click on an item keeps only its group open)" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_selectAll Label="SelectAll (MultiSelection only)" Color=Color.Secondary Disabled=@(!_multiSelection) />
         <MudCheckBox @bind-Value=@_clearable Label="Clearable" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_editable Label="Editable (group headers hide when nothing matches)" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_sticky Label="Sticky" Color=Color.Secondary />
-        <MudCheckBox @bind-Value=@_expandable Label="Expandable" Color=Color.Secondary />
-        <MudCheckBox @bind-Value=@_initiallyExpanded Label="Initially Expanded (Expandable only)" Color=Color.Secondary Disabled=@(!_expandable) />
+        <MudCheckBox Value=@IsExpandable ValueChanged=@((bool v) => { _expandable = v; ResetGroups(); }) Label="Expandable (always on with MultiSelection)" Color=Color.Secondary Disabled=@_multiSelection />
+        <MudCheckBox @bind-Value=@_initiallyExpanded @bind-Value:after=@ResetGroups Label="Initially Expanded (Expandable only)" Color=Color.Secondary Disabled=@(!IsExpandable) />
         <MudDivider />
         <MudText Class="ma-4">Selected Value: @_selectedValue</MudText>
         <MudText Class="ma-4">Selected Values: @(_selectedValues == null ? null : string.Join(", ", _selectedValues))</MudText>
@@ -29,10 +29,16 @@
     bool _editable = false;
     bool _sticky = true;
     bool _expandable = false;
+    // MultiSelection always makes the groups expandable, because a click on an item closes the other groups.
+    bool IsExpandable => _expandable || _multiSelection;
     bool _initiallyExpanded = false;
     string? _selectedValue;
-    IEnumerable<string>? _selectedValues;
+    IEnumerable<string?>? _selectedValues;
     ICollection<string?> _collection = [];
+    MudComboBox<string>? _comboBox;
+    // The expanded state of the declared groups, by name. A group that is not in it keeps its own state.
+    readonly Dictionary<string, bool> _expandedGroups = [];
+    string? _scrollTo;
 
     protected override void OnInitialized()
     {
@@ -40,12 +46,64 @@
         _selectedValues = _states.Keys.Take(15).ToList();
     }
 
+    // With MultiSelection a click on an item collapses all groups, except the group of that item.
+    // A change of more than one value comes from a select all or a header checkbox, not from a click on an item.
+    void OnSelectedValuesChanged(IEnumerable<string?>? values)
+    {
+        var changed = (_selectedValues ?? []).ToHashSet();
+        changed.SymmetricExceptWith(values ?? []);
+        _selectedValues = values;
+
+        if (!_multiSelection || changed.Count != 1)
+            return;
+
+        var item = changed.Single();
+        var group = item is null ? null : _states.GetValueOrDefault(item) ?? _foods.GetValueOrDefault(item);
+        if (group is null)
+            return;
+
+        foreach (var name in _states.Values.Concat(_foods.Values).Distinct())
+        {
+            var open = name == group;
+            _expandedGroups[name] = open;
+            _comboBox?.SetGroupExpanded(name, open);
+        }
+
+        _scrollTo = item;
+    }
+
+    // The collapsed groups move the clicked item, so it is scrolled into view after the render.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrollTo is not null && _comboBox is not null)
+        {
+            var item = _scrollTo;
+            _scrollTo = null;
+            await _comboBox.ScrollToItemAsync(item);
+        }
+    }
+
+    // A group component reads InitiallyExpanded only once, so a change of the checkboxes sets the state of the groups.
+    void ResetGroups()
+    {
+        foreach (var name in _states.Values.Concat(_foods.Values).Distinct())
+        {
+            _expandedGroups[name] = _initiallyExpanded;
+            _comboBox?.SetGroupExpanded(name, _initiallyExpanded);
+        }
+    }
+
+    bool? GetExpanded(string group) => _expandedGroups.TryGetValue(group, out var expanded) ? expanded : null;
+
+    void SetExpanded(string group, bool expanded) => _expandedGroups[group] = expanded;
+
     // Virtualize and GroupBy only apply to ItemCollection, otherwise the list is filled with MudComboBoxItemGroup components.
     RenderFragment ComboBox(bool useCollection) =>
-        @<MudComboBox T="string"
+        @<MudComboBox T="string" @ref=@_comboBox
                       Label=@(useCollection ? "ItemCollection with GroupBy" : "Groups & Items")
                       @bind-Value=@_selectedValue
-                      @bind-SelectedValues=@_selectedValues
+                      SelectedValues=@_selectedValues
+                      SelectedValuesChanged=@OnSelectedValuesChanged
                       MultiSelection=@_multiSelection
                       Editable=@_editable
                       SelectAll=@_selectAll
@@ -53,15 +111,17 @@
                       ItemCollection=@(useCollection ? _collection : null)
                       GroupBy=@(useCollection ? GetGroup : null)
                       GroupSticky=@_sticky
-                      GroupExpandable=@_expandable
+                      GroupExpandable=@IsExpandable
                       GroupInitiallyExpanded=@_initiallyExpanded
                       Virtualize=@(useCollection && _virtualize)
-                      HighlightFirstItemOnOpen=@false>
+                      HighlightFirstItemOnOpen=@false
+                      MaxHeight=400>
             @if (!useCollection)
             {
                 @foreach (var group in _foods.GroupBy(x => x.Value))
                 {
-                    <MudComboBoxItemGroup T="string" Text=@group.Key Sticky=@_sticky Expandable=@_expandable InitiallyExpanded=@_initiallyExpanded>
+                    <MudComboBoxItemGroup T="string" Text=@group.Key Sticky=@_sticky Expandable=@IsExpandable InitiallyExpanded=@_initiallyExpanded
+                                          Expanded=@GetExpanded(group.Key) ExpandedChanged=@(e => SetExpanded(group.Key, e))>
                         @foreach (var item in group)
                         {
                             <MudComboBoxItem Value=@item.Key />

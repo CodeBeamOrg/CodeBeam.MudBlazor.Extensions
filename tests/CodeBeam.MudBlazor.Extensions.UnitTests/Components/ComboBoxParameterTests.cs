@@ -154,6 +154,8 @@ namespace MudExtensions.UnitTests.Components
             await SearchAsync(cut, "zzz");
 
             _provider.WaitForAssertion(() => _provider.FindAll("#no-items").Should().ContainSingle());
+            // The same 4px padding as the no items template of MudAutocomplete.
+            _provider.Find("#no-items").ParentElement!.ClassList.Should().Contain("pa-1");
         }
 
         /// <summary>The before and after items templates surround the items and are hidden while no item matches.</summary>
@@ -197,6 +199,9 @@ namespace MudExtensions.UnitTests.Components
             before.Closest("div.mud-combobox-popover-body").Should().NotBeNull();
             var after = _provider.Find("#after-items").Closest("div.mud-combobox-after-items")!;
             after.GetAttribute("style").Should().Contain("position: sticky").And.Contain("bottom: 0px");
+            // The same 4px padding as the templates of MudAutocomplete.
+            before.ClassList.Should().Contain("pa-1");
+            after.ClassList.Should().Contain("pa-1");
         }
 
         /// <summary>By default the popover is open and mounted while the menu is closed, so the items exist.</summary>
@@ -723,8 +728,8 @@ namespace MudExtensions.UnitTests.Components
         {
             var cut = RenderCombo(mode);
             var popover = cut.FindComponent<MudPopover>().Instance;
-            popover.AnchorOrigin.Should().Be(Origin.BottomCenter);
-            popover.TransformOrigin.Should().Be(Origin.TopCenter);
+            popover.AnchorOrigin.Should().Be(Origin.BottomLeft);
+            popover.TransformOrigin.Should().Be(Origin.TopLeft);
 
             cut.Render(p => p
                 .Add(x => x.AnchorOrigin, Origin.TopLeft)

@@ -66,6 +66,9 @@ namespace MudExtensions
             }
         }
 
+        // Expands the collapsed group of the item, if there is one.
+        internal Task RevealAsync() => Group?.ExpandAsync() ?? Task.CompletedTask;
+
         /// <summary>
         /// The CSS classes of the text highlighter.
         /// </summary>
