@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using MudBlazor;
 using MudExtensions.Docs.Services;
 
 namespace MudExtensions.Docs.Components
@@ -28,6 +29,7 @@ namespace MudExtensions.Docs.Components
         private readonly Dictionary<string, SimpleXmlDocReader> _docReaders = new();
         private object? _defaultInstance;
         private Type? _defaultInstanceType;
+        private string? _search;
 
         [Inject] private HttpClient Http { get; set; } = default!;
 
@@ -115,13 +117,42 @@ namespace MudExtensions.Docs.Components
             };
         }
 
+        private bool Matches(string name, string? summary) =>
+            string.IsNullOrWhiteSpace(_search) ||
+            name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+            (summary?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false);
+
+        private bool FilterProperty(PropertyInfo property) =>
+            Matches(property.Name, GetDocReaderFor(property.DeclaringType!)?.GetSummary(property));
+
+        private bool FilterMethod(MethodInfo method) =>
+            Matches(method.Name, GetDocReaderFor(method.DeclaringType!)?.GetSummary(method));
+
+        // Inherited members get a tooltip that tells where they come from.
         private RenderFragment MemberName(MemberInfo member) => builder =>
+        {
+            var text = member is MethodInfo method ? MethodSignature(method) : member.Name;
+
+            if (member.DeclaringType != null && member.DeclaringType != SafeComponentType)
+            {
+                builder.OpenComponent<MudTooltip>(0);
+                builder.AddAttribute(1, nameof(MudTooltip.Text), "From " + DocUtilities.GetFriendlyTypeName(member.DeclaringType));
+                builder.AddAttribute(2, nameof(MudTooltip.ChildContent), (RenderFragment)(inner => AddCode(inner, text)));
+                builder.CloseComponent();
+            }
+            else
+            {
+                AddCode(builder, text);
+            }
+        };
+
+        private static void AddCode(RenderTreeBuilder builder, string text)
         {
             builder.OpenElement(0, "code");
             builder.AddAttribute(1, "class", "docs-api-code");
-            builder.AddContent(2, member is MethodInfo method ? MethodSignature(method) : member.Name);
+            builder.AddContent(2, text);
             builder.CloseElement();
-        };
+        }
 
         // Overloads share a name, so the parameter list is what tells them apart.
         private static string MethodSignature(MethodInfo method)
