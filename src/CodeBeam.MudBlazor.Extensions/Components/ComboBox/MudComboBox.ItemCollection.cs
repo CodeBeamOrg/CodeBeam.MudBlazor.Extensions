@@ -11,7 +11,7 @@ namespace MudExtensions
     public partial class MudComboBox<T>
     {
         [Inject]
-IJSRuntime JsRuntime { get; set; } = null!;
+        IJSRuntime JsRuntime { get; set; } = null!;
 
         // Collection mode counterpart of _lastActivatedItem: the last activated value and whether it is highlighted now.
         T? _anchorValue;
@@ -45,7 +45,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
         /// <summary>
         /// A row of the grouped list: a group header, or the value of an item.
         /// </summary>
-        sealed record CollectionRow(bool IsHeader, T? Value, string? Header, IReadOnlyList<T?>? Values = null, bool InGroup = false, bool Expanded = true);
+        sealed record CollectionRow(bool IsHeader, T? Value, string? Header, IReadOnlyList<T?>? Values = null, bool InGroup = false, bool Expanded = true, string? Group = null);
 
         /// <summary>
         /// Compares two values with the combobox comparer, or the default equality comparer when none is set.
@@ -271,7 +271,7 @@ IJSRuntime JsRuntime { get; set; } = null!;
                 if (key.Length == 0 || expanded)
                 {
                     foreach (var value in groups[key])
-                        rows.Add(new CollectionRow(false, value, null, null, key.Length > 0));
+                        rows.Add(new CollectionRow(false, value, null, null, key.Length > 0, Group: key));
                 }
             }
 
@@ -285,13 +285,20 @@ IJSRuntime JsRuntime { get; set; } = null!;
             return rows;
         }
 
-        void SetGroupExpanded(string? group, bool expanded)
+        /// <summary>
+        /// Expands or collapses the <see cref="GroupBy"/> group with the name, like a click on its header. Works only if <see cref="GroupExpandable"/> is true.
+        /// While the combobox filters, the groups are shown expanded.
+        /// </summary>
+        /// <param name="group">The name of the group.</param>
+        /// <param name="expanded">True to expand the group, false to collapse it.</param>
+        public void SetGroupExpanded(string? group, bool expanded)
         {
             if (group is null)
                 return;
 
             _groupExpandedState[group] = expanded;
             _rowCache = null;
+            StateHasChanged();
         }
 
         /// <summary>
@@ -627,7 +634,19 @@ IJSRuntime JsRuntime { get; set; } = null!;
         /// </summary>
         async ValueTask ScrollToValueAsync(T? value)
         {
-            var item = FindRenderedItem(value);
+            // A value in a collapsed group has no row yet, so the group is expanded first. The row is then found by its index.
+            var revealed = false;
+            if (GroupBy is not null && GroupExpandable && value is not null && !HasActiveFilter)
+            {
+                var group = GroupBy(value);
+                if (!string.IsNullOrEmpty(group) && GetDisplayRows().Exists(x => x.IsHeader && x.Header == group && !x.Expanded))
+                {
+                    SetGroupExpanded(group, true);
+                    revealed = true;
+                }
+            }
+
+            var item = revealed ? null : FindRenderedItem(value);
             if (item is not null)
             {
                 await ScrollToMiddleAsync(item);

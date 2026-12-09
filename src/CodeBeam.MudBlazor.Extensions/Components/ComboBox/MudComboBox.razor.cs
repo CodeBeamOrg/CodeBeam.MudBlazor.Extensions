@@ -164,6 +164,32 @@ namespace MudExtensions
             }
         }
 
+        // A virtualized list removes the header row of a group when it is scrolled out of the rendered range. The script reports the group at the top, so its header can be pinned.
+        internal bool UsesPinnedGroupHeader
+        {
+            get
+            {
+                return ItemCollection is not null && GroupBy is not null && Virtualize && GroupSticky;
+            }
+        }
+
+        string? _pinnedGroup;
+        DotNetObjectReference<MudComboBox<T>>? _dotNetRef;
+
+        /// <summary>
+        /// Called by the script with the group of the first visible row of a virtualized grouped list, null when it has none.
+        /// </summary>
+        [JSInvokable]
+        public async Task SetPinnedGroupAsync(string? group)
+        {
+            group = string.IsNullOrEmpty(group) ? null : group;
+            if (_disposed || group == _pinnedGroup)
+                return;
+
+            _pinnedGroup = group;
+            await InvokeAsync(StateHasChanged);
+        }
+
         /// <summary>
         /// If true, combobox goes to autocomplete mode.
         /// </summary>
@@ -326,14 +352,14 @@ namespace MudExtensions
         public bool SelectValueOnTab { get; set; }
 
         /// <summary>
-        /// If true, the cursor keys (and Page Up/Down) continue at the other end of the list after the first or last item: up from the first item goes to the last one, and down from the last item goes to the first. Default is true.
+        /// If true, the cursor keys (and Page Up/Down) continue at the other end of the list after the first or last item: up from the first item goes to the last one, and down from the last item goes to the first. Default is false.
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.List.Behavior)]
-        public bool WrapKeyboardNavigation { get; set; } = true;
+        public bool WrapKeyboardNavigation { get; set; }
 
         /// <summary>
-        /// If true, the mouse wheel continues at the other end after the start or end of the item list or of the height-limited selected values (see <see cref="LimitPresenterHeight"/>) is reached. Default is true.
+        /// If true, the mouse wheel continues at the other end after the start or end of the item list or of the height-limited selected values (see <see cref="LimitPresenterHeight"/>) is reached. Default is false.
         /// </summary>
         /// <remarks>
         /// A mouse wheel notch wraps at once. A trackpad gesture wraps only after a pause, so its momentum does not cycle through the list.
@@ -341,7 +367,7 @@ namespace MudExtensions
         /// </remarks>
         [Parameter]
         [Category(CategoryTypes.List.Behavior)]
-        public bool WrapMouseWheel { get; set; } = true;
+        public bool WrapMouseWheel { get; set; }
 
         /// <summary>
         /// If true, the first item is highlighted when the menu opens and nothing is selected. Default is true.
@@ -977,18 +1003,18 @@ namespace MudExtensions
         /// <summary>
         /// Set the anchor origin point to determine where the popover will open from.
         /// </summary>
-        /// <remarks>The default is <see cref="Origin.BottomCenter"/></remarks>
+        /// <remarks>The default is <see cref="Origin.BottomLeft"/></remarks>
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListAppearance)]
-        public Origin AnchorOrigin { get; set; } = Origin.BottomCenter;
+        public Origin AnchorOrigin { get; set; } = Origin.BottomLeft;
 
         /// <summary>
         /// Sets the transform origin point for the popover.
         /// </summary>
-        /// <remarks>The default is <see cref="Origin.TopCenter"/></remarks>
+        /// <remarks>The default is <see cref="Origin.TopLeft"/></remarks>
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListAppearance)]
-        public Origin TransformOrigin { get; set; } = Origin.TopCenter;
+        public Origin TransformOrigin { get; set; } = Origin.TopLeft;
 
         /// <summary>
         /// If false, combobox allows value from out of bound.
@@ -1491,6 +1517,18 @@ namespace MudExtensions
                     // The popover can be gone or the circuit disconnected, which is harmless.
                 }
             }
+            if (_isOpen && UsesPinnedGroupHeader)
+            {
+                try
+                {
+                    _dotNetRef ??= DotNetObjectReference.Create(this);
+                    await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.observeGroupPin", _popoverId, _dotNetRef, _pinnedGroup);
+                }
+                catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+                {
+                    // The popover can be gone or the circuit disconnected, which is harmless.
+                }
+            }
             await base.OnAfterRenderAsync(firstRender);
         }
 
@@ -1503,7 +1541,17 @@ namespace MudExtensions
             if (IsJSRuntimeAvailable)
             {
                 await KeyInterceptorService.UnsubscribeAsync(_elementId);
+                if (_dotNetRef is not null)
+                {
+                    try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.unobserveGroupPin", _popoverId); }
+                    catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+                    {
+                        // The circuit can be gone already.
+                    }
+                }
             }
+
+            _dotNetRef?.Dispose();
         }
 
         #endregion
@@ -2007,6 +2055,19 @@ namespace MudExtensions
             return ScrollToMiddleAsync(item).AsTask();
         }
 
+        /// <summary>
+        /// Scrolls the item with the value to the middle of the open popover, for example after groups were collapsed with <see cref="SetGroupExpanded"/>.
+        /// </summary>
+        /// <param name="value">The value of the item.</param>
+        public Task ScrollToItemAsync(T? value)
+        {
+            if (ItemCollection is not null)
+                return ScrollToValueAsync(value).AsTask();
+
+            var item = Items.FirstOrDefault(x => ValuesEqual(x.Value, value));
+            return item is null ? Task.CompletedTask : ScrollToMiddleAsync(item).AsTask();
+        }
+
         // The item of a clicked chip gets the keyboard highlight, so it is easy to find and the keyboard continues from there.
         void HighlightItem(MudComboBoxItem<T> item)
         {
@@ -2133,6 +2194,7 @@ namespace MudExtensions
         public async Task CloseMenu()
         {
             _isOpen = false;
+            _pinnedGroup = null;
             ClearChipSelection();
             UpdateIcon();
             DeactiveAllItems();
@@ -2766,8 +2828,8 @@ namespace MudExtensions
             }
         }
 
-        // Read by the wheel script. The attribute is left out when wrapping is on.
-        string WheelWrapAttribute => WrapMouseWheel ? null : "false";
+        // Read by the wheel script. The attribute is left out when wrapping is off.
+        string WheelWrapAttribute => WrapMouseWheel ? "true" : null;
 
         // Provides --mud-combobox-item-height for the density, the height of the items and the limit of the group headers.
         string PopoverListClassname
@@ -2805,6 +2867,10 @@ namespace MudExtensions
         {
             if (item is null)
                 return;
+
+            // An item in a collapsed group is hidden, so its group is expanded first.
+            if (item.InCollapsedGroup)
+                await item.RevealAsync();
 
             try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToMiddle", _popoverId, item.ItemId, 10, null, true, _stickyHeaderId); }
             catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)

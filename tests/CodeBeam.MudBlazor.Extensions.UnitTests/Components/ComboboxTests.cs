@@ -773,6 +773,7 @@ namespace MudExtensions.UnitTests.Components
             var comp = Render<ComboBoxTest1>(mode);
             // select elements needed for the test
             var combobox = comp.FindComponent<MudComboBox<string>>().Instance;
+            combobox.WrapKeyboardNavigation = true;
 
             await comp.InvokeAsync(() => combobox.HandleKeyDownAsync(new KeyboardEventArgs() { Key = "Enter", Type = "keydown", }));
             comp.Render();
@@ -891,6 +892,7 @@ namespace MudExtensions.UnitTests.Components
         {
             var comp = Render<ComboBoxMultiSelectTest3>(mode);
             var combobox = comp.FindComponent<MudComboBox<string>>();
+            combobox.Instance.WrapKeyboardNavigation = true;
             comp.WaitForAssertion(() => comp.Find("div.mud-popover").ClassList.Should().Contain("mud-combobox-popover-closed"));
 
             await comp.InvokeAsync(() => combobox.Instance.HandleKeyDownAsync(new KeyboardEventArgs() { Key = " ", Type = "keydown", }));

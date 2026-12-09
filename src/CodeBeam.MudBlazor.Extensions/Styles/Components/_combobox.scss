@@ -35,6 +35,20 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
     height: var(--mud-combobox-item-height, 48px);
 }
 
+// The headers are expansion panels: a divider separates a panel from the one above it.
+.mud-combobox-item-group-header-expandable {
+    border-top: 1px solid var(--mud-palette-divider);
+    box-sizing: border-box;
+}
+
+// The first panel has nothing above it. A virtualized list has an empty spacer element (and the pinned header) before its first row.
+.mud-combobox-list > .mud-combobox-item-group-header-expandable:first-child,
+.mud-combobox-list > :first-child:empty + .mud-combobox-item-group-header-expandable,
+.mud-combobox-list > .mud-combobox-pinned-group + :empty + .mud-combobox-item-group-header-expandable,
+.mud-combobox-pinned-group .mud-combobox-item-group-header-expandable {
+    border-top: 0;
+}
+
 .mud-combobox-item {
     width: 100%;
     display: flex;

@@ -124,6 +124,19 @@ MudComboBox<T>? MudComboBox { get; set; }
             return ExpandedChanged.InvokeAsync(expanded);
         }
 
+        // Expands a collapsed group, so an item that is scrolled to is visible.
+        internal async Task ExpandAsync()
+        {
+            if (IsExpanded)
+                return;
+
+            if (Expanded is null)
+                _expanded = true;
+
+            await ExpandedChanged.InvokeAsync(true);
+            await InvokeAsync(StateHasChanged);
+        }
+
         /// <inheritdoc />
         protected override void OnInitialized()
         {
@@ -155,13 +168,18 @@ MudComboBox<T>? MudComboBox { get; set; }
         {
             get
             {
-                return HasHeaderAction
-                    ? new Dictionary<string, object>
-                    {
-                        ["onclick"] = EventCallback.Factory.Create<MouseEventArgs>(this, () => Expandable ? ToggleExpandedAsync() : MudComboBox!.ToggleGroupAsync(GetSelectableValues())),
-                        ["__internal_stopPropagation_onclick"] = true
-                    }
-                    : null;
+                // The group name tells the script which group is at the top of a virtualized list.
+                var attributes = new Dictionary<string, object>();
+                if (Text is not null)
+                    attributes["data-mud-group"] = Text;
+
+                if (HasHeaderAction)
+                {
+                    attributes["onclick"] = EventCallback.Factory.Create<MouseEventArgs>(this, () => Expandable ? ToggleExpandedAsync() : MudComboBox!.ToggleGroupAsync(GetSelectableValues()));
+                    attributes["__internal_stopPropagation_onclick"] = true;
+                }
+
+                return attributes.Count > 0 ? attributes : null;
             }
         }
 
@@ -173,6 +191,8 @@ MudComboBox<T>? MudComboBox { get; set; }
                     .AddClass("d-none", !HasEligibleItems())
                     // Not taller than an item of the combobox, whatever the density.
                     .AddClass("mud-combobox-item-group-header", HasHeaderAction)
+                    // The panels of an expandable list are separated by a horizontal divider.
+                    .AddClass("mud-combobox-item-group-header-expandable", Expandable)
                     .AddClass(Class)
                     .Build();
             }

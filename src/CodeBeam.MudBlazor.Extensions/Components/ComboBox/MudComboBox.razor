@@ -70,22 +70,23 @@
 
                      <div id=@_popoverId class=@PopoverListClassname style=@PopoverContentStyle data-mud-wheel-wrap=@WheelWrapAttribute>
                         @PopoverStartContent
+                        @PinnedGroupHeaderContent
                         @ItemsContent
                         @if (MoreItemsTemplate is not null && ItemCollection is not null && HasMoreItems)
                         {
-                           <div class="mud-combobox-more-items">
+                           <div class="mud-combobox-more-items pa-1">
                               @MoreItemsTemplate
                            </div>
                         }
                         @if (AfterItemsTemplate is not null && HasEligibleItems())
                         {
-                           <div class="mud-combobox-after-items" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
+                           <div class="mud-combobox-after-items pa-1" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
                               @AfterItemsTemplate
                            </div>
                         }
                         @if (NoItemsTemplate is not null && !HasEligibleItems())
                         {
-                           <div class="pa-2">
+                           <div class="mud-combobox-no-items pa-1">
                               @NoItemsTemplate
                            </div>
                         }
@@ -295,7 +296,7 @@ RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="f
 
    @if (BeforeItemsTemplate is not null && HasEligibleItems())
    {
-      <div class="mud-combobox-before-items">
+      <div class="mud-combobox-before-items pa-1">
          @BeforeItemsTemplate
       </div>
    }
@@ -335,9 +336,28 @@ RenderFragment GroupedCollectionItemsContent => @<MudVirtualize T="CollectionRow
    }
    else
    {
-      <MudComboBoxItem T="T" Value=@row.Value Disabled="@(ItemDisabledFunc?.Invoke(row.Value) == true)" Style="@(row.InGroup ? $"padding-inline-start: {MudComboBoxItemGroup<T>.ItemIndent};" : null)" />
+      <MudComboBoxItem T="T" Value=@row.Value Disabled="@(ItemDisabledFunc?.Invoke(row.Value) == true)" Style="@(row.InGroup ? $"padding-inline-start: {MudComboBoxItemGroup<T>.ItemIndent};" : null)" data-mud-group=@row.Group />
    }
 </MudVirtualize>;
+
+@* A virtualized list removes the header row of a group once it is scrolled far out of the rendered range, and with it the sticky header. So the header of the group at the top is pinned again here.
+   It is a sticky element without height placed before the rows, so a real header that reaches the top is drawn over it. *@
+RenderFragment? PinnedGroupHeaderContent
+{
+   get
+   {
+      if (!UsesPinnedGroupHeader || _pinnedGroup is null)
+         return null;
+
+      var row = GetDisplayRows().Find(x => x.IsHeader && x.Header == _pinnedGroup);
+      if (row is null)
+         return null;
+
+      return @<div class="mud-combobox-pinned-group" style="position: sticky; top: var(--mud-combobox-sticky-top, 0px); height: 0; z-index: 1">
+         <MudComboBoxItemGroup T="T" Text=@row.Header Sticky=@false Style=@(GroupHeaderStyle + " background-color: var(--mud-palette-surface);") Values=@row.Values Expandable=@GroupExpandable Expanded=@row.Expanded ExpandedChanged="@(e => SetGroupExpanded(row.Header, e))" />
+      </div>;
+   }
+}
 
 string GroupHeaderStyle
 {

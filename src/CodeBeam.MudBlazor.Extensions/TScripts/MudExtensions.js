@@ -63,23 +63,37 @@ class MudScrollManagerExtended {
     // The popover content may not be in the DOM or visible yet right after the menu opens, so it retries for a few frames.
     // The top is the offset that centers the target in the whole parent. The sticky header covers the top of the parent and the list is below it,
     // so the offset moves by half of the header to center the target in the part that is visible.
-    scrollToOffset(parentId, top, attempts = 10, instant = false, headerId = null) {
+    // A group that was just expanded is not rendered yet, so the list is too short to reach the offset. It retries until the offset is reached.
+    // A newer call for the same parent cancels the retries of the older one.
+    scrollToOffset(parentId, top, attempts = 10, instant = false, headerId = null, token = null) {
+        if (token === null) {
+            token = {};
+            this._latestScrollRequests.set(parentId, token);
+        }
+        else if (this._latestScrollRequests.get(parentId) !== token) {
+            return;
+        }
+
         let parent = document.getElementById(parentId);
 
         if (!parent || !parent.offsetParent) {
             if (attempts > 0) {
-                requestAnimationFrame(() => this.scrollToOffset(parentId, top, attempts - 1, instant, headerId));
+                requestAnimationFrame(() => this.scrollToOffset(parentId, top, attempts - 1, instant, headerId, token));
             }
             return;
         }
 
-        top += this.stickyHeaderHeight(parent, headerId) / 2;
+        const target = top + this.stickyHeaderHeight(parent, headerId) / 2;
 
         if (instant && parent.scrollHeight > parent.clientHeight) {
-            parent.scrollTo({ top: top, behavior: "instant" });
+            parent.scrollTo({ top: target, behavior: "instant" });
         }
         else {
-            parent.scrollTop = top;
+            parent.scrollTop = target;
+        }
+
+        if (Math.abs(parent.scrollTop - target) > 1 && attempts > 0) {
+            requestAnimationFrame(() => this.scrollToOffset(parentId, top, attempts - 1, instant, headerId, token));
         }
     }
 
@@ -128,6 +142,75 @@ class MudScrollManagerExtended {
         parent._stickyHeaderObserver = { header, observer };
         update();
     }
+
+    // A virtualized grouped list removes the header row of a group once it is scrolled out of the rendered range, and with it the sticky header.
+    // This reports the group (data-mud-group) of the first row that is visible at the top, so the combobox can pin that header. It only calls back when the group changes.
+    // The rows change while scrolling, filtering and expanding, so a scroll and a change of the children both trigger a check.
+    observeGroupPin(parentId, dotNetRef, pinned = null) {
+        const parent = document.getElementById(parentId);
+        if (!parent) {
+            return;
+        }
+
+        const current = parent._groupPin;
+        if (current) {
+            // Every call brings a new reference of the same component, and the group it shows now.
+            current.dotNetRef = dotNetRef;
+            current.last = pinned;
+            current.update();
+            return;
+        }
+
+        const state = { dotNetRef, last: pinned, frame: 0, observer: null, update: null, dispose: null };
+        const check = () => {
+            state.frame = 0;
+            if (!parent.isConnected || parent.clientHeight === 0) {
+                return;
+            }
+
+            const top = parent.getBoundingClientRect().top + parent.clientTop;
+            let group = null;
+            for (const row of parent.querySelectorAll("[data-mud-group]")) {
+                if (row.closest(".mud-combobox-pinned-group")) {
+                    continue;
+                }
+                if (row.getBoundingClientRect().bottom > top + 0.5) {
+                    group = row.getAttribute("data-mud-group") || null;
+                    break;
+                }
+            }
+
+            if (group === state.last) {
+                return;
+            }
+            state.last = group;
+            state.dotNetRef.invokeMethodAsync("SetPinnedGroupAsync", group).catch(() => state.dispose());
+        };
+        state.update = () => {
+            if (!state.frame) {
+                state.frame = requestAnimationFrame(check);
+            }
+        };
+        state.dispose = () => {
+            parent.removeEventListener("scroll", state.update);
+            state.observer.disconnect();
+            cancelAnimationFrame(state.frame);
+            parent._groupPin = null;
+        };
+
+        parent.addEventListener("scroll", state.update, { passive: true });
+        state.observer = new MutationObserver(state.update);
+        state.observer.observe(parent, { childList: true, subtree: true });
+        parent._groupPin = state;
+        state.update();
+    }
+
+    unobserveGroupPin(parentId) {
+        const parent = document.getElementById(parentId);
+        if (parent && parent._groupPin) {
+            parent._groupPin.dispose();
+        }
+    }
 };
 window.mudScrollManagerExtended = new MudScrollManagerExtended();
 
@@ -175,7 +258,7 @@ window.mudScrollManagerExtended = new MudScrollManagerExtended();
     let lastWheel = 0;
     let lastEdgeWheel = 0;
 
-    // Like the cursor keys, the start and end wrap around: scrolling past one edge continues at the other. WrapMouseWheel turns it off (data-mud-wheel-wrap="false").
+    // Like the cursor keys, the start and end wrap around: scrolling past one edge continues at the other. WrapMouseWheel turns it on (data-mud-wheel-wrap="true").
     // A mouse notch wraps at once. Trackpad momentum would cycle through the list, so a trackpad gesture wraps only after a pause.
     const wrapAtEdge = (e, el, dir, now, paused) => {
         const notch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 100;
@@ -201,7 +284,7 @@ window.mudScrollManagerExtended = new MudScrollManagerExtended();
         if (!el) {
             // The dropdown list scrolls natively, only its edges are taken over.
             const list = e.target instanceof Element ? e.target.closest(".mud-combobox-list") : null;
-            if (list && list.dataset.mudWheelWrap !== "false" && list.scrollHeight > list.clientHeight && (dir > 0 ? list.scrollTop + list.clientHeight >= list.scrollHeight - 1 : list.scrollTop <= 0)) {
+            if (list && list.dataset.mudWheelWrap === "true" && list.scrollHeight > list.clientHeight && (dir > 0 ? list.scrollTop + list.clientHeight >= list.scrollHeight - 1 : list.scrollTop <= 0)) {
                 e.preventDefault();
                 wrapAtEdge(e, list, dir, now, paused);
             }
@@ -222,7 +305,7 @@ window.mudScrollManagerExtended = new MudScrollManagerExtended();
         e.preventDefault();
         if (atEnd) {
             remainder = 0;
-            if (el.dataset.mudWheelWrap !== "false") {
+            if (el.dataset.mudWheelWrap === "true") {
                 wrapAtEdge(e, el, dir, now, paused);
             }
             return;
