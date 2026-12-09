@@ -8,6 +8,9 @@
 }
 
 <CascadingValue Value="this" IsFixed="true">
+    <MudDrawer Class="docs-page-content-navigation-drawer" @bind-Open="_contentDrawerOpen" Breakpoint="Breakpoint.Lg" Anchor="Anchor.End" ClipMode="DrawerClipMode.Always" Elevation="0" Color="Color.Transparent">
+        <MudPageContentNavigation @ref="_contentNavigation" SectionClassSelector="docs-section-anchor" ActivateFirstSectionAsDefault="true" />
+    </MudDrawer>
     <MudContainer Class="py-6 px-0">
         <div class="pt-6 pb-2 d-flex flex-wrap align-center gap-4">
             <MudIconButton Class="ms-2 ms-sm-0" Icon="@Icons.Material.Filled.ArrowBack" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="@(() => NavigationManager.NavigateTo("/"))" />
@@ -75,6 +78,28 @@
 
     private MudExtensionComponentInfo? _component = new();
     bool _firstRender = false;
+    bool _contentDrawerOpen = true;
+    MudPageContentNavigation? _contentNavigation;
+    readonly Queue<(string Title, string Id)> _pendingSections = new();
+
+    // Example cards register themselves, so the content navigation on the right lists them.
+    internal void AddSection(string title, string id)
+    {
+        _pendingSections.Enqueue((title, id));
+        FlushSections();
+    }
+
+    private void FlushSections()
+    {
+        if (_contentNavigation == null)
+            return;
+
+        while (_pendingSections.TryDequeue(out var section))
+        {
+            if (!_contentNavigation.Sections.Any(x => x.Id == section.Id))
+                _contentNavigation.AddSection(section.Title, section.Id, forceUpdate: true);
+        }
+    }
 
     protected override void OnParametersSet()
     {
@@ -85,6 +110,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+        FlushSections();
         if (firstRender)
         {
             _firstRender = true;

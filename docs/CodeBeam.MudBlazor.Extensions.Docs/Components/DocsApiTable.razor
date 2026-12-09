@@ -1,12 +1,14 @@
 ﻿@namespace MudExtensions.Docs.Components
-@using System.Text.RegularExpressions
 @using System.Reflection
 
+<MudTextField T="string" @bind-Value="_search" Immediate DebounceInterval="300" Class="mb-2" Margin="Margin.Dense"
+              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable Placeholder="Search members" />
+
 <MudText Class="my-2" Color="Color.Secondary" Typo="Typo.h6">Parameters</MudText>
-<MudTable Class="docs-api-table" Items="@(SafeProperties)" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeProperties)" Filter="FilterProperty" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
-        <MudTh>Name</MudTh>
-        <MudTh>Type</MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<PropertyInfo, object>(x => x.Name))" InitialDirection="SortDirection.Ascending">Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<PropertyInfo, object>(x => DocUtilities.GetFriendlyTypeName(x.PropertyType)))">Type</MudTableSortLabel></MudTh>
         <MudTh>Default</MudTh>
         <MudTh>Description</MudTh>
     </HeaderContent>
@@ -22,10 +24,10 @@
 </MudTable>
 
 <MudText Class="mt-8 mb-2" Color="Color.Secondary" Typo="Typo.h6">Events</MudText>
-<MudTable Class="docs-api-table" Items="@(SafeEventProperties)" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeEventProperties)" Filter="FilterProperty" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
-        <MudTh>Name</MudTh>
-        <MudTh>Type</MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<PropertyInfo, object>(x => x.Name))" InitialDirection="SortDirection.Ascending">Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<PropertyInfo, object>(x => DocUtilities.GetFriendlyTypeName(x.PropertyType)))">Type</MudTableSortLabel></MudTh>
         <MudTh>Description</MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -39,10 +41,10 @@
 </MudTable>
 
 <MudText Class="mt-8 mb-2" Color="Color.Secondary" Typo="Typo.h6">Methods</MudText>
-<MudTable Class="docs-api-table" Items="@(SafeMethods)" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeMethods)" Filter="FilterMethod" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
-        <MudTh>Name</MudTh>
-        <MudTh>Return Type</MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<MethodInfo, object>(x => x.Name))" InitialDirection="SortDirection.Ascending">Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<MethodInfo, object>(x => DocUtilities.GetFriendlyTypeName(x.ReturnType)))">Return Type</MudTableSortLabel></MudTh>
         <MudTh>Description</MudTh>
     </HeaderContent>
     <RowTemplate>
