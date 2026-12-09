@@ -1,96 +1,62 @@
-﻿using System.Collections.Concurrent;
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text;
-using System.Xml;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace MudExtensions.Docs.Services
 {
-    // One instance is shared by every table (and every circuit), so it is read-only after construction.
     public class SimpleXmlDocReader
     {
-        private static readonly ConcurrentDictionary<MemberInfo, string> _memberNames = new();
-
-        private readonly Dictionary<string, string> _summaries = new();
+        private readonly Dictionary<string, string> _summaries;
 
         public SimpleXmlDocReader(string xmlContent)
         {
-            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-            using var text = new StringReader(xmlContent);
-            using var reader = XmlReader.Create(text, settings);
-            var sb = new StringBuilder();
+            var doc = XDocument.Parse(xmlContent);
 
-            // Members are read one at a time, so the whole document is never held in memory as a tree.
-            reader.MoveToContent();
-            while (!reader.EOF)
-            {
-                if (reader.NodeType != XmlNodeType.Element || reader.Name != "member")
-                {
-                    reader.Read();
-                    continue;
-                }
+            _summaries = doc.Descendants("member")
+                .Where(m => m.Attribute("name") != null)
+                .ToDictionary(
+                    m => m.Attribute("name")!.Value,
+                    m => CleanSummaryText(m.Element("summary"))
+                );
+        }
 
-                var member = (XElement)XNode.ReadFrom(reader);
-                var name = (string?)member.Attribute("name");
-                var summary = member.Element("summary");
-                if (name == null || summary == null)
-                    continue;
+        private static string CleanSummaryText(XElement? summary)
+        {
+            if (summary == null)
+                return "";
 
-                sb.Clear();
-                AppendNodes(sb, summary.Nodes());
-                if (sb.Length > 0 && sb[^1] == ' ')
-                    sb.Length--;
-
-                // Members without a summary are left out; GetSummary returns null for them.
-                if (sb.Length > 0)
-                    _summaries[name] = sb.ToString();
-            }
+            // Collapse the line breaks and indentation of the XML into single spaces.
+            return Regex.Replace(RenderNodes(summary.Nodes()), @"\s+", " ").Trim();
         }
 
         // Element.Value drops tags without text such as <see cref="..." />, so inline tags are rendered by hand.
-        private static void AppendNodes(StringBuilder sb, IEnumerable<XNode> nodes)
+        private static string RenderNodes(IEnumerable<XNode> nodes)
         {
+            var sb = new StringBuilder();
             foreach (var node in nodes)
             {
                 switch (node)
                 {
                     case XText text:
-                        AppendCollapsed(sb, text.Value);
+                        sb.Append(text.Value);
                         break;
                     case XElement element when element.Name.LocalName is "see" or "seealso":
-                        AppendCollapsed(sb, (string?)element.Attribute("langword")
-                                            ?? ShortCrefName((string?)element.Attribute("cref"))
-                                            ?? (string?)element.Attribute("href")
-                                            ?? element.Value);
+                        sb.Append(element.Attribute("langword")?.Value
+                                  ?? ShortCrefName(element.Attribute("cref")?.Value)
+                                  ?? element.Attribute("href")?.Value
+                                  ?? element.Value);
                         break;
                     case XElement element when element.Name.LocalName is "paramref" or "typeparamref":
-                        AppendCollapsed(sb, (string?)element.Attribute("name"));
+                        sb.Append(element.Attribute("name")?.Value);
                         break;
                     case XElement element:
-                        AppendNodes(sb, element.Nodes());
+                        sb.Append(RenderNodes(element.Nodes()));
                         break;
                 }
             }
-        }
 
-        // Collapses the line breaks and indentation of the XML into single spaces and drops leading whitespace.
-        private static void AppendCollapsed(StringBuilder sb, string? text)
-        {
-            if (text == null)
-                return;
-
-            foreach (var c in text)
-            {
-                if (char.IsWhiteSpace(c))
-                {
-                    if (sb.Length > 0 && sb[^1] != ' ')
-                        sb.Append(' ');
-                }
-                else
-                {
-                    sb.Append(c);
-                }
-            }
+            return sb.ToString();
         }
 
         // "P:Ns.Type`1.Prop" and "M:Ns.Type.Method(System.String)" become "Prop" and "Method".
@@ -99,108 +65,92 @@ namespace MudExtensions.Docs.Services
             if (string.IsNullOrWhiteSpace(cref))
                 return null;
 
-            var name = cref.AsSpan();
-            if (name.Length > 1 && name[1] == ':')
-                name = name[2..];
-
-            var paren = name.IndexOf('(');
-            if (paren >= 0)
-                name = name[..paren];
-
-            // Generic arguments such as {System.String} contain dots of their own.
-            var brace = name.IndexOf('{');
-            if (brace >= 0)
-                name = name[..brace];
-
+            var name = cref.Length > 1 && cref[1] == ':' ? cref[2..] : cref;
+            name = Regex.Replace(name, @"\(.*\)", "");
+            name = Regex.Replace(name, @"\{.*\}", "");
             name = name[(name.LastIndexOf('.') + 1)..];
             var backtick = name.IndexOf('`');
-            return (backtick > 0 ? name[..backtick] : name).ToString();
+            return backtick > 0 ? name[..backtick] : name;
         }
 
-        public string? GetSummary(MemberInfo member) => GetSummary(GetMemberName(member));
-
-        public string? GetSummary(string memberName) =>
-            _summaries.TryGetValue(memberName, out var summary) ? summary : null;
-
-        public static string GetMemberName(MemberInfo member) => _memberNames.GetOrAdd(member, BuildMemberName);
-
-        private static string BuildMemberName(MemberInfo member)
-        {
-            var sb = new StringBuilder();
-
-            switch (member.MemberType)
-            {
-                case MemberTypes.TypeInfo or MemberTypes.NestedType:
-                    sb.Append("T:");
-                    AppendTypeName(sb, (Type)member);
-                    break;
-                case MemberTypes.Property:
-                    sb.Append("P:");
-                    AppendTypeName(sb, member.DeclaringType!);
-                    sb.Append('.').Append(member.Name);
-                    break;
-                case MemberTypes.Method:
-                    sb.Append("M:");
-                    AppendTypeName(sb, member.DeclaringType!);
-                    sb.Append('.').Append(member.Name);
-                    AppendMethodParameters(sb, (MethodInfo)member);
-                    break;
-                default:
-                    return member.Name;
-            }
-
-            return sb.ToString();
-        }
-
-        // The definition's full name already has the XML doc form of generic types (Namespace.Type`1).
-        private static void AppendTypeName(StringBuilder sb, Type type) =>
-            sb.Append(type.IsGenericType ? type.GetGenericTypeDefinition().FullName : type.FullName);
-
-        private static void AppendMethodParameters(StringBuilder sb, MethodInfo method)
-        {
-            var parameters = method.GetParameters();
-            if (parameters.Length == 0)
-                return;
-
-            sb.Append('(');
-            for (var i = 0; i < parameters.Length; i++)
-            {
-                if (i > 0)
-                    sb.Append(',');
-                AppendParameterType(sb, parameters[i].ParameterType);
-            }
-
-            sb.Append(')');
-        }
-
-        // Generic format: Namespace.Type`1[System.String]; XML doc: Namespace.Type{System.String}
-        private static void AppendParameterType(StringBuilder sb, Type type)
+        private static string GetParameterTypeName(Type type)
         {
             if (type.IsGenericType)
             {
-                var name = type.GetGenericTypeDefinition().FullName!;
-                var backtick = name.IndexOf('`');
-                sb.Append(backtick >= 0 ? name.AsSpan(0, backtick) : name).Append('{');
+                var mainType = type.GetGenericTypeDefinition().FullName;
+                var genericArgs = type.GetGenericArguments().Select(GetParameterTypeName);
+                // Generic format: Namespace.Type`1[System.String]
+                // XML doc: Namespace.Type{System.String}
+                mainType = mainType?.Split('`')[0] ?? "";
+                return $"{mainType}{{{string.Join(",", genericArgs)}}}";
+            }
 
-                var args = type.GetGenericArguments();
-                for (var i = 0; i < args.Length; i++)
-                {
-                    if (i > 0)
-                        sb.Append(',');
-                    AppendParameterType(sb, args[i]);
-                }
+            // Array tipi için []
+            if (type.IsArray)
+            {
+                return $"{GetParameterTypeName(type.GetElementType()!)}[]";
+            }
 
-                sb.Append('}');
-            }
-            else if (type.IsArray)
-            {
-                AppendParameterType(sb, type.GetElementType()!);
-                sb.Append("[]");
-            }
-            else
-            {
-                sb.Append(type.FullName);
-            }
+            return type.FullName ?? type.Name;
         }
+
+        public string? GetSummary(MemberInfo member)
+        {
+            var memberName = GetMemberName(member);
+            return _summaries.TryGetValue(memberName, out var summary) ? summary : null;
+        }
+
+        public string? GetSummary(string memberName)
+        {
+            return _summaries.TryGetValue(memberName, out var var) ? var : null;
+        }
+
+        public static string GetMemberName(MemberInfo member)
+        {
+            return member.MemberType switch
+            {
+                MemberTypes.TypeInfo or MemberTypes.NestedType => $"T:{FormatTypeName((Type)member)}",
+                MemberTypes.Property => $"P:{FormatTypeName(member.DeclaringType!)}.{member.Name}",
+                MemberTypes.Method => $"M:{FormatTypeName(member.DeclaringType!)}.{member.Name}{FormatMethodParameters((MethodInfo)member)}",
+                _ => member.Name
+            };
+        }
+
+        private static string FormatTypeName(Type type)
+        {
+            if (type.IsGenericType)
+            {
+                var baseName = type.FullName?.Split('`')[0]; // Remove `1, `2 etc.
+                var argCount = type.GetGenericArguments().Length;
+                return $"{baseName}`{argCount}";
+            }
+
+            return type.FullName!;
+        }
+
+        private static string FormatMethodParameters(MethodInfo method)
+        {
+            var parameters = method.GetParameters();
+            if (parameters.Length == 0) return "";
+
+            var formatted = string.Join(",", parameters.Select(p => FormatParameterType(p.ParameterType)));
+            return $"({formatted})";
+        }
+
+        private static string FormatParameterType(Type type)
+        {
+            if (type.IsGenericType)
+            {
+                var genericTypeName = type.GetGenericTypeDefinition().FullName!.Split('`')[0];
+                var args = string.Join(",", type.GetGenericArguments().Select(FormatParameterType));
+                return $"{genericTypeName}{{{args}}}";
+            }
+
+            if (type.IsArray)
+                return $"{FormatParameterType(type.GetElementType()!)}[]";
+
+            return type.FullName!;
+        }
+
     }
 }
