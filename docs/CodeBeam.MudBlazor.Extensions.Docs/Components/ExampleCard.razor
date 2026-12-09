@@ -3,7 +3,8 @@
 @inject NavigationManager NavigationManager
 @inject IJsApiService JSApiService
 
-<a id="@AnchorId" class="docs-section-anchor my-16"><MudDivider Class="my-16"></MudDivider></a>
+<MudDivider Class="my-16"></MudDivider>
+<a id="@AnchorId" class="docs-section-anchor"></a>
 
 @if (HasExpansionPanel)
 {
@@ -151,14 +152,3 @@ else
         Snackbar.Add("Example code copied.", Severity.Info);
     }
 }
-
-<style>
-    .docs-section-anchor {
-        scroll-margin-top: 65px;
-    }
-
-    .example-card-text {
-        color: var(--mud-palette-secondary);
-        transition: color 1s;
-    }
-</style>

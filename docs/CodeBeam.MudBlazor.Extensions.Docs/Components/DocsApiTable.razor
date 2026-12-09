@@ -1,7 +1,5 @@
 ﻿@namespace MudExtensions.Docs.Components
-@using System.Text.RegularExpressions
 @using System.Reflection
-@inject HttpClient Http
 
 <MudTextField T="string" @bind-Value="_search" Immediate DebounceInterval="300" Class="mb-2" Margin="Margin.Dense"
               Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable Placeholder="Search members" />
@@ -16,13 +14,9 @@
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
-        <MudTd DataLabel="Type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</code></MudTd>
-        <MudTd DataLabel="Default" Class="docs-api-default">
-            <code class="docs-api-code">@DefaultValue(context)</code>
-        </MudTd>
-        <MudTd DataLabel="Description" Class="docs-api-description">
-            @(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")
-        </MudTd>
+        <MudTd DataLabel="Type" Class="docs-api-type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</code></MudTd>
+        <MudTd DataLabel="Default" Class="docs-api-default"><code class="docs-api-code">@DefaultValue(context)</code></MudTd>
+        <MudTd DataLabel="Description" Class="docs-api-description">@Description(context)</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         No specific items.
@@ -38,8 +32,8 @@
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
-        <MudTd DataLabel="Type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</code></MudTd>
-        <MudTd DataLabel="Description" Class="docs-api-description">@(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")</MudTd>
+        <MudTd DataLabel="Type" Class="docs-api-type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</code></MudTd>
+        <MudTd DataLabel="Description" Class="docs-api-description">@Description(context)</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         No specific items.
@@ -55,54 +49,14 @@
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
-        <MudTd DataLabel="Return Type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.ReturnType)</code></MudTd>
-        <MudTd DataLabel="Description" Class="docs-api-description">@(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")</MudTd>
+        <MudTd DataLabel="Return Type" Class="docs-api-type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.ReturnType)</code></MudTd>
+        <MudTd DataLabel="Description" Class="docs-api-description">@Description(context)</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         No specific items.
     </NoRecordsContent>
 </MudTable>
 
-
-<style>
-    .docs-api-table .mud-table-root {
-        width: 100%;
-    }
-
-    .docs-api-table .mud-table-cell {
-        white-space: normal;
-        overflow-wrap: break-word;
-    }
-
-    .docs-api-table .mud-table-cell:first-child {
-        white-space: nowrap;
-        overflow-wrap: normal;
-    }
-
-    .docs-api-table .docs-api-description {
-        white-space: pre-line;
-        overflow-wrap: anywhere;
-    }
-
-    /* A long default value wraps, but the column never gets narrower than a short one like "null". */
-    .docs-api-table .docs-api-default {
-        min-width: 6rem;
-        max-width: 18rem;
-        overflow-wrap: anywhere;
-    }
-
-    .docs-api-table .docs-api-code {
-        font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-        font-size: 0.85em;
-        padding: 1px 4px;
-        border-radius: var(--mud-default-borderradius);
-        background-color: var(--mud-palette-background-gray);
-    }
-
-    .docs-api-table .docs-api-name {
-        font-weight: 500;
-    }
-</style>
 
 @if (Component?.RelatedComponents != null)
 {
@@ -114,154 +68,3 @@
     }
 }
 
-@code {
-    [Parameter] public Type? Type { get; set; }
-    [Parameter] public MudExtensionComponentInfo? Component { get; set; }
-
-    // private SimpleXmlDocReader? _docReader;
-    private readonly Dictionary<string, SimpleXmlDocReader> _docReaders = new();
-
-    private List<string> _excludedMethods = new()
-    {
-        "SetParametersAsync", "Equals", "GetHashCode", "GetType", "ToString"
-    };
-
-    private Type? SafeComponentType =>
-        (Type?.IsGenericTypeDefinition == true)
-            ? Type?.MakeGenericType(Type.GetGenericArguments().Select(_ => typeof(string)).ToArray())
-            : Type;
-
-    private IEnumerable<PropertyInfo> SafeProperties =>
-        SafeComponentType?.GetProperties()
-            .Where(x => !x.PropertyType.Name.Contains("EventCallback") &&
-                        x.Name != "FieldId" && x.Name != "UserAttributes")
-            .OrderBy(x => x.Name) ?? Enumerable.Empty<PropertyInfo>();
-
-    private IEnumerable<PropertyInfo> SafeEventProperties =>
-        SafeComponentType?.GetProperties()
-            .Where(x => x.PropertyType.Name.Contains("EventCallback"))
-            .OrderBy(x => x.Name) ?? Enumerable.Empty<PropertyInfo>();
-
-    private IEnumerable<MethodInfo> SafeMethods =>
-        SafeComponentType?.GetMethods()
-            .Where(x => !_excludedMethods.Contains(x.Name) &&
-                        Regex.IsMatch(x.Name[0].ToString(), "[A-Z]"))
-            .OrderBy(x => x.Name) ?? Enumerable.Empty<MethodInfo>();
-
-    private string? _search;
-    private object? _defaultInstance;
-    private Type? _defaultInstanceType;
-
-    private bool Matches(string name, string? summary) =>
-        string.IsNullOrWhiteSpace(_search) ||
-        name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
-        (summary?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false);
-
-    private bool FilterProperty(PropertyInfo property) =>
-        Matches(property.Name, GetDocReaderFor(property.DeclaringType!)?.GetSummary(property));
-
-    private bool FilterMethod(MethodInfo method) =>
-        Matches(method.Name, GetDocReaderFor(method.DeclaringType!)?.GetSummary(method));
-
-    // Inherited members get a tooltip that tells where they come from.
-    private RenderFragment MemberName(MemberInfo member) => builder =>
-    {
-        if (member.DeclaringType != null && member.DeclaringType != SafeComponentType)
-        {
-            builder.OpenComponent<MudTooltip>(0);
-            builder.AddAttribute(1, nameof(MudTooltip.Text), "From " + DocUtilities.GetFriendlyTypeName(member.DeclaringType));
-            builder.AddAttribute(2, nameof(MudTooltip.ChildContent), (RenderFragment)(inner => AddCode(inner, member.Name)));
-            builder.CloseComponent();
-        }
-        else
-        {
-            AddCode(builder, member.Name);
-        }
-    };
-
-    private static void AddCode(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, string text)
-    {
-        builder.OpenElement(0, "code");
-        builder.AddAttribute(1, "class", "docs-api-code");
-        builder.AddContent(2, text);
-        builder.CloseElement();
-    }
-
-    private string? DefaultValue(PropertyInfo property)
-    {
-        if (_defaultInstanceType != SafeComponentType)
-        {
-            _defaultInstance = TryCreateInstance(SafeComponentType);
-            _defaultInstanceType = SafeComponentType;
-        }
-
-        return _defaultInstance != null ? property.GetValue(_defaultInstance)?.ToString() ?? "null" : "null";
-    }
-
-    private object? TryCreateInstance(Type? type)
-    {
-        try
-        {
-            return (type?.ContainsGenericParameters == false)
-                ? Activator.CreateInstance(type)
-                : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private SimpleXmlDocReader? GetDocReaderFor(Type memberType)
-    {
-        var asmName = memberType.Assembly.GetName().Name;
-
-        return asmName switch
-        {
-            "CodeBeam.MudBlazor.Extensions" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.xml"),
-            "CodeBeam.MudBlazor.Extensions.Qr" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.Qr.xml"),
-            "CodeBeam.MudBlazor.Extensions.Code" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.Code.xml"),
-            "CodeBeam.MudBlazor.Extensions.CsvMapper" => _docReaders.GetValueOrDefault("CodeBeam.MudBlazor.Extensions.CsvMapper.xml"),
-            _ => null
-        };
-    }
-
-    protected override async Task OnInitializedAsync()
-    {
-        var xmlFiles = new[]
-        {
-        "CodeBeam.MudBlazor.Extensions.xml",
-        "CodeBeam.MudBlazor.Extensions.Qr.xml",
-        "CodeBeam.MudBlazor.Extensions.Code.xml",
-        "CodeBeam.MudBlazor.Extensions.CsvMapper.xml"
-    };
-
-        foreach (var file in xmlFiles)
-        {
-            string? xmlContent = null;
-
-            try
-            {
-                if (OperatingSystem.IsBrowser())
-                {
-                    xmlContent = await Http.GetStringAsync(file);
-                }
-                else
-                {
-                    var xmlPath = Path.Combine(AppContext.BaseDirectory, file);
-                    if (File.Exists(xmlPath))
-                        xmlContent = await File.ReadAllTextAsync(xmlPath);
-                }
-
-                if (!string.IsNullOrWhiteSpace(xmlContent))
-                {
-                    _docReaders[file] = new SimpleXmlDocReader(xmlContent);
-                }
-            }
-            catch
-            {
-                
-            }
-        }
-    }
-}
