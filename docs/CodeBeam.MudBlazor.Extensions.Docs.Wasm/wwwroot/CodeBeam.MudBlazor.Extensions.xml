@@ -509,7 +509,7 @@
             A row of the grouped list: a group header, or the value of an item.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBox`1.CollectionRow.#ctor(System.Boolean,`0,System.String,System.Collections.Generic.IReadOnlyList{`0},System.Boolean,System.Boolean)">
+        <member name="M:MudExtensions.MudComboBox`1.CollectionRow.#ctor(System.Boolean,`0,System.String,System.Collections.Generic.IReadOnlyList{`0},System.Boolean,System.Boolean,System.String)">
             <summary>
             A row of the grouped list: a group header, or the value of an item.
             </summary>
@@ -565,6 +565,14 @@
             The rows to render when <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> is set: the eligible values, ordered by group, each group preceded by its header.
             A group without eligible values has no header.
             </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.SetGroupExpanded(System.String,System.Boolean)">
+            <summary>
+            Expands or collapses the <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> group with the name, like a click on its header. Works only if <see cref="P:MudExtensions.MudComboBox`1.GroupExpandable"/> is true.
+            While the combobox filters, the groups are shown expanded.
+            </summary>
+            <param name="group">The name of the group.</param>
+            <param name="expanded">True to expand the group, false to collapse it.</param>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetOrderedEligibleValues">
             <summary>
@@ -655,6 +663,11 @@
             <summary>
             CSS styles for the clear button wrapper.
             A modal overlay covers the input, so while the menu is open the button is raised above the overlay to stay hoverable and clickable.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.SetPinnedGroupAsync(System.String)">
+            <summary>
+            Called by the script with the group of the first visible row of a virtualized grouped list, null when it has none.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Editable">
@@ -780,6 +793,20 @@
             <summary>
             If true the active (highlighted) item is selected when the Tab key is pressed in the open menu. With MultiSelection the item is added, never removed. Default is false.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.WrapKeyboardNavigation">
+            <summary>
+            If true, the cursor keys (and Page Up/Down) continue at the other end of the list after the first or last item: up from the first item goes to the last one, and down from the last item goes to the first. Default is false.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.WrapMouseWheel">
+            <summary>
+            If true, the mouse wheel continues at the other end after the start or end of the item list or of the height-limited selected values (see <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/>) is reached. Default is false.
+            </summary>
+            <remarks>
+            A mouse wheel notch wraps at once. A trackpad gesture wraps only after a pause, so its momentum does not cycle through the list.
+            When false, the item list lets the page scroll at its ends, and the selected values keep the page still.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.HighlightFirstItemOnOpen">
             <summary>
@@ -1046,13 +1073,13 @@
             <summary>
             Set the anchor origin point to determine where the popover will open from.
             </summary>
-            <remarks>The default is <see cref="F:MudBlazor.Origin.BottomCenter"/></remarks>
+            <remarks>The default is <see cref="F:MudBlazor.Origin.BottomLeft"/></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.TransformOrigin">
             <summary>
             Sets the transform origin point for the popover.
             </summary>
-            <remarks>The default is <see cref="F:MudBlazor.Origin.TopCenter"/></remarks>
+            <remarks>The default is <see cref="F:MudBlazor.Origin.TopLeft"/></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Strict">
             <summary>
@@ -1085,12 +1112,6 @@
             <summary>
             If true, the search-box has a clear icon.
             </summary>
-        </member>
-        <member name="P:MudExtensions.MudComboBox`1.LockScroll">
-            <summary>
-            If true, prevent scrolling while dropdown is open.
-            </summary>
-            <remarks>The default is <c>true</c></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.OnClearButtonClick">
             <summary>
@@ -1280,6 +1301,12 @@
             </summary>
             <param name="value">The value of the chip.</param>
             <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.ScrollToItemAsync(`0)">
+            <summary>
+            Scrolls the item with the value to the middle of the open popover, for example after groups were collapsed with <see cref="M:MudExtensions.MudComboBox`1.SetGroupExpanded(System.String,System.Boolean)"/>.
+            </summary>
+            <param name="value">The value of the item.</param>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.OpenMenu">
             <summary>
