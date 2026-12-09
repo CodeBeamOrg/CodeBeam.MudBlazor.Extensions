@@ -59,20 +59,32 @@
 
             @* The popover is always open and mounted, so the items exist while the menu is closed (keyboard, chips, scrolling). It is hidden with PopoverClassname when _isOpen is false. *@
             @* The popover content is rendered by the popover provider, so the items get the combobox from this cascading value. *@
-            <MudPopover Open MaxHeight=@MaxHeight AnchorOrigin=@AnchorOrigin TransformOrigin=@TransformOrigin OverflowBehavior=OverflowBehavior.FlipAlways Class=@PopoverClassname RelativeWidth=@RelativeWidth>
+            <MudPopover Open=@(MountPopoverWhenClosed || _isOpen) MaxHeight=@MaxHeight AnchorOrigin=@AnchorOrigin TransformOrigin=@TransformOrigin OverflowBehavior=OverflowBehavior.FlipAlways Class=@PopoverClassname RelativeWidth=@RelativeWidth>
                <CascadingValue Value=@this IsFixed>
-                  <div id=@_popoverId class=@PopoverListClassname style=@PopoverContentStyle>
+                  <div id=@_popoverId class=@PopoverListClassname style=@PopoverContentStyle data-mud-wheel-wrap=@WheelWrapAttribute>
                      @PopoverStartContent
-                     @if (MultiSelection || UsesPopoverSearch)
+                     @if (MultiSelection || UsesPopoverSearch || BeforeItemsTemplate is not null)
                      {
                         @MultiSelectionHeaderContent
                      }
 
                      @ItemsContent
-                     @if (NoItemsContent is not null && !HasEligibleItems())
+                     @if (MoreItemsTemplate is not null && ItemCollection is not null && HasMoreItems)
+                     {
+                        <div class="mud-combobox-more-items">
+                           @MoreItemsTemplate
+                        </div>
+                     }
+                     @if (AfterItemsTemplate is not null && HasEligibleItems())
+                     {
+                        <div class="mud-combobox-after-items" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
+                           @AfterItemsTemplate
+                        </div>
+                     }
+                     @if (NoItemsTemplate is not null && !HasEligibleItems())
                      {
                         <div class="pa-2">
-                           @NoItemsContent
+                           @NoItemsTemplate
                         </div>
                      }
                      @PopoverEndContent
@@ -85,7 +97,7 @@
 </CascadingValue>
 <!-- mousedown instead of click needed to close the menu before OnLostFocus runs -->
 @{var isModal = GetModal();}
-<MudOverlay @key=@_overlayKey Visible=@_isOpen LockScroll=@LockScroll
+<MudOverlay @key=@_overlayKey Visible=@_isOpen LockScroll=@false
             OnClosed=@HandleOverlayCloseAsync @onmousedown=@HandleOverlayCloseAsync
             Modal=@isModal AutoClose="@(!isModal)" />
 
@@ -132,7 +144,7 @@
 
    // The key recreates the element when the line height changes, so it starts at the top. A kept scroll position would be off the lines of the new presenter until the next wheel step snaps it.
    RenderFragment DataVisualiserContent =>
-       @<div @key="@((InputPresenter, EffectiveChipSize, LimitPresenterHeight, ActiveMaxHeight))" style=@DataVisualiserStyle data-mud-wheel-step="@(EffectivePresenterMaxHeight is null ? null : "true")">
+       @<div @key="@((InputPresenter, EffectiveChipSize, LimitPresenterHeight, ActiveMaxHeight))" class=@DataVisualiserClass style=@DataVisualiserStyle data-mud-wheel-step="@(EffectivePresenterMaxHeight is null ? null : "true")" data-mud-wheel-wrap=@WheelWrapAttribute>
           @if (ShowPlaceholder)
           {
              @PlaceholderContent
@@ -236,19 +248,57 @@
 </text>;
 
 RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="position: sticky; top: 0px; background-color: var(--mud-palette-background); z-index: 2" @onkeydown:stopPropagation>
+   @{
+      // Without a search box in the popover there is nothing to put the checkbox next to, so it stays a row.
+      var rowPosition = SelectAllPosition == SelectAllPosition.NextToSearchBox && !UsesPopoverSearch ? SelectAllPosition.AfterSearchBox : SelectAllPosition;
+      var checkboxNextToSearch = MultiSelection && SelectAll && SelectAllPosition == SelectAllPosition.NextToSearchBox && UsesPopoverSearch;
+   }
+   @if (rowPosition == SelectAllPosition.BeforeSearchBox)
+   {
+      @SelectAllRowContent
+   }
+
    @if (UsesPopoverSearch)
    {
-      <div class="pa-2">
-         <MudTextFieldExtended id="@($"{_elementId}-autocomplete")" @ref=@_searchbox T="string" @bind-Value=@SearchString Margin=Margin.Dense
-                               Variant=Variant.Outlined Immediate OnKeyDown=@SearchBoxHandleKeyDown OnKeyUp=@SearchBoxHandleKeyUp
-                               Clearable=@SearchBoxClearable>
-            <AdornmentEnd>
-               <MudIcon Icon=@Icons.Material.Filled.Search Color=@Color />
-            </AdornmentEnd>
-         </MudTextFieldExtended>
+      <div class="pa-2 d-flex align-center">
+         @if (checkboxNextToSearch)
+         {
+            <div class="d-flex align-center" @onclick="SelectAllClickedAsync" @onclick:stopPropagation>
+               <MudCheckBox Class="me-1" Dense
+                            @bind-Value=@_allSelected @onclick=@SelectAllClickedAsync
+                            IndeterminateIcon=@IndeterminateIcon
+                            Size=@CheckBoxSize
+                            Color=@EffectiveCheckBoxCheckedColor
+                            UnCheckedColor=@EffectiveCheckBoxUnCheckedColor
+                            title=@SelectAllText />
+            </div>
+         }
+         <div class="flex-grow-1">
+            <MudTextFieldExtended id="@($"{_elementId}-autocomplete")" @ref=@_searchbox T="string" @bind-Value=@SearchString Margin=Margin.Dense
+                                  Variant=Variant.Outlined Immediate OnKeyDown=@SearchBoxHandleKeyDown OnKeyUp=@SearchBoxHandleKeyUp
+                                  Clearable=@SearchBoxClearable Placeholder=@SearchBoxPlaceholder>
+               <AdornmentEnd>
+                  <MudIcon Icon=@Icons.Material.Filled.Search Color=@Color />
+               </AdornmentEnd>
+            </MudTextFieldExtended>
+         </div>
       </div>
    }
 
+   @if (rowPosition == SelectAllPosition.AfterSearchBox)
+   {
+      @SelectAllRowContent
+   }
+
+   @if (BeforeItemsTemplate is not null && HasEligibleItems())
+   {
+      <div class="mud-combobox-before-items">
+         @BeforeItemsTemplate
+      </div>
+   }
+</div>;
+
+RenderFragment SelectAllRowContent => @<text>
    @if (MultiSelection && SelectAll)
    {
       <div class=@SelectAllClassname @onclick="SelectAllClickedAsync" @onclick:stopPropagation>
@@ -263,7 +313,7 @@ RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="p
       </div>
       <MudDivider />
    }
-</div>;
+</text>;
 
 RenderFragment? ItemsContent
 {

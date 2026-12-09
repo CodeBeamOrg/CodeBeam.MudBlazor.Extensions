@@ -429,7 +429,8 @@ namespace MudExtensions.UnitTests.Components
             }
             else
             {
-                visualiser.GetAttribute("style").Should().Contain($"max-height: {maxHeight}px").And.Contain("overflow-y: auto");
+                visualiser.GetAttribute("style").Should().Contain($"max-height: {maxHeight}px");
+                visualiser.ClassList.Should().Contain("overflow-y-auto");
             }
         }
 
@@ -553,7 +554,7 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.PresenterMaxHeight, maxHeight)
                     .Add(x => x.SelectedValues, Enumerable.Range(1, 20_000).Select(x => (int?)x).ToHashSet()));
 
-            cut.Markup.Should().Contain(expectedStyle).And.Contain("overflow-y: auto");
+            cut.Markup.Should().Contain(expectedStyle).And.Contain("overflow-y-auto");
             cut.FindAll("span.mud-combobox-presenter-chunk").Count.Should().BeLessThan(200);
         }
 
@@ -569,7 +570,7 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.LimitPresenterHeight, true)
                     .Add(x => x.Value, 15_000));
 
-            cut.Markup.Should().Contain(expectedStyle).And.Contain("overflow-y: auto").And.Contain("data-mud-wheel-step");
+            cut.Markup.Should().Contain(expectedStyle).And.Contain("overflow-y-auto").And.Contain("data-mud-wheel-step");
             cut.Markup.Should().Contain("15000");
         }
 
@@ -611,7 +612,7 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.InputPresenter, presenter)
                     .Add(x => x.SelectedValues, new HashSet<int?>(Enumerable.Range(0, 50_000).Select(x => (int?)x))));
 
-            cut.Markup.Should().Contain("mud-combobox-presenter-chunk").And.Contain("overflow-y: auto");
+            cut.Markup.Should().Contain("mud-combobox-presenter-chunk").And.Contain("overflow-y-auto");
             // bUnit has no layout, so the virtualizer renders about 100 chunks; a real browser renders far fewer.
             cut.FindAll(presenter == ValuePresenter.Chip ? ".mud-chip" : ".mud-combobox-presenter-value").Count.Should().BeLessThan(10_000);
         }
@@ -1433,27 +1434,36 @@ namespace MudExtensions.UnitTests.Components
             _provider.WaitForAssertion(() => RenderedItemTexts("div.mud-combobox-item.mud-combobox-item-hilight").Should().Equal("1"));
         }
 
-        /// <summary>An editable single combobox without text keeps its label at rest, so the label does not float while the input has the focus.</summary>
-        [TestCase(true, null, false, true)]
-        [TestCase(false, null, false, false)]
-        [TestCase(true, "Type here", false, false)]
-        [TestCase(true, null, true, false)]
-        public void EditableLabelKeepsAtRestOnlyWithoutPlaceholderOrShrink(bool editable, string? placeholder, bool shrink, bool expected)
+        /// <summary>Without WrapKeyboardNavigation the cursor keys stop at the first and the last item.</summary>
+        [TestCase(ItemsMode.ChildContent, "ArrowUp", 1)]
+        [TestCase(ItemsMode.ItemCollection, "ArrowUp", 1)]
+        [TestCase(ItemsMode.ChildContent, "ArrowDown", 5)]
+        [TestCase(ItemsMode.ItemCollection, "ArrowDown", 5)]
+        public void ArrowKeysStopAtTheEndsWithoutWrap(ItemsMode mode, string key, int expected)
         {
-            var cut = RenderCombo<MudComboBox<string?>, string?>(ItemsMode.ItemCollection, Words("Foo", "Bar"),
-                p => p.Add(x => x.Editable, editable).Add(x => x.Label, "Label").Add(x => x.Placeholder, placeholder).Add(x => x.ShrinkLabel, shrink));
+            var cut = RenderCombo<KeyboardComboBox, int?>(mode, Range(5), parameters => parameters.Add(x => x.WrapKeyboardNavigation, false));
+            Open(cut);
 
-            (cut.FindAll(".mud-combobox-label-rest").Count > 0).Should().Be(expected);
+            cut.InvokeAsync(() => key == "ArrowUp" ? cut.Instance.ActivateFirstItem() : cut.Instance.ActivateLastItem());
+            cut.InvokeAsync(() => cut.Instance.PressAsync(key));
+            cut.InvokeAsync(() => cut.Instance.PressAsync("Enter"));
+
+            cut.WaitForAssertion(() => cut.Instance.GetState(x => x.Value).Should().Be(expected));
         }
 
-        /// <summary>With multi-selection the search is in the popover and the input never takes the focus, so the label is left alone.</summary>
+        /// <summary>WrapMouseWheel is on by default, and when it is off the list and the limited presenter tell the wheel script.</summary>
         [Test]
-        public void MultiSelectionLabelIsNotKeptAtRest()
+        public void WrapMouseWheelIsExposedToTheWheelScript()
         {
-            var cut = RenderCombo<MudComboBox<string?>, string?>(ItemsMode.ItemCollection, Words("Foo", "Bar"),
-                p => p.Add(x => x.Editable, true).Add(x => x.MultiSelection, true).Add(x => x.Label, "Label"));
+            var wrapping = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(5),
+                parameters => parameters.Add(x => x.LimitPresenterHeight, true).Add(x => x.Value, 1));
+            wrapping.Markup.Should().NotContain("data-mud-wheel-wrap");
+            _provider.Markup.Should().NotContain("data-mud-wheel-wrap");
 
-            cut.FindAll(".mud-combobox-label-rest").Should().BeEmpty();
+            var notWrapping = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(5),
+                parameters => parameters.Add(x => x.WrapMouseWheel, false).Add(x => x.LimitPresenterHeight, true).Add(x => x.Value, 1));
+            notWrapping.FindAll("[data-mud-wheel-step][data-mud-wheel-wrap=false]").Should().ContainSingle();
+            _provider.FindAll(".mud-combobox-list[data-mud-wheel-wrap=false]").Should().NotBeEmpty();
         }
 
         /// <summary>Disabled items get the disabled class.</summary>

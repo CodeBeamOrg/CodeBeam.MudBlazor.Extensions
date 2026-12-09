@@ -3,7 +3,7 @@
 @inject NavigationManager NavigationManager
 @inject IJsApiService JSApiService
 
-<a id="@(AliasName ?? Title?.Replace(" ", "-").Replace("&", "").ToLowerInvariant())" class="my-16"><MudDivider Class="my-16"></MudDivider></a>
+<a id="@AnchorId" class="docs-section-anchor my-16"><MudDivider Class="my-16"></MudDivider></a>
 
 @if (HasExpansionPanel)
 {
@@ -51,7 +51,7 @@ else
                     <MudDivider Class="mud-width-full mt-8" />
                     <MudExpansionPanel Style="background: var(--mud-palette-background)" Text="Code" Gutters="true">
                         <MudCodeViewer Code="@_code"
-                                       Language="CodeLanguage.CSharp"
+                                       Language="CodeLanguage.Razor"
                                        ShowLineNumbers="true"
                                        EnableDefaultBackground="false"
                                        ShowHeader="false" />
@@ -90,6 +90,20 @@ else
     private string _code = string.Empty;
     List<string> _lines = new();
 
+    [CascadingParameter]
+    private ExamplePage? Page { get; set; }
+
+    private string? AnchorId => AliasName ?? Title?.Replace(" ", "-").Replace("&", "").ToLowerInvariant();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (firstRender && Page != null && !string.IsNullOrWhiteSpace(Title) && !string.IsNullOrWhiteSpace(AnchorId))
+        {
+            Page.AddSection(Title, AnchorId);
+        }
+    }
+
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
@@ -122,7 +136,7 @@ else
 
     private async Task CopyExampleLink()
     {
-        await JSApiService.CopyToClipboardAsync(NavigationManager.BaseUri + "mud" + ComponentName?.ToLower().Replace("`1", "") + "#" + (AliasName ?? Title?.Replace(" ", "-").Replace("&", "").ToLowerInvariant()));
+        await JSApiService.CopyToClipboardAsync(NavigationManager.BaseUri + "mud" + ComponentName?.ToLower().Replace("`1", "") + "#" + AnchorId);
         Snackbar.Add("Example link copied.", Severity.Info);
     }
 
@@ -139,6 +153,10 @@ else
 }
 
 <style>
+    .docs-section-anchor {
+        scroll-margin-top: 65px;
+    }
+
     .example-card-text {
         color: var(--mud-palette-secondary);
         transition: color 1s;

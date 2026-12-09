@@ -3,25 +3,24 @@
 @using System.Reflection
 @inject HttpClient Http
 
+<MudTextField T="string" @bind-Value="_search" Immediate DebounceInterval="300" Class="mb-2" Margin="Margin.Dense"
+              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable Placeholder="Search members" />
+
 <MudText Class="my-2" Color="Color.Secondary" Typo="Typo.h6">Parameters</MudText>
-<MudTable Items="@(SafeProperties)" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeProperties)" Filter="FilterProperty" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
-        <MudTh>Name</MudTh>
-        <MudTh>Type</MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<PropertyInfo, object>(x => x.Name))" InitialDirection="SortDirection.Ascending">Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<PropertyInfo, object>(x => DocUtilities.GetFriendlyTypeName(x.PropertyType)))">Type</MudTableSortLabel></MudTh>
         <MudTh>Default</MudTh>
         <MudTh>Description</MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd DataLabel="Name">@context.Name</MudTd>
-        <MudTd DataLabel="Type">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</MudTd>
-        <MudTd DataLabel="Default">
-            @{
-                object? instance = TryCreateInstance(SafeComponentType);
-                string? value = instance != null ? context.GetValue(instance)?.ToString() : "null";
-            }
-            <MudText Typo="Typo.body2">@value</MudText>
+        <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
+        <MudTd DataLabel="Type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</code></MudTd>
+        <MudTd DataLabel="Default" Class="docs-api-default">
+            <code class="docs-api-code">@DefaultValue(context)</code>
         </MudTd>
-        <MudTd DataLabel="Description">
+        <MudTd DataLabel="Description" Class="docs-api-description">
             @(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")
         </MudTd>
     </RowTemplate>
@@ -31,16 +30,16 @@
 </MudTable>
 
 <MudText Class="mt-8 mb-2" Color="Color.Secondary" Typo="Typo.h6">Events</MudText>
-<MudTable Items="@(SafeEventProperties)" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeEventProperties)" Filter="FilterProperty" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
-        <MudTh>Name</MudTh>
-        <MudTh>Type</MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<PropertyInfo, object>(x => x.Name))" InitialDirection="SortDirection.Ascending">Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<PropertyInfo, object>(x => DocUtilities.GetFriendlyTypeName(x.PropertyType)))">Type</MudTableSortLabel></MudTh>
         <MudTh>Description</MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd DataLabel="Name">@context.Name</MudTd>
-        <MudTd DataLabel="Type">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</MudTd>
-        <MudTd DataLabel="Description">@(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")</MudTd>
+        <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
+        <MudTd DataLabel="Type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.PropertyType)</code></MudTd>
+        <MudTd DataLabel="Description" Class="docs-api-description">@(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         No specific items.
@@ -48,16 +47,16 @@
 </MudTable>
 
 <MudText Class="mt-8 mb-2" Color="Color.Secondary" Typo="Typo.h6">Methods</MudText>
-<MudTable Items="@(SafeMethods)" Elevation="0" Hover="true" Dense="true">
+<MudTable Class="docs-api-table" Items="@(SafeMethods)" Filter="FilterMethod" Breakpoint="Breakpoint.Sm" Elevation="0" Hover="true" Dense="true">
     <HeaderContent>
-        <MudTh>Name</MudTh>
-        <MudTh>Return Type</MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<MethodInfo, object>(x => x.Name))" InitialDirection="SortDirection.Ascending">Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="@(new Func<MethodInfo, object>(x => DocUtilities.GetFriendlyTypeName(x.ReturnType)))">Return Type</MudTableSortLabel></MudTh>
         <MudTh>Description</MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd DataLabel="Name">@context.Name</MudTd>
-        <MudTd DataLabel="Return Type">@DocUtilities.GetFriendlyTypeName(context.ReturnType)</MudTd>
-        <MudTd DataLabel="Description">@(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")</MudTd>
+        <MudTd DataLabel="Name" Class="docs-api-name">@MemberName(context)</MudTd>
+        <MudTd DataLabel="Return Type"><code class="docs-api-code">@DocUtilities.GetFriendlyTypeName(context.ReturnType)</code></MudTd>
+        <MudTd DataLabel="Description" Class="docs-api-description">@(GetDocReaderFor(context.DeclaringType!)?.GetSummary(context) ?? "—")</MudTd>
     </RowTemplate>
     <NoRecordsContent>
         No specific items.
@@ -65,11 +64,51 @@
 </MudTable>
 
 
+<style>
+    .docs-api-table .mud-table-root {
+        width: 100%;
+    }
+
+    .docs-api-table .mud-table-cell {
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+
+    .docs-api-table .mud-table-cell:first-child {
+        white-space: nowrap;
+        overflow-wrap: normal;
+    }
+
+    .docs-api-table .docs-api-description {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    /* A long default value wraps, but the column never gets narrower than a short one like "null". */
+    .docs-api-table .docs-api-default {
+        min-width: 6rem;
+        max-width: 18rem;
+        overflow-wrap: anywhere;
+    }
+
+    .docs-api-table .docs-api-code {
+        font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+        font-size: 0.85em;
+        padding: 1px 4px;
+        border-radius: var(--mud-default-borderradius);
+        background-color: var(--mud-palette-background-gray);
+    }
+
+    .docs-api-table .docs-api-name {
+        font-weight: 500;
+    }
+</style>
+
 @if (Component?.RelatedComponents != null)
 {
     foreach (var comp in Component.RelatedComponents)
     {
-        <ExampleCard Title="@($"Api - {comp.Name.Replace("`1", "")}")" ComponentName="@Type?.Name.Replace("Mud", "")" AliasName="api" ShowCodeSection="false">
+        <ExampleCard Title="@($"Api - {comp.Name.Replace("`1", "")}")" ComponentName="@Type?.Name.Replace("Mud", "")" AliasName="@($"api-{comp.Name.Replace("`1", "").ToLowerInvariant()}")" ShowCodeSection="false">
             <DocsApiTable Type="comp" />
         </ExampleCard>
     }
@@ -108,6 +147,56 @@
             .Where(x => !_excludedMethods.Contains(x.Name) &&
                         Regex.IsMatch(x.Name[0].ToString(), "[A-Z]"))
             .OrderBy(x => x.Name) ?? Enumerable.Empty<MethodInfo>();
+
+    private string? _search;
+    private object? _defaultInstance;
+    private Type? _defaultInstanceType;
+
+    private bool Matches(string name, string? summary) =>
+        string.IsNullOrWhiteSpace(_search) ||
+        name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+        (summary?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false);
+
+    private bool FilterProperty(PropertyInfo property) =>
+        Matches(property.Name, GetDocReaderFor(property.DeclaringType!)?.GetSummary(property));
+
+    private bool FilterMethod(MethodInfo method) =>
+        Matches(method.Name, GetDocReaderFor(method.DeclaringType!)?.GetSummary(method));
+
+    // Inherited members get a tooltip that tells where they come from.
+    private RenderFragment MemberName(MemberInfo member) => builder =>
+    {
+        if (member.DeclaringType != null && member.DeclaringType != SafeComponentType)
+        {
+            builder.OpenComponent<MudTooltip>(0);
+            builder.AddAttribute(1, nameof(MudTooltip.Text), "From " + DocUtilities.GetFriendlyTypeName(member.DeclaringType));
+            builder.AddAttribute(2, nameof(MudTooltip.ChildContent), (RenderFragment)(inner => AddCode(inner, member.Name)));
+            builder.CloseComponent();
+        }
+        else
+        {
+            AddCode(builder, member.Name);
+        }
+    };
+
+    private static void AddCode(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, string text)
+    {
+        builder.OpenElement(0, "code");
+        builder.AddAttribute(1, "class", "docs-api-code");
+        builder.AddContent(2, text);
+        builder.CloseElement();
+    }
+
+    private string? DefaultValue(PropertyInfo property)
+    {
+        if (_defaultInstanceType != SafeComponentType)
+        {
+            _defaultInstance = TryCreateInstance(SafeComponentType);
+            _defaultInstanceType = SafeComponentType;
+        }
+
+        return _defaultInstance != null ? property.GetValue(_defaultInstance)?.ToString() ?? "null" : "null";
+    }
 
     private object? TryCreateInstance(Type? type)
     {

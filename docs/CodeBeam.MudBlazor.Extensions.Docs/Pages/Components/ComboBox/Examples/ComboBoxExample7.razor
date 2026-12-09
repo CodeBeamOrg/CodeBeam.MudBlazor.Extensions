@@ -2,46 +2,46 @@
 <MudGrid>
     <MudItem xs="12" sm="8" Class="d-flex gap-4 align-center justify-center">
         <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Filled Label="Highlighted" SelectAll=@_selectAll Editable MultiSelection=@_multiselection Modal=@_modal
-                     autocomplete="new-password" Color=@_color Clearable=@_clearable Strict=@_strict Highlight HighlightClass="@(_customHighlightClass ? "mud-theme-primary" : null)" EnableFilter=@_enableFilter>
-            <MudComboBoxItem Value="@("Foo")">Foo</MudComboBoxItem>
-            <MudComboBoxItem Value="@("Bar")">Bar</MudComboBoxItem>
-            <MudComboBoxItem Value="@("Fizz")">Fizz</MudComboBoxItem>
-            <MudComboBoxItem Value="@("Buzz")">Buzz</MudComboBoxItem>
+                     autocomplete="new-password" Color=@_color Clearable=@_clearable Strict=@_strict Highlight HighlightClass=@(_customHighlightClass ? "mud-theme-primary" : null) EnableFilter=@_enableFilter>
+            <MudComboBoxItem Value=@("Foo")>Foo</MudComboBoxItem>
+            <MudComboBoxItem Value=@("Bar")>Bar</MudComboBoxItem>
+            <MudComboBoxItem Value=@("Fizz")>Fizz</MudComboBoxItem>
+            <MudComboBoxItem Value=@("Buzz")>Buzz</MudComboBoxItem>
             @foreach (var state in states)
             {
                 <MudComboBoxItem Value=@state Text=@state>@state</MudComboBoxItem>
             }
         </MudComboBox>
 
-        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Filled Label="With NoItemsContent" SelectAll=@_selectAll Editable MultiSelection=@_multiselection Modal=@_modal
+        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Filled Label="With NoItemsTemplate" SelectAll=@_selectAll Editable MultiSelection=@_multiselection Modal=@_modal
                      autocomplete="new-password" Color=@_color Clearable=@_clearable Strict=@_strict EnableFilter=@_enableFilter>
             <ChildContent>
-                <MudComboBoxItem Value="@("Foo")">Foo</MudComboBoxItem>
-                <MudComboBoxItem Value="@("Bar")">Bar</MudComboBoxItem>
-                <MudComboBoxItem Value="@("Fizz")">Fizz</MudComboBoxItem>
-                <MudComboBoxItem Value="@("Buzz")">Buzz</MudComboBoxItem>
+                <MudComboBoxItem Value=@("Foo")>Foo</MudComboBoxItem>
+                <MudComboBoxItem Value=@("Bar")>Bar</MudComboBoxItem>
+                <MudComboBoxItem Value=@("Fizz")>Fizz</MudComboBoxItem>
+                <MudComboBoxItem Value=@("Buzz")>Buzz</MudComboBoxItem>
                 @foreach (var state in states)
                 {
                     <MudComboBoxItem Value=@state Text=@state>@state</MudComboBoxItem>
                 }
             </ChildContent>
-            <NoItemsContent>
+            <NoItemsTemplate>
                 No Items Found
-            </NoItemsContent>
+            </NoItemsTemplate>
 
         </MudComboBox>
     </MudItem>
 
     <MudItem xs="12" sm="4">
         <MudStack Spacing="4">
-            <MudSelectExtended @bind-Value=@_color ItemCollection="@(Enum.GetValues<Color>())" Variant=Variant.Outlined Label="Color" Margin=Margin.Dense Dense />
-            <MudSwitchM3 @bind-Value=@_multiselection Label="Multiselection" Color=Color.Secondary />
-            <MudSwitchM3 @bind-Value=@_selectAll Label="SelectAll" Color=Color.Secondary />
-            <MudSwitchM3 @bind-Value=@_strict Label="Strict" Color=Color.Secondary />
-            <MudSwitchM3 @bind-Value=@_clearable Label="Clearable" Color=Color.Secondary />
-            <MudSwitchM3 @bind-Value=@_customHighlightClass Label="Custom Highlight" Color=Color.Secondary />
-            <MudSwitchM3 @bind-Value=@_enableFilter Label="Enable Filter" Color=Color.Secondary />
-            <MudSwitchM3 @bind-Value=@_modal Label="Modal" Color=Color.Secondary />
+            <MudSelectExtended @bind-Value=@_color ItemCollection=@(Enum.GetValues<Color>()) Variant=Variant.Outlined Label="Color" Margin=Margin.Dense Dense />
+            <MudSwitch Size=Size.Small @bind-Value=@_multiselection Label="Multiselection" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_selectAll Label="SelectAll" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_strict Label="Strict" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_clearable Label="Clearable" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_customHighlightClass Label="Custom Highlight" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_enableFilter Label="Enable Filter" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_modal Label="Modal" Color=Color.Secondary />
         </MudStack>
     </MudItem>
 </MudGrid>

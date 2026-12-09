@@ -233,9 +233,9 @@ namespace MudExtensions.UnitTests.Components
             comp.WaitForAssertion(() => comp.Instance.CloseCount.Should().Be(1));
         }
 
-        /// <summary>NoItemsContent is rendered when the search text matches no item.</summary>
+        /// <summary>NoItemsTemplate is rendered when the search text matches no item.</summary>
         [Test]
-        public async Task ComboBox_MultiSelectEditable_NoMatchShouldRenderNoItemsContent([Values] ItemsMode mode)
+        public async Task ComboBox_MultiSelectEditable_NoMatchShouldRenderNoItemsTemplate([Values] ItemsMode mode)
         {
             var comp = Render<ComboBoxMultiSelectSearchTest>(mode);
             var combobox = comp.FindComponent<MudComboBox<string>>();

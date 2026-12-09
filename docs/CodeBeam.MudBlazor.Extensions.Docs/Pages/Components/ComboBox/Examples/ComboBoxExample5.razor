@@ -47,7 +47,7 @@
             </MudItem>
 
             <MudItem xs="12">
-                <MudComboBox MultiSelectionTextFunc="@(new Func<List<string>, string>(GetMultiSelectionText))" MultiSelection=@_multiselection @bind-Value=@_value @bind-SelectedValues=@_selectedValues T="string" Label="Text Func" SelectAll=@_selectAll Variant=Variant.Filled Placeholder="Placeholder" Clearable>
+                <MudComboBox MultiSelectionTextFunc=@(new Func<List<string>, string>(GetMultiSelectionText)) MultiSelection=@_multiselection @bind-Value=@_value @bind-SelectedValues=@_selectedValues T="string" Label="Text Func" SelectAll=@_selectAll Variant=Variant.Filled Placeholder="Placeholder" Clearable>
                     @foreach (var item in characters)
                     {
                         <MudComboBoxItem T="string" Value=@item Text=@item>@item</MudComboBoxItem>
@@ -62,8 +62,8 @@
 
     <MudItem xs="12" sm="4">
         <MudStack Spacing="4">
-            <MudSwitchM3 @bind-Value=@_multiselection Label="Multiselection" Color=Color.Secondary />
-            <MudSwitchM3 @bind-Value=@_selectAll Label="SelectAll" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_multiselection Label="Multiselection" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_selectAll Label="SelectAll" Color=Color.Secondary />
         </MudStack>
     </MudItem>
 </MudGrid>
