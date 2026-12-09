@@ -1,5 +1,11 @@
+/* MudPageContentNavigation scrolls with block:"center". The large bottom margin makes the
+   centre of the scroll-snap area fall low, so the anchor ends up ~80px from the viewport top
+   (just below the 65px app bar) instead of in the middle of the page. */
 .docs-section-anchor {
+    display: block;
+    height: 0;
     scroll-margin-top: 65px;
+    scroll-margin-bottom: calc(100vh - 95px);
 }
 
 .example-card-text {
