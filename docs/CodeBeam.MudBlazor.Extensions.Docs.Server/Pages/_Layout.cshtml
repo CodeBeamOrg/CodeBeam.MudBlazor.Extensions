@@ -14,6 +14,15 @@
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
     <link href="_content/CodeBeam.MudBlazor.Extensions/MudExtensions.min.css" rel="stylesheet" />
     <link href="_content/CodeBeam.MudBlazor.Extensions.Code/prism/prism.min.css" rel="stylesheet" />
+    <style>
+        /* Avoids a light flash before MudThemeProvider applies the system dark mode. */
+        @@media (prefers-color-scheme: dark) {
+            html, body {
+                background-color: #32333d;
+                color-scheme: dark;
+            }
+        }
+    </style>
     <component type="typeof(HeadOutlet)" render-mode="ServerPrerendered" />
 </head>
 <body>
