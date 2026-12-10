@@ -336,6 +336,15 @@ namespace MudExtensions
         }
 
         /// <summary>
+        /// Whether the <see cref="GroupBy"/> group with the name is expanded. False for a group that is not shown, for example without <see cref="ItemCollection"/>.
+        /// </summary>
+        /// <param name="group">The name of the group.</param>
+        public bool IsGroupExpanded(string? group)
+        {
+            return group is not null && GetDisplayRows().Any(x => x.IsHeader && x.Header == group && x.Expanded);
+        }
+
+        /// <summary>
         /// The eligible values in the order they are shown, which is the group order when <see cref="GroupBy"/> is set.
         /// </summary>
         IEnumerable<T?> GetOrderedEligibleValues()

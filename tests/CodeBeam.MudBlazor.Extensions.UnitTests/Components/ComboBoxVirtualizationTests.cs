@@ -660,8 +660,8 @@ namespace MudExtensions.UnitTests.Components
 
             _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0));
             // The first value is rendered when the menu opens, so it is scrolled to by element. The last selected value (15000) would be scrolled to by offset.
-            var scrolls = Context.JSInterop.Invocations.Select(x => x.Identifier).ToList();
-            scrolls.Should().Contain("mudScrollManagerExtended.scrollToMiddle").And.NotContain("mudScrollManagerExtended.scrollToOffset");
+            Eventually(() => JsCalls("mudScrollManagerExtended.scrollToMiddle").Should().NotBeEmpty());
+            JsCalls("mudScrollManagerExtended.scrollToOffset").Should().BeEmpty();
         }
 
         /// <summary>The menu opens at the last selected value by default, and at the first selected value when ScrollToLastSelectedOnOpen is false.</summary>
@@ -679,11 +679,13 @@ namespace MudExtensions.UnitTests.Components
             Open(cut);
 
             _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0));
-            var scrolls = Context.JSInterop.Invocations.Select(x => x.Identifier).ToList();
             if (jumpToLast)
-                scrolls.Should().Contain("mudScrollManagerExtended.scrollToOffset");
+                Eventually(() => JsCalls("mudScrollManagerExtended.scrollToOffset").Should().NotBeEmpty());
             else
-                scrolls.Should().Contain("mudScrollManagerExtended.scrollToMiddle").And.NotContain("mudScrollManagerExtended.scrollToOffset");
+            {
+                Eventually(() => JsCalls("mudScrollManagerExtended.scrollToMiddle").Should().NotBeEmpty());
+                JsCalls("mudScrollManagerExtended.scrollToOffset").Should().BeEmpty();
+            }
         }
 
         /// <summary>The item that is scrolled to by a chip click is selected and also gets the keyboard highlight.</summary>
@@ -774,6 +776,101 @@ namespace MudExtensions.UnitTests.Components
                 var call = Context.JSInterop.Invocations.Last(x => x.Identifier == "mudScrollManagerExtended.scrollToMiddle");
                 call.Arguments.Last().Should().Be(headerId);
             });
+        }
+
+        /// <summary>The offset to an unrendered value follows the real item size. Taller items, for example with secondary text, would otherwise land far from the value, further for every item.</summary>
+        [TestCase(48f)]
+        [TestCase(60f)]
+        [TestCase(80f)]
+        public void ScrollToAnUnrenderedValueUsesTheItemSize(float itemSize)
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(20_000),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Virtualize, true)
+                    .Add(x => x.ItemSize, itemSize)
+                    .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 1, 15_000 }));
+            Open(cut);
+            var before = ScrollOffsets().Count;
+
+            cut.FindAll("button.mud-chip").First(x => x.TextContent.Trim() == "15000").Click();
+
+            cut.WaitForAssertion(() => ScrollOffsets().Count.Should().BeGreaterThan(before));
+            // The value 15000 is the row with index 14999 and the list is centered on it: half of the item is below the middle of the popover.
+            var expected = (int)(14_999 * itemSize - cut.Instance.MaxHeight / 2d + itemSize / 2d);
+            ScrollOffsets().Last().Should().Be(expected);
+        }
+
+        /// <summary>A rendered item is centered again after the first scroll, until it stays centered, because the layout around it can still change.</summary>
+        [Test]
+        public void ScrollToARenderedItemCentersItAgainUntilItIsStable()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(50),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Virtualize, true)
+                    .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 3, 5 }));
+
+            cut.FindAll("button.mud-chip").First(x => x.TextContent.Trim() == "3").Click();
+
+            // Without a JS result an attempt counts as centered, so a few attempts end the fine tuning, which then refreshes the virtualized list.
+            Eventually(() => JsCalls("mudScrollManagerExtended.refreshVirtualize").Should().NotBeEmpty());
+            CenterCalls().Count.Should().BeInRange(3, 6);
+            ScrollOffsets().Should().BeEmpty();
+        }
+
+        /// <summary>An item that keeps moving is centered again, beyond the attempts that end the scroll of an item that stays in the middle.</summary>
+        [Test]
+        public void ScrollToARenderedItemKeepsCenteringWhileItMoves()
+        {
+            Context.JSInterop.Setup<int>("mudScrollManagerExtended.centerChild", _ => true).SetResult(12);
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(50),
+                parameters => parameters
+                    .Add(x => x.MultiSelection, true)
+                    .Add(x => x.Virtualize, true)
+                    .Add(x => x.InputPresenter, ValuePresenter.Chip)
+                    .Add(x => x.SelectedValues, new HashSet<int?> { 3, 5 }));
+
+            cut.FindAll("button.mud-chip").First(x => x.TextContent.Trim() == "3").Click();
+
+            Eventually(() => CenterCalls().Count.Should().BeGreaterThan(6));
+        }
+
+        /// <summary>ScrollToItemAsync centers an item of a combobox filled with MudComboBoxItem components again until it stays centered.</summary>
+        [Test]
+        public async Task ScrollToItemCentersAChildItemAgainUntilItIsStable()
+        {
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ChildContent, Range(50));
+            Open(cut);
+            var centerBaseline = CenterCalls().Count;
+            var middleBaseline = JsCalls("mudScrollManagerExtended.scrollToMiddle").Count;
+            var offsetBaseline = JsCalls("mudScrollManagerExtended.scrollToOffset").Count;
+
+            await cut.InvokeAsync(() => cut.Instance.ScrollToItemAsync(30));
+
+            Eventually(() => CenterCalls(centerBaseline).Count.Should().BeGreaterThanOrEqualTo(3));
+            JsCalls("mudScrollManagerExtended.scrollToMiddle", middleBaseline).Should().NotBeEmpty();
+            JsCalls("mudScrollManagerExtended.scrollToOffset", offsetBaseline).Should().BeEmpty();
+        }
+
+        /// <summary>A newer scroll stops the centering of the older one, so the list does not jump between two items.</summary>
+        [Test]
+        public async Task ANewerScrollStopsTheCenteringOfAnOlderScroll()
+        {
+            Context.JSInterop.Setup<int>("mudScrollManagerExtended.centerChild", _ => true).SetResult(12);
+            var cut = RenderCombo<MudComboBox<int?>, int?>(ItemsMode.ItemCollection, Range(50), parameters => parameters.Add(x => x.Virtualize, true));
+            Open(cut);
+            await cut.InvokeAsync(() => cut.Instance.ScrollToItemAsync(10));
+            await cut.InvokeAsync(() => cut.Instance.ScrollToItemAsync(20));
+
+            // A call of the older scroll can still be on its way, so only the calls after a short pause count.
+            Thread.Sleep(150);
+            var later = CenterCalls().Count;
+            Eventually(() => CenterCalls(later).Count.Should().BeGreaterThan(2));
+            var item20 = _provider.FindAll("div.mud-combobox-item").First(x => x.TextContent.Trim() == "20").Id;
+            CenterCalls(later).Select(x => x.Arguments[1]).Distinct().Should().Equal(item20);
         }
 
         /// <summary>A modal overlay covers the input, so the selected values are raised above it while the menu is open. Then a click on another chip reaches the chip instead of closing the menu.</summary>
@@ -946,8 +1043,8 @@ namespace MudExtensions.UnitTests.Components
             cut.FindAll("span.mud-combobox-presenter-value").First(x => x.TextContent == "1").Click();
 
             _provider.WaitForAssertion(() => _provider.FindAll("div.mud-combobox-item").Count.Should().BeGreaterThan(0));
-            var scrolls = Context.JSInterop.Invocations.Select(x => x.Identifier).ToList();
-            scrolls.Should().Contain("mudScrollManagerExtended.scrollToMiddle").And.NotContain("mudScrollManagerExtended.scrollToOffset");
+            Eventually(() => JsCalls("mudScrollManagerExtended.scrollToMiddle").Should().NotBeEmpty());
+            JsCalls("mudScrollManagerExtended.scrollToOffset").Should().BeEmpty();
         }
 
         /// <summary>The text values of a combobox filled with MudComboBoxItem components are clickable as well, and show the text of their item.</summary>
@@ -1053,10 +1150,11 @@ namespace MudExtensions.UnitTests.Components
             return id;
         }
 
-        private List<int> ScrollOffsets() => Context.JSInterop.Invocations
-            .Where(x => x.Identifier == "mudScrollManagerExtended.scrollToOffset")
+        private List<int> ScrollOffsets() => JsCalls("mudScrollManagerExtended.scrollToOffset")
             .Select(x => Convert.ToInt32(x.Arguments[1]))
             .ToList();
+
+        private List<JSRuntimeInvocation> CenterCalls(int skip = 0) => JsCalls("mudScrollManagerExtended.centerChild", skip);
 
         private sealed record Product(int Id, string Name);
 

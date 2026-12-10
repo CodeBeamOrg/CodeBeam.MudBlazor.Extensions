@@ -509,7 +509,7 @@
             A row of the grouped list: a group header, or the value of an item.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBox`1.CollectionRow.#ctor(System.Boolean,`0,System.String,System.Collections.Generic.IReadOnlyList{`0},System.Boolean,System.Boolean,System.String)">
+        <member name="M:MudExtensions.MudComboBox`1.CollectionRow.#ctor(System.Boolean,`0,System.String,System.Collections.Generic.IReadOnlyList{`0},System.Boolean,System.Boolean,System.String,System.Nullable{System.Int32})">
             <summary>
             A row of the grouped list: a group header, or the value of an item.
             </summary>
@@ -550,6 +550,12 @@
             The items of the collection that match the current search, limited to <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/>. This is the collection itself when no filter or limit applies.
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectAllDisplayText">
+            <summary>
+            The text of the Select All option. With <see cref="P:MudExtensions.MudComboBox`1.GroupShowCount"/> and an <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> it shows the number of items, like <c>Select all (187)</c>.
+            While the combobox filters, the number of items that match out of all the items, like <c>Select all (3/187)</c>, because only the matches are selected.
+            </summary>
+        </member>
         <member name="P:MudExtensions.MudComboBox`1.HasMoreItems">
             <summary>
             Whether more items match the search than <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> shows.
@@ -573,6 +579,12 @@
             </summary>
             <param name="group">The name of the group.</param>
             <param name="expanded">True to expand the group, false to collapse it.</param>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.IsGroupExpanded(System.String)">
+            <summary>
+            Whether the <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> group with the name is expanded. False for a group that is not shown, for example without <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>.
+            </summary>
+            <param name="group">The name of the group.</param>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetOrderedEligibleValues">
             <summary>
@@ -797,6 +809,36 @@
             <summary>
             Function to be invoked when checking whether an item should be disabled or not. Works both with renderfragment and ItemCollection approach.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconFunc">
+            <summary>
+            Function to be invoked to get the icon of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>. Return null or an empty string for no icon.
+            Items declared as <see cref="T:MudExtensions.MudComboBoxItem`1"/> use their own <see cref="P:MudExtensions.MudComboBoxItem`1.Icon"/>.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemSecondaryTextFunc">
+            <summary>
+            Function to be invoked to get the secondary text of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>, shown below the text. Return null or an empty string for none.
+            Items declared as <see cref="T:MudExtensions.MudComboBoxItem`1"/> use their own <see cref="P:MudExtensions.MudComboBoxItem`1.SecondaryText"/>.
+            </summary>
+            <remarks>An item with secondary text is taller. With <see cref="P:MudExtensions.MudComboBox`1.Virtualize"/>, set <see cref="P:MudExtensions.MudComboBox`1.ItemSize"/> to match.</remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconColor">
+            <summary>
+            The color of the icons of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> items, see <see cref="P:MudExtensions.MudComboBox`1.ItemIconFunc"/>.
+            </summary>
+            <remarks>Defaults to <see cref="F:MudBlazor.Color.Inherit"/>.</remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconColorFunc">
+            <summary>
+            Function to be invoked to get the icon color of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>. Return null to use <see cref="P:MudExtensions.MudComboBox`1.ItemIconColor"/>.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconSize">
+            <summary>
+            The size of the icons of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> items, see <see cref="P:MudExtensions.MudComboBox`1.ItemIconFunc"/>.
+            </summary>
+            <remarks>Defaults to <see cref="F:MudBlazor.Size.Medium"/>.</remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.TemplateClass">
             <summary>
@@ -1025,6 +1067,13 @@
         <member name="P:MudExtensions.MudComboBox`1.GroupSticky">
             <summary>
             If true, the group headers produced by <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> remain on top until the next header comes to top.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.GroupShowCount">
+            <summary>
+            If true, the group headers produced by <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> show the number of their items, like <c>Europe (26)</c>. While the combobox filters, the number of items that match out of all the items of the group, like <c>Europe (3/26)</c>.
+            Use <see cref="P:MudExtensions.MudComboBoxItemGroup`1.ShowCount"/> for declared groups.
+            The Select All option of an <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> shows the total number of items too, like <c>Select all (187)</c>, or <c>Select all (3/187)</c> while the combobox filters.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.GroupExpandable">
@@ -1589,6 +1638,12 @@
             The text to display
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.SecondaryText">
+            <summary>
+            A second, smaller line of text shown below the text. It is not part of the search.
+            </summary>
+            <remarks>An item with secondary text is taller. With <c>Virtualize</c>, set <see cref="P:MudExtensions.MudComboBox`1.ItemSize"/> to match.</remarks>
+        </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.Value">
             <summary>
             A user-defined option that can be selected
@@ -1598,6 +1653,23 @@
             <summary>
             The content within this item.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.Icon">
+            <summary>
+            The icon shown before the text of the item. Not shown when a disabled or selected item template is used.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.IconColor">
+            <summary>
+            The color of the <see cref="P:MudExtensions.MudComboBoxItem`1.Icon"/>.
+            </summary>
+            <remarks>Defaults to <see cref="F:MudBlazor.Color.Inherit"/>.</remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.IconSize">
+            <summary>
+            The size of the <see cref="P:MudExtensions.MudComboBoxItem`1.Icon"/>.
+            </summary>
+            <remarks>Defaults to <see cref="F:MudBlazor.Size.Medium"/>.</remarks>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.TextColor">
             <summary>
@@ -1714,6 +1786,18 @@
         <member name="P:MudExtensions.MudComboBoxItemGroup`1.Text">
             <summary>
             The text of the group header.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.ShowCount">
+            <summary>
+            If true, the number of items of the group is shown after the text of the header, like <c>Europe (26)</c>.
+            While the combobox filters, it shows the number of items that match out of all the items, like <c>Europe (3/26)</c>.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.TotalCount">
+            <summary>
+            The number of all items of the group, shown while the combobox filters, like <c>Europe (3/26)</c>.
+            By default it is the number of items declared in the group. Set it when the items are not declared inside the group, like the groups of an ItemCollection.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBoxItemGroup`1.ChildContent">
