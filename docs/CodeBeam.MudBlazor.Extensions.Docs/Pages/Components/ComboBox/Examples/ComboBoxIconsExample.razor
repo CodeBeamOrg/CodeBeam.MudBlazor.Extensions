@@ -1,0 +1,58 @@
+@namespace MudExtensions.Docs.Examples
+<MudGrid>
+    <MudItem xs="12" sm="8">
+        <MudStack Spacing="4">
+            <MudComboBox T="string" Label="Item Based" Variant=Variant.Outlined Clearable>
+                @foreach (var entry in _entries)
+                {
+                    <MudComboBoxItem Value=@entry.Name Text=@entry.Name Icon=@entry.Icon IconColor=@entry.Color IconSize=@_iconSize />
+                }
+            </MudComboBox>
+
+            <MudComboBox T="string" Label="Collection Based" Variant=Variant.Outlined Clearable
+                         ItemCollection=@_names
+                         ItemIconFunc=@GetIcon
+                         ItemIconColorFunc=@GetIconColor
+                         ItemIconSize=@_iconSize />
+        </MudStack>
+    </MudItem>
+
+    <MudItem xs="12" sm="4">
+        <MudSelectExtended T="Size" Label="Icon Size" Variant=Variant.Outlined Margin=Margin.Dense Dense
+                           ItemCollection=@(Enum.GetValues<Size>()) @bind-Value=@_iconSize />
+    </MudItem>
+</MudGrid>
+
+@code {
+    record Entry(string Name, string Icon, Color Color);
+
+    Size _iconSize = Size.Medium;
+
+    readonly Entry[] _entries =
+    [
+        new("Home", Icons.Material.Filled.Home, Color.Primary),
+        new("Favorite", Icons.Material.Filled.Favorite, Color.Error),
+        new("Star", Icons.Material.Filled.Star, Color.Warning),
+        new("Settings", Icons.Material.Filled.Settings, Color.Info),
+        new("Done", Icons.Material.Filled.CheckCircle, Color.Success)
+    ];
+
+    string[] _names = [];
+
+    protected override void OnInitialized()
+    {
+        _names = [.. _entries.Select(x => x.Name)];
+    }
+
+    // The Func parameters of a collection based combobox receive the value of each item.
+    string? GetIcon(string? name)
+    {
+        return _entries.FirstOrDefault(x => x.Name == name)?.Icon;
+    }
+
+    // Returning null falls back to ItemIconColor.
+    Color? GetIconColor(string? name)
+    {
+        return _entries.FirstOrDefault(x => x.Name == name)?.Color;
+    }
+}

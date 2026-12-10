@@ -15,7 +15,7 @@
                          IndeterminateIcon=@MudComboBox.IndeterminateIcon
                          Disabled="@(values.Count == 0)" />
         }
-        @Text
+        @HeaderText
         @if (Expandable)
         {
             <MudIcon Class="ms-auto" Icon="@(IsExpanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" />

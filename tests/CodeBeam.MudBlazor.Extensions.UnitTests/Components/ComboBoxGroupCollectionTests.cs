@@ -147,7 +147,16 @@ namespace MudExtensions.UnitTests.Components
 
             Open(cut);
 
-            _provider.Find("div.mud-list-subheader-extended").GetAttribute("style").Should().Contain("top:var(--mud-combobox-sticky-top");
+            var style = _provider.Find("div.mud-list-subheader-extended").GetAttribute("style");
+            if (virtualize)
+            {
+                // The rows of a virtualized list are not sticky, the pinned group header is.
+                style.Should().NotContain("--mud-combobox-sticky-top");
+            }
+            else
+            {
+                style.Should().Contain("top:var(--mud-combobox-sticky-top");
+            }
             Context.JSInterop.VerifyInvoke("mudScrollManagerExtended.observeStickyHeader");
         }
 
@@ -172,6 +181,41 @@ namespace MudExtensions.UnitTests.Components
             Open(cut);
 
             _provider.FindAll("div.mud-list-subheader-extended input[type=checkbox]").Should().BeEmpty();
+        }
+
+        /// <summary>With GroupShowCount the select all text shows the number of items, like the group headers.</summary>
+        [Test]
+        public void SelectAllShouldShowTotalWithGroupShowCount([Values] bool virtualize)
+        {
+            var cut = Render(virtualize, p => p.Add(x => x.MultiSelection, true).Add(x => x.SelectAll, true).Add(x => x.GroupShowCount, true));
+
+            Open(cut);
+
+            _provider.Markup.Should().Contain("Select all (4)");
+        }
+
+        /// <summary>Without GroupShowCount the select all text stays as it is.</summary>
+        [Test]
+        public void SelectAllShouldNotShowTotalWithoutGroupShowCount([Values] bool virtualize)
+        {
+            var cut = Render(virtualize, p => p.Add(x => x.MultiSelection, true).Add(x => x.SelectAll, true));
+
+            Open(cut);
+
+            _provider.Markup.Should().Contain("Select all").And.NotContain("Select all (");
+        }
+
+        /// <summary>While filtering only the matches are selected, so the select all text shows them out of all the items.</summary>
+        [Test]
+        public async Task SelectAllShouldShowMatchesOutOfTotalWhileFiltering([Values] bool virtualize)
+        {
+            var cut = Render(virtualize, p => p.Add(x => x.MultiSelection, true).Add(x => x.SelectAll, true).Add(x => x.GroupShowCount, true).Add(x => x.Editable, true).Add(x => x.EnableFilter, true));
+            Open(cut);
+
+            await cut.InvokeAsync(() => cut.Instance.HandleInternalValueChanged("carrot"));
+            await cut.InvokeAsync(() => cut.Instance.ForceRenderItems());
+
+            _provider.WaitForAssertion(() => _provider.Markup.Should().Contain("Select all (1/4)"));
         }
 
         /// <summary>Clicking the header itself, not only its checkbox, toggles the group.</summary>

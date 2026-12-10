@@ -25,6 +25,22 @@ namespace MudExtensions
         public string? Text { get; set; }
 
         /// <summary>
+        /// If true, the number of items of the group is shown after the text of the header, like <c>Europe (26)</c>.
+        /// While the combobox filters, it shows the number of items that match out of all the items, like <c>Europe (3/26)</c>.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public bool ShowCount { get; set; }
+
+        /// <summary>
+        /// The number of all items of the group, shown while the combobox filters, like <c>Europe (3/26)</c>.
+        /// By default it is the number of items declared in the group. Set it when the items are not declared inside the group, like the groups of an ItemCollection.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public int? TotalCount { get; set; }
+
+        /// <summary>
         /// The items of the group.
         /// </summary>
         [Parameter]
@@ -79,6 +95,22 @@ namespace MudExtensions
 MudComboBox<T>? MudComboBox { get; set; }
 
         bool _expanded;
+
+        // The text of the header, with the number of items when requested.
+        string? HeaderText
+        {
+            get
+            {
+                if (!ShowCount)
+                    return Text;
+
+                var count = Values?.Count ?? _items.Count(x => x.Eligible);
+                if (MudComboBox?.HasActiveFilter == true)
+                    return $"{Text} ({count}/{TotalCount ?? _items.Count})";
+
+                return $"{Text} ({count})";
+            }
+        }
 
         // In multi selection the header has a checkbox to select or unselect the whole group.
         bool ShowCheckbox
@@ -235,7 +267,7 @@ MudComboBox<T>? MudComboBox { get; set; }
         {
             base.OnAfterRender(firstRender);
             // The items register while they render, after the header. The checkbox needs them.
-            if (firstRender && ShowCheckbox && _items.Count > 0)
+            if (firstRender && (ShowCheckbox || ShowCount) && _items.Count > 0)
                 StateHasChanged();
         }
 

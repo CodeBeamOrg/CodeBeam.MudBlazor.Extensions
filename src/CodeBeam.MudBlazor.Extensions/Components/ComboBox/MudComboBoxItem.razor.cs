@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Utilities;
@@ -130,6 +131,14 @@ namespace MudExtensions
         public string? Text { get; set; }
 
         /// <summary>
+        /// A second, smaller line of text shown below the text. It is not part of the search.
+        /// </summary>
+        /// <remarks>An item with secondary text is taller. With <c>Virtualize</c>, set <see cref="MudComboBox{T}.ItemSize"/> to match.</remarks>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public string? SecondaryText { get; set; }
+
+        /// <summary>
         /// A user-defined option that can be selected
         /// </summary>
         [Parameter]
@@ -142,6 +151,29 @@ namespace MudExtensions
         [Parameter]
         [Category(CategoryTypes.General.Behavior)]
         public RenderFragment? ChildContent { get; set; }
+
+        /// <summary>
+        /// The icon shown before the text of the item. Not shown when a disabled or selected item template is used.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public string? Icon { get; set; }
+
+        /// <summary>
+        /// The color of the <see cref="Icon"/>.
+        /// </summary>
+        /// <remarks>Defaults to <see cref="Color.Inherit"/>.</remarks>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public Color IconColor { get; set; } = Color.Inherit;
+
+        /// <summary>
+        /// The size of the <see cref="Icon"/>.
+        /// </summary>
+        /// <remarks>Defaults to <see cref="Size.Medium"/>.</remarks>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public Size IconSize { get; set; } = Size.Medium;
 
         /// <summary>
         /// The color of the text. It supports the theme colors.
@@ -322,13 +354,65 @@ namespace MudExtensions
         /// Toggles the item in the combobox and raises <see cref="OnClick"/>.
         /// </summary>
         /// <returns></returns>
-        protected async Task HandleOnClick()
+        protected async Task HandleOnClick(MouseEventArgs args)
         {
             if (MudComboBox is null || IsDisabled) return;
-            await MudComboBox.ToggleOption(this, !Selected);
+
+            var selected = !Selected;
+
+            // With OnDoubleClick in a multi selection the toggle waits a moment, so a double click never changes the selection.
+            // The target state is taken now, because the checkbox binding changes Selected while waiting.
+            if (MudComboBox.MultiSelection && MudComboBox.OnDoubleClick.HasDelegate)
+            {
+                if (args.Detail >= 2)
+                {
+                    CancelPendingClick();
+                    return;
+                }
+                if (_pendingClick is not null) return;
+
+                var cts = _pendingClick = new CancellationTokenSource();
+                try
+                {
+                    await Task.Delay(Math.Max(0, MudComboBox.DoubleClickDelay), cts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                if (ReferenceEquals(_pendingClick, cts)) _pendingClick = null;
+            }
+
+            await ApplyClickAsync(selected);
+        }
+
+        private async Task ApplyClickAsync(bool selected)
+        {
+            if (MudComboBox is null || IsDisabled) return;
+            await MudComboBox.ToggleOption(this, selected);
             await InvokeAsync(StateHasChanged);
             await MudComboBox.FocusKeyboardTargetAsync();
             await OnClick.InvokeAsync();
+        }
+
+        private CancellationTokenSource? _pendingClick;
+
+        private void CancelPendingClick()
+        {
+            var pending = _pendingClick;
+            _pendingClick = null;
+            pending?.Cancel();
+            pending?.Dispose();
+        }
+
+        /// <summary>
+        /// Raises <see cref="MudComboBox{T}.OnDoubleClick"/> with the value of the item.
+        /// </summary>
+        protected async Task HandleOnDoubleClick(MouseEventArgs args)
+        {
+            CancelPendingClick();
+            if (MudComboBox is null || IsDisabled) return;
+            await MudComboBox.OnDoubleClick.InvokeAsync(new ListItemClickEventArgs<T?> { MouseEventArgs = args, ItemValue = Value });
         }
 
         /// <summary>
@@ -336,6 +420,7 @@ namespace MudExtensions
         /// </summary>
         public void Dispose()
         {
+            CancelPendingClick();
             MudComboBox?.RemoveItem(this);
             Group?.RemoveItem(this);
             GC.SuppressFinalize(this);

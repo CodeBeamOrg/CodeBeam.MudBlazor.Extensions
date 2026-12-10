@@ -526,6 +526,137 @@ namespace MudExtensions.UnitTests.Components
             _provider.Find("div.mud-combobox-item-clickable.mud-ripple.d-flex").TextContent.Should().Contain("Pick everything");
         }
 
+        /// <summary>SelectAllTemplate replaces the checkbox and the text of the select all row, and a click on the row still selects all items.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void SelectAllTemplateReplacesTheRowContentAndStillSelectsAll(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.SelectAll, true)
+                .Add(x => x.SelectAllTemplate, "<span class=\"all-template\">Everything</span>"));
+
+            Open(cut);
+
+            var row = _provider.Find("div.mud-combobox-item-clickable.mud-ripple.d-flex");
+            row.QuerySelector("span.all-template")!.TextContent.Should().Be("Everything");
+            row.QuerySelector("input[type=checkbox]").Should().BeNull();
+            row.TextContent.Should().NotContain("Select all");
+
+            row.Click();
+
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(Words));
+        }
+
+        /// <summary>Next to the search box only the checkbox fits, so SelectAllTemplate is not used there.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void SelectAllTemplateIsNotUsedNextToTheSearchBox(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Editable, true)
+                .Add(x => x.SelectAll, true)
+                .Add(x => x.SelectAllPosition, SelectAllPosition.NextToSearchBox)
+                .Add(x => x.SelectAllTemplate, "<span class=\"all-template\">Everything</span>"));
+
+            Open(cut);
+
+            _provider.FindAll("span.all-template").Should().BeEmpty();
+            _provider.Find("div.pa-2.d-flex").QuerySelector("input[type=checkbox]").Should().NotBeNull();
+        }
+
+        /// <summary>A double click on an item raises OnDoubleClick with the mouse event and the value of the item.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void OnDoubleClickRaisesTheValueOfTheItem(ItemsMode mode)
+        {
+            var raised = new List<ListItemClickEventArgs<string?>>();
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.OnDoubleClick, (ListItemClickEventArgs<string?> args) => raised.Add(args)));
+
+            Open(cut);
+            _provider.FindAll("div.mud-combobox-item").First(x => x.TextContent.Contains("Banana")).DoubleClick();
+
+            cut.WaitForAssertion(() => raised.Should().ContainSingle());
+            raised[0].ItemValue.Should().Be("Banana");
+            raised[0].MouseEventArgs.Should().NotBeNull();
+        }
+
+        /// <summary>A double click does not change the selection, the toggle of the first click is cancelled.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task DoubleClickDoesNotChangeTheSelection(ItemsMode mode)
+        {
+            var raised = new List<ListItemClickEventArgs<string?>>();
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.OnDoubleClick, (ListItemClickEventArgs<string?> args) => raised.Add(args)));
+
+            Open(cut);
+            var item = _provider.FindAll("div.mud-combobox-item").First(x => x.TextContent.Contains("Banana"));
+            item.Click(new MouseEventArgs { Detail = 1 });
+            item.Click(new MouseEventArgs { Detail = 2 });
+            item.DoubleClick();
+
+            await Task.Delay(500);
+
+            cut.WaitForAssertion(() => raised.Should().ContainSingle());
+            cut.Instance.SelectedValues.Should().BeNullOrEmpty();
+        }
+
+        /// <summary>A single click still selects the item after the double click delay.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void SingleClickSelectsTheItemWhenOnDoubleClickIsSet(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.OnDoubleClick, (ListItemClickEventArgs<string?> _) => { }));
+
+            Open(cut);
+            _provider.FindAll("div.mud-combobox-item").First(x => x.TextContent.Contains("Banana")).Click(new MouseEventArgs { Detail = 1 });
+
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(new[] { "Banana" }), TimeSpan.FromSeconds(3));
+        }
+
+        /// <summary>DoubleClickDelay sets how long a click waits before it toggles the item.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task DoubleClickDelayControlsWhenTheClickToggles(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.DoubleClickDelay, 800)
+                .Add(x => x.OnDoubleClick, (ListItemClickEventArgs<string?> _) => { }));
+
+            Open(cut);
+            _provider.FindAll("div.mud-combobox-item").First(x => x.TextContent.Contains("Banana")).Click(new MouseEventArgs { Detail = 1 });
+
+            await Task.Delay(300);
+            cut.Instance.SelectedValues.Should().BeNullOrEmpty();
+            cut.WaitForAssertion(() => cut.Instance.SelectedValues.Should().BeEquivalentTo(new[] { "Banana" }), TimeSpan.FromSeconds(3));
+        }
+
+        /// <summary>A disabled item does not raise OnDoubleClick.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public void OnDoubleClickIsNotRaisedForADisabledItem(ItemsMode mode)
+        {
+            var raised = new List<ListItemClickEventArgs<string?>>();
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.ItemDisabledFunc, v => v == "Cherry")
+                .Add(x => x.OnDoubleClick, (ListItemClickEventArgs<string?> args) => raised.Add(args)));
+
+            Open(cut);
+            _provider.FindAll("div.mud-combobox-item").First(x => x.TextContent.Contains("Cherry")).DoubleClick();
+            _provider.FindAll("div.mud-combobox-item").First(x => x.TextContent.Contains("Apple")).DoubleClick();
+
+            cut.WaitForAssertion(() => raised.Should().ContainSingle().Which.ItemValue.Should().Be("Apple"));
+        }
+
         /// <summary>ItemSelectedTemplate renders the selected items, and the other items keep their text.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
@@ -817,14 +948,31 @@ namespace MudExtensions.UnitTests.Components
             _provider.FindAll("div.mud-combobox-popover-body button").Should().NotBeEmpty();
         }
 
-        /// <summary>Without SearchBoxClearable, the popover search box has no clear button.</summary>
+        /// <summary>The popover search box has a clear button by default, because SearchBoxClearable is true.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
-        public async Task PopoverSearchHasNoClearButtonByDefault(ItemsMode mode)
+        public async Task PopoverSearchHasAClearButtonByDefault(ItemsMode mode)
         {
             var cut = RenderCombo(mode, p => p
                 .Add(x => x.MultiSelection, true)
                 .Add(x => x.Editable, true));
+            Open(cut);
+
+            await SearchAsync(cut, "an");
+
+            _provider.WaitForAssertion(() => ItemTexts().Should().Equal("Banana"));
+            _provider.FindAll("div.mud-combobox-popover-body button").Should().NotBeEmpty();
+        }
+
+        /// <summary>With SearchBoxClearable false, the popover search box has no clear button.</summary>
+        [TestCase(ItemsMode.ChildContent)]
+        [TestCase(ItemsMode.ItemCollection)]
+        public async Task DisablingSearchBoxClearableRemovesTheClearButton(ItemsMode mode)
+        {
+            var cut = RenderCombo(mode, p => p
+                .Add(x => x.MultiSelection, true)
+                .Add(x => x.Editable, true)
+                .Add(x => x.SearchBoxClearable, false));
             Open(cut);
 
             await SearchAsync(cut, "an");

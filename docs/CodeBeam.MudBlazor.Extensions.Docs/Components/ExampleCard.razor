@@ -13,7 +13,7 @@
             <MudCardHeader>
                 <div>
                     <MudText Class="example-card-text" Typo="Typo.h6" Color="Color.Inherit">@Title</MudText>
-                    <MudText Class="example-card-text" Typo="Typo.body2" Color="Color.Inherit">@Description</MudText>
+                    <MudText Class="example-card-text" Typo="Typo.body2" Color="Color.Inherit">@DescriptionContent</MudText>
                 </div>
             </MudCardHeader>
             <MudCardContent>
@@ -30,7 +30,7 @@ else
         <MudCardHeader>
             <div>
                 <MudText Class="example-card-text" Typo="Typo.h6" Color="Color.Inherit">@Title</MudText>
-                <MudText Class="example-card-text" Typo="Typo.body2" Color="Color.Inherit">@Description</MudText>
+                <MudText Class="example-card-text" Typo="Typo.body2" Color="Color.Inherit">@DescriptionContent</MudText>
                 <MudDivider />
             </div>
             <MudSpacer />
@@ -78,6 +78,28 @@ else
 
     [Parameter]
     public string? Description { get; set; }
+
+    // Text between backticks is rendered as code.
+    private RenderFragment DescriptionContent => builder =>
+    {
+        if (string.IsNullOrWhiteSpace(Description)) return;
+
+        var parts = Description.Split('`');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var part = parts[i];
+            if (i % 2 == 1)
+            {
+                builder.OpenComponent<CodeInline>(0);
+                builder.AddAttribute(1, nameof(CodeInline.Code), part);
+                builder.CloseComponent();
+            }
+            else
+            {
+                builder.AddContent(3, part);
+            }
+        }
+    };
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }

@@ -37,9 +37,4 @@
 		<EmbeddedResource Include="Pages/Components/**" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <Content Remove="Pages\Components\ComboBox\Examples\ComboBoxInPopoverExample.razor" />
-	</ItemGroup>
-
-
 </Project>

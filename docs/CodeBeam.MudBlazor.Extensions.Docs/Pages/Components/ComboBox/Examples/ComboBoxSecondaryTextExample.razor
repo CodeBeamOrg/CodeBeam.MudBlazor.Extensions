@@ -1,0 +1,28 @@
+@namespace MudExtensions.Docs.Examples
+<MudStack Spacing="4">
+    <MudComboBox T="string" Label="Item Based" Variant=Variant.Outlined Clearable>
+        @foreach (var city in _cities)
+        {
+            <MudComboBoxItem Value=@city.Key Text=@city.Key SecondaryText=@city.Value />
+        }
+    </MudComboBox>
+
+    <MudComboBox T="string" Label="Collection Based" Variant=Variant.Outlined Clearable
+                 ItemCollection=@_cities.Keys.ToList()
+                 ItemSecondaryTextFunc=@GetCountry />
+</MudStack>
+
+@code {
+    readonly Dictionary<string, string> _cities = new()
+    {
+        ["Amsterdam"] = "Netherlands",
+        ["Berlin"] = "Germany",
+        ["Lisbon"] = "Portugal",
+        ["Vienna"] = "Austria"
+    };
+
+    string? GetCountry(string? city)
+    {
+        return city is not null && _cities.TryGetValue(city, out var country) ? country : null;
+    }
+}

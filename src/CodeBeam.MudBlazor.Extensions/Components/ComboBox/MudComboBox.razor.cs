@@ -245,6 +245,22 @@ namespace MudExtensions
         [Parameter] public EventCallback OnClose { get; set; }
 
         /// <summary>
+        /// Fired when an item is double clicked, with the mouse event and the value of the item. A disabled item does not fire it.
+        /// </summary>
+        /// <remarks>
+        /// Without <see cref="MultiSelection"/> the first click selects the item and closes the popover, so the double click does not reach the item.
+        /// With <see cref="MultiSelection"/> a click toggles the item after <see cref="DoubleClickDelay"/>, so a double click does not change the selection.
+        /// </remarks>
+        [Category(CategoryTypes.FormComponent.Behavior)]
+        [Parameter] public EventCallback<ListItemClickEventArgs<T?>> OnDoubleClick { get; set; }
+
+        /// <summary>
+        /// The time in milliseconds a click waits for a second click before it toggles the item. Only used with <see cref="MultiSelection"/> and <see cref="OnDoubleClick"/>. Default is 250.
+        /// </summary>
+        [Category(CategoryTypes.FormComponent.Behavior)]
+        [Parameter] public int DoubleClickDelay { get; set; } = 250;
+
+        /// <summary>
         /// Add the MudComboBoxItems here. Ignored when <see cref="ItemCollection"/> is set, because the items are then generated from the collection.
         /// </summary>
         [Parameter]
@@ -336,6 +352,46 @@ namespace MudExtensions
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListBehavior)]
         public Func<T?, bool>? ItemDisabledFunc { get; set; }
+
+        /// <summary>
+        /// Function to be invoked to get the icon of an item of the <see cref="ItemCollection"/>. Return null or an empty string for no icon.
+        /// Items declared as <see cref="MudComboBoxItem{T}"/> use their own <see cref="MudComboBoxItem{T}.Icon"/>.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListAppearance)]
+        public Func<T?, string?>? ItemIconFunc { get; set; }
+
+        /// <summary>
+        /// Function to be invoked to get the secondary text of an item of the <see cref="ItemCollection"/>, shown below the text. Return null or an empty string for none.
+        /// Items declared as <see cref="MudComboBoxItem{T}"/> use their own <see cref="MudComboBoxItem{T}.SecondaryText"/>.
+        /// </summary>
+        /// <remarks>An item with secondary text is taller. With <see cref="Virtualize"/>, set <see cref="ItemSize"/> to match.</remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListAppearance)]
+        public Func<T?, string?>? ItemSecondaryTextFunc { get; set; }
+
+        /// <summary>
+        /// The color of the icons of the <see cref="ItemCollection"/> items, see <see cref="ItemIconFunc"/>.
+        /// </summary>
+        /// <remarks>Defaults to <see cref="Color.Inherit"/>.</remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListAppearance)]
+        public Color ItemIconColor { get; set; } = Color.Inherit;
+
+        /// <summary>
+        /// Function to be invoked to get the icon color of an item of the <see cref="ItemCollection"/>. Return null to use <see cref="ItemIconColor"/>.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListAppearance)]
+        public Func<T?, Color?>? ItemIconColorFunc { get; set; }
+
+        /// <summary>
+        /// The size of the icons of the <see cref="ItemCollection"/> items, see <see cref="ItemIconFunc"/>.
+        /// </summary>
+        /// <remarks>Defaults to <see cref="Size.Medium"/>.</remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListAppearance)]
+        public Size ItemIconSize { get; set; } = Size.Medium;
 
         /// <summary>
         /// Classname for item template or chips.
@@ -877,6 +933,14 @@ namespace MudExtensions
         public string SelectAllText { get; set; } = "Select all";
 
         /// <summary>
+        /// Optional content of the Select All row, shown instead of the checkbox and <see cref="SelectAllText"/>. A click on the row still selects or clears all items.
+        /// </summary>
+        /// <remarks>It is not used with <see cref="SelectAllPosition.NextToSearchBox"/> next to a search box, where only the checkbox fits.</remarks>
+        [Parameter]
+        [Category(CategoryTypes.FormComponent.ListAppearance)]
+        public RenderFragment? SelectAllTemplate { get; set; }
+
+        /// <summary>
         /// Function to define a customized multiselection text.
         /// </summary>
         [Parameter]
@@ -913,6 +977,15 @@ namespace MudExtensions
         [Parameter]
         [Category(CategoryTypes.List.Appearance)]
         public bool GroupSticky { get; set; }
+
+        /// <summary>
+        /// If true, the group headers produced by <see cref="GroupBy"/> show the number of their items, like <c>Europe (26)</c>. While the combobox filters, the number of items that match out of all the items of the group, like <c>Europe (3/26)</c>.
+        /// Use <see cref="MudComboBoxItemGroup{T}.ShowCount"/> for declared groups.
+        /// The Select All option of an <see cref="ItemCollection"/> shows the total number of items too, like <c>Select all (187)</c>, or <c>Select all (3/187)</c> while the combobox filters.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public bool GroupShowCount { get; set; }
 
         /// <summary>
         /// If true, the group headers produced by <see cref="GroupBy"/> collapse and expand their items, like a tree node. Use <see cref="MudComboBoxItemGroup{T}.Expandable"/> for declared groups.

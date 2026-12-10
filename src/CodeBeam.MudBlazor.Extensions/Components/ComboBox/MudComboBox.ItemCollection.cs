@@ -38,6 +38,7 @@ namespace MudExtensions
         bool _rowCacheExpandable;
         bool _rowCacheInitiallyExpanded;
         bool _rowCacheFiltering;
+        bool _rowCacheShowCount;
 
         // The groups the user collapsed or expanded, by group name. Other groups have the initial state.
         readonly Dictionary<string, bool> _groupExpandedState = new(StringComparer.Ordinal);
@@ -45,7 +46,7 @@ namespace MudExtensions
         /// <summary>
         /// A row of the grouped list: a group header, or the value of an item.
         /// </summary>
-        sealed record CollectionRow(bool IsHeader, T? Value, string? Header, IReadOnlyList<T?>? Values = null, bool InGroup = false, bool Expanded = true, string? Group = null);
+        sealed record CollectionRow(bool IsHeader, T? Value, string? Header, IReadOnlyList<T?>? Values = null, bool InGroup = false, bool Expanded = true, string? Group = null, int? TotalCount = null);
 
         /// <summary>
         /// Compares two values with the combobox comparer, or the default equality comparer when none is set.
@@ -164,6 +165,24 @@ namespace MudExtensions
         int? _limitedCacheMax;
 
         /// <summary>
+        /// The text of the Select All option. With <see cref="GroupShowCount"/> and an <see cref="ItemCollection"/> it shows the number of items, like <c>Select all (187)</c>.
+        /// While the combobox filters, the number of items that match out of all the items, like <c>Select all (3/187)</c>, because only the matches are selected.
+        /// </summary>
+        string SelectAllDisplayText
+        {
+            get
+            {
+                if (!GroupShowCount || ItemCollection is null)
+                    return SelectAllText;
+
+                if (!HasActiveFilter)
+                    return $"{SelectAllText} ({ItemCollection.Count})";
+
+                return $"{SelectAllText} ({GetFilteredCollection()?.Count ?? 0}/{ItemCollection.Count})";
+            }
+        }
+
+        /// <summary>
         /// Whether more items match the search than <see cref="MaxItems"/> shows.
         /// </summary>
         internal bool HasMoreItems => MaxItems is > 0 && GetFilteredCollection()?.Count > MaxItems;
@@ -230,6 +249,7 @@ namespace MudExtensions
             var initiallyExpanded = GroupInitiallyExpanded;
             // A filter shows the groups expanded, otherwise the matches would be hidden.
             var filtering = HasActiveFilter;
+            var showCount = GroupShowCount;
 
             if (_rowCache is not null
                 && ReferenceEquals(_rowCacheSource, source)
@@ -237,7 +257,8 @@ namespace MudExtensions
                 && _rowCacheGroupBy == groupBy
                 && _rowCacheExpandable == expandable
                 && _rowCacheInitiallyExpanded == initiallyExpanded
-                && _rowCacheFiltering == filtering)
+                && _rowCacheFiltering == filtering
+                && _rowCacheShowCount == showCount)
             {
                 return _rowCache;
             }
@@ -261,11 +282,23 @@ namespace MudExtensions
             }
 
             var rows = new List<CollectionRow>(source.Count + order.Count);
+
+            // The header shows how many items of the group match the filter, out of all the items of the group.
+            Dictionary<string, int>? totals = null;
+            if (showCount && filtering && ItemCollection is not null)
+            {
+                totals = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var value in ItemCollection)
+                {
+                    var key = groupBy(value) ?? string.Empty;
+                    totals[key] = totals.GetValueOrDefault(key) + 1;
+                }
+            }
             foreach (var key in order)
             {
                 var expanded = !expandable || filtering || (_groupExpandedState.TryGetValue(key, out var state) ? state : initiallyExpanded);
                 if (key.Length > 0)
-                    rows.Add(new CollectionRow(true, default, key, groups[key], Expanded: expanded));
+                    rows.Add(new CollectionRow(true, default, key, groups[key], Expanded: expanded, TotalCount: totals?.GetValueOrDefault(key)));
 
                 // The values of a collapsed group stay available to its header checkbox, but have no rows.
                 if (key.Length == 0 || expanded)
@@ -282,6 +315,7 @@ namespace MudExtensions
             _rowCacheExpandable = expandable;
             _rowCacheInitiallyExpanded = initiallyExpanded;
             _rowCacheFiltering = filtering;
+            _rowCacheShowCount = showCount;
             return rows;
         }
 
