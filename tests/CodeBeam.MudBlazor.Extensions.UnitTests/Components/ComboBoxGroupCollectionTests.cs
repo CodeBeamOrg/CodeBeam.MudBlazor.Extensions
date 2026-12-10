@@ -363,6 +363,24 @@ namespace MudExtensions.UnitTests.Components
             _provider.WaitForAssertion(() => Rows().Should().Equal("Fruits", "apple", "banana", "Vegetables", "carrot", "plain"));
         }
 
+        /// <summary>IsGroupExpanded follows the expanded state of a group, whether it was set by the page or by a click on the header.</summary>
+        [Test]
+        public void IsGroupExpandedShouldFollowExpandedState([Values] bool virtualize)
+        {
+            var cut = Render(virtualize, p => p.Add(x => x.GroupExpandable, true));
+            Open(cut);
+            cut.Instance.IsGroupExpanded("Fruits").Should().BeFalse();
+            cut.Instance.IsGroupExpanded("Unknown").Should().BeFalse();
+            cut.Instance.IsGroupExpanded(null).Should().BeFalse();
+
+            cut.InvokeAsync(() => cut.Instance.SetGroupExpanded("Fruits", true));
+            _provider.WaitForAssertion(() => cut.Instance.IsGroupExpanded("Fruits").Should().BeTrue());
+            cut.Instance.IsGroupExpanded("Vegetables").Should().BeFalse();
+
+            cut.InvokeAsync(() => cut.Instance.SetGroupExpanded("Fruits", false));
+            _provider.WaitForAssertion(() => cut.Instance.IsGroupExpanded("Fruits").Should().BeFalse());
+        }
+
         /// <summary>Scrolling to an item in a collapsed group, like a click on its chip or text, expands that group and keeps the other groups as they are.</summary>
         [Test]
         public void ScrollToItemShouldExpandCollapsedGroup([Values] bool virtualize)
@@ -374,6 +392,39 @@ namespace MudExtensions.UnitTests.Components
             cut.InvokeAsync(() => cut.Instance.ScrollToItemAsync("carrot"));
 
             _provider.WaitForAssertion(() => Rows().Should().Equal("Fruits", "Vegetables", "carrot", "plain"));
+        }
+
+        /// <summary>A value in a collapsed group is located by its row index once the group is expanded, and centered from its real position when the row is rendered.</summary>
+        [Test]
+        public void ScrollToItemInCollapsedGroupScrollsToItsRowAndCentersIt([Values] bool virtualize)
+        {
+            var cut = Render(virtualize, p => p.Add(x => x.GroupExpandable, true).Add(x => x.ItemSize, 200f));
+            Open(cut);
+            var offsetBaseline = JsCalls("mudScrollManagerExtended.scrollToOffset").Count;
+
+            cut.InvokeAsync(() => cut.Instance.ScrollToItemAsync("carrot"));
+
+            _provider.WaitForAssertion(() => Rows().Should().Equal("Fruits", "Vegetables", "carrot", "plain"));
+            Eventually(() => JsCalls("mudScrollManagerExtended.centerChild").Should().NotBeEmpty());
+            // The rows are Fruits (0), Vegetables (1) and carrot (2), so the offset is the estimate for row 2 with the item size.
+            var offset = JsCalls("mudScrollManagerExtended.scrollToOffset", offsetBaseline).First();
+            Convert.ToInt32(offset.Arguments[1]).Should().Be((int)(2 * 200f - cut.Instance.MaxHeight / 2d + 200f / 2d));
+        }
+
+        /// <summary>A scroll to a value in an expanded group centers the rendered item, without the estimate of an offset.</summary>
+        [Test]
+        public void ScrollToItemInExpandedGroupCentersTheRenderedItem([Values] bool virtualize)
+        {
+            var cut = Render(virtualize, p => p.Add(x => x.GroupExpandable, true).Add(x => x.GroupInitiallyExpanded, true));
+            Open(cut);
+            var middleBaseline = JsCalls("mudScrollManagerExtended.scrollToMiddle").Count;
+            var offsetBaseline = JsCalls("mudScrollManagerExtended.scrollToOffset").Count;
+
+            cut.InvokeAsync(() => cut.Instance.ScrollToItemAsync("carrot"));
+
+            Eventually(() => JsCalls("mudScrollManagerExtended.centerChild").Should().NotBeEmpty());
+            JsCalls("mudScrollManagerExtended.scrollToMiddle", middleBaseline).Should().NotBeEmpty();
+            JsCalls("mudScrollManagerExtended.scrollToOffset", offsetBaseline).Should().BeEmpty();
         }
 
         /// <summary>A filter shows the groups expanded, and collapses them again when it is removed.</summary>

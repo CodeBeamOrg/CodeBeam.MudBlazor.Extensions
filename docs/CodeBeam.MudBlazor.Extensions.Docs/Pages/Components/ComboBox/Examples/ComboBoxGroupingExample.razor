@@ -63,14 +63,18 @@
         if (group is null)
             return;
 
+        var moved = !_useCollection || _comboBox is null;
         foreach (var name in _world.Values.Distinct())
         {
             var open = name == group;
+            moved |= _comboBox?.IsGroupExpanded(name) != open;
             _expandedGroups[name] = open;
             _comboBox?.SetGroupExpanded(name, open);
         }
 
-        _scrollTo = item;
+        // When no group changes, the item stays where it is, so the list must not scroll.
+        if (moved)
+            _scrollTo = item;
     }
 
     // The collapsed groups move the clicked item, so it is scrolled into view after the render.
