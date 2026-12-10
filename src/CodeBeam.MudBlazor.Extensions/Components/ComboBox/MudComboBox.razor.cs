@@ -1044,6 +1044,29 @@ namespace MudExtensions
         [Category(CategoryTypes.List.Behavior)]
         public Variant ChipVariant { get; set; } = Variant.Filled;
 
+        /// <summary>
+        /// Template for the tooltip of a selected value in the input, shown for chips and text values. It can contain any HTML or components. Without a template there is no tooltip.
+        /// </summary>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public RenderFragment<T?>? SelectedValueTooltipTemplate { get; set; }
+
+        /// <summary>
+        /// The delay in milliseconds before the tooltip of a selected value is shown.
+        /// </summary>
+        /// <remarks>The default is <c>300</c></remarks>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public double SelectedValueTooltipDelay { get; set; } = 300;
+
+        /// <summary>
+        /// The placement of the tooltip of a selected value.
+        /// </summary>
+        /// <remarks>The default is <see cref="Placement.Top"/></remarks>
+        [Parameter]
+        [Category(CategoryTypes.List.Behavior)]
+        public Placement SelectedValueTooltipPlacement { get; set; } = Placement.Top;
+
         /// <remarks>The default is <see cref="Size.Small"/>. It is ignored while <see cref="LimitPresenterHeight"/> is true, chips are small then.</remarks>
         [Parameter]
         [Category(CategoryTypes.List.Behavior)]

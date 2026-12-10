@@ -26,33 +26,54 @@
                 <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Visual</MudText>
                 <MudGrid Spacing="6">
             <MudItem xs="6">
-                @Group("Label and texts",
-                    Switch(nameof(Options.Label)),
-                    Switch(nameof(Options.ShrinkLabel), disabled: !CanShrinkLabel),
-                    Switch(nameof(Options.Placeholder), disabled: HasValue),
-                    Switch(nameof(Options.HelperText)),
-                    Switch(nameof(Options.HelperTextOnFocus), disabled: !_options.HelperText))
-                @Group("Input appearance and state",
-                    Switch(nameof(Options.Underline), $"{nameof(Options.Underline)} (Variant.Text)"),
-                    Switch(nameof(Options.FullWidth)),
-                    Switch(nameof(Options.FitContent), disabled: _options.FullWidth),
-                    Switch(nameof(Options.Error)),
-                    Switch(nameof(Options.Disabled)))
+                @if (!Advanced)
+                {
+                    @Group("Label and texts",
+                        Switch(nameof(Options.Label)),
+                        Switch(nameof(Options.ShrinkLabel), disabled: !CanShrinkLabel),
+                        Switch(nameof(Options.Placeholder), disabled: HasValue),
+                        Switch(nameof(Options.HelperText)))
+                    @Group("Input appearance and state",
+                        Switch(nameof(Options.Underline), $"{nameof(Options.Underline)} (Variant.Text)"),
+                        Switch(nameof(Options.FullWidth)),
+                        Switch(nameof(Options.Error)),
+                        Switch(nameof(Options.Disabled)))
+                }
+                else
+                {
+                    @Group("Label and texts",
+                        Switch(nameof(Options.HelperText)),
+                        Switch(nameof(Options.HelperTextOnFocus), disabled: !_options.HelperText))
+                    @Group("Input appearance and state",
+                        Switch(nameof(Options.FullWidth)),
+                        Switch(nameof(Options.FitContent), disabled: _options.FullWidth),
+                        Switch(nameof(Options.ReadOnly)))
+                }
             </MudItem>
             <MudItem xs="6">
-                @Group("Selected value presentation",
-                    Switch(nameof(Options.Chip), $"{nameof(Options.InputPresenter)}: {(_options.Chip ? "Chip" : "Text")}", disabled: !HasValue),
-                    Switch(nameof(Options.ChipCloseable), disabled: !IsChipPresenter),
-                    Switch(nameof(Options.LimitPresenterHeight), disabled: !HasValue))
-                @Group("List",
-                    Switch(nameof(Options.Bordered)),
-                    Switch(nameof(Options.ShowCheckbox), disabled: !_options.MultiSelection),
-                    Switch(nameof(Options.SelectAll), disabled: !_options.MultiSelection),
-                    Switch(nameof(Options.SecondaryText), $"{nameof(Options.SecondaryText)} (the country)"),
-                    Switch(nameof(Options.Highlight), $"{nameof(Options.Highlight)} (search match)", disabled: !_options.Editable))
-                @Group("Adornments",
-                    Switch(nameof(Options.StartAdornment), "Start adornment"),
-                    Switch(nameof(Options.Clearable), disabled: !HasValue))
+                @if (!Advanced)
+                {
+                    @Group("Selected value presentation",
+                        Switch(nameof(Options.Chip), $"{nameof(Options.InputPresenter)}: {(_options.Chip ? "Chip" : "Text")}", disabled: !HasValue),
+                        Switch(nameof(Options.ChipCloseable), disabled: !IsChipPresenter))
+                    @Group("List",
+                        Switch(nameof(Options.Bordered)),
+                        Switch(nameof(Options.ShowCheckbox), disabled: !_options.MultiSelection),
+                        Switch(nameof(Options.SelectAll), disabled: !_options.MultiSelection),
+                        Switch(nameof(Options.SecondaryText), $"{nameof(Options.SecondaryText)} (the country)"),
+                        Switch(nameof(Options.Highlight), $"{nameof(Options.Highlight)} (search match)", disabled: !_options.Editable))
+                    @Group("Adornments",
+                        Switch(nameof(Options.StartAdornment), "Start adornment"),
+                        Switch(nameof(Options.Clearable), disabled: !HasValue))
+                }
+                else
+                {
+                    @Group("Selected value presentation",
+                        Switch(nameof(Options.Chip), $"{nameof(Options.InputPresenter)}: {(_options.Chip ? "Chip" : "Text")}", disabled: !HasValue),
+                        Switch(nameof(Options.LimitPresenterHeight), disabled: !HasValue))
+                    @Group("Adornments",
+                        Switch(nameof(Options.Clearable), disabled: !HasValue))
+                }
             </MudItem>
 
                 </MudGrid>
@@ -61,48 +82,60 @@
                 <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Behavior</MudText>
                 <MudGrid Spacing="2">
                     <MudItem xs="12">
-                        @Group("Selection and items",
-                            Switch(nameof(Options.MultiSelection)),
-                            Switch(nameof(Options.Virtualize), $"{nameof(Options.Virtualize)} ({nameof(MudComboBox<string>.ItemCollection)})"))
-                    </MudItem>
-                    <MudItem xs="12">
-                        @Group("Typing and editing",
-                            Switch(nameof(Options.Editable), $"{nameof(Options.Editable)} (Searchbox)"),
-                            Switch(nameof(Options.Strict), $"{nameof(Options.Strict)} (enable {nameof(Options.Editable)})", disabled: !_options.Editable),
-                            Switch(nameof(Options.SearchBoxAutoFocus), disabled: !_options.Editable),
-                            Switch(nameof(Options.ReadOnly)))
-                    </MudItem>
-                    <MudItem xs="12">
-                        @Group("Menu and keyboard",
-                            Switch(nameof(Options.Modal)),
-                            Switch(nameof(Options.HighlightFirstItemOnOpen)),
-                            Switch(nameof(Options.ScrollToLastSelectedOnOpen), disabled: !_options.MultiSelection),
-                            Switch(nameof(Options.SelectValueOnTab)),
-                            Switch(nameof(Options.WrapKeyboardNavigation)),
-                            Switch(nameof(Options.WrapMouseWheel)),
-                            Switch(nameof(Options.OpenMenuAfterClear), disabled: !IsClearable))
+                        @if (!Advanced)
+                        {
+                            @Group("Selection and items",
+                                Switch(nameof(Options.MultiSelection)))
+                            @Group("Typing and editing",
+                                Switch(nameof(Options.Editable), $"{nameof(Options.Editable)} (Searchbox)"))
+                            @Group("Menu",
+                                Switch(nameof(Options.Modal)))
+                        }
+                        else
+                        {
+                            @Group("Selection and items",
+                                Switch(nameof(Options.MultiSelection)),
+                                Switch(nameof(Options.Virtualize), $"{nameof(Options.Virtualize)} ({nameof(MudComboBox<string>.ItemCollection)})"))
+                            @Group("Typing and editing",
+                                Switch(nameof(Options.Editable), $"{nameof(Options.Editable)} (Searchbox)"),
+                                Switch(nameof(Options.Strict), $"{nameof(Options.Strict)} (enable {nameof(Options.Editable)})", disabled: !_options.Editable),
+                                Switch(nameof(Options.SearchBoxAutoFocus), disabled: !_options.Editable))
+                            @Group("Menu and keyboard",
+                                Switch(nameof(Options.HighlightFirstItemOnOpen)),
+                                Switch(nameof(Options.ScrollToLastSelectedOnOpen), disabled: !_options.MultiSelection),
+                                Switch(nameof(Options.SelectValueOnTab)),
+                                Switch(nameof(Options.WrapKeyboardNavigation)),
+                                Switch(nameof(Options.WrapMouseWheel)),
+                                Switch(nameof(Options.OpenMenuAfterClear), disabled: !IsClearable))
+                        }
                     </MudItem>
                 </MudGrid>
             </MudItem>
             <MudItem xs="12" md="12" lg="4">
                 <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Values</MudText>
                 <MudGrid Spacing="1">
-                    @(Select<Margin>(nameof(Options.Margin)))
-                    @(Select<Dense>(nameof(Options.Dense), $"{nameof(Options.Dense)} (List)"))
-                    @(Select<Color>(nameof(Options.Color), $"{nameof(Options.Color)} (List + Chips)"))
-                    @(Select<Color>(nameof(Options.TextColor), $"{nameof(Options.TextColor)} (List)"))
-                    @(Select<Size>(nameof(Options.ChipSize), disabled: !IsChipPresenter || _options.LimitPresenterHeight))
-                    @(Select<Variant>(nameof(Options.ChipVariant), disabled: !IsChipPresenter))
-                    @(Select<Size>(nameof(Options.CheckBoxSize)))
-                    @(Select<Color>(nameof(Options.AdornmentColor), $"{nameof(Options.AdornmentColor)} (Arrow + Start)"))
-                    @(Select<Color>(nameof(Options.CheckBoxCheckedColor)))
-                    @(Select<Color>(nameof(Options.CheckBoxUnCheckedColor)))
-                    <MudItem xs="6" Class="py-0">
-                        <MudNumericField T="int?" @bind-Value=@_options.PresenterMaxHeight Label=@($"{nameof(Options.PresenterMaxHeight)} (px)") Placeholder="Not limited" Min="0" Step="10" Clearable Variant=Variant.Outlined Margin=Margin.Dense Disabled=@(!HasValue || !_options.LimitPresenterHeight) />
-                    </MudItem>
-                    <MudItem xs="6" Class="py-0">
-                        <MudNumericField T="int" @bind-Value=@_options.MaxHeight Label=@($"{nameof(Options.MaxHeight)} (px, List)") Min="100" Step="50" Variant=Variant.Outlined Margin=Margin.Dense />
-                    </MudItem>
+                    @if (!Advanced)
+                    {
+                        @(Select<Margin>(nameof(Options.Margin)))
+                        @(Select<Dense>(nameof(Options.Dense), $"{nameof(Options.Dense)} (List)"))
+                        @(Select<Color>(nameof(Options.Color), $"{nameof(Options.Color)} (List + Chips)"))
+                        @(Select<Color>(nameof(Options.AdornmentColor), $"{nameof(Options.AdornmentColor)} (Arrow + Start)"))
+                        <MudItem xs="6" Class="py-0">
+                            <MudNumericField T="int" @bind-Value=@_options.MaxHeight Label=@($"{nameof(Options.MaxHeight)} (px, List)") Min="100" Step="50" Variant=Variant.Outlined Margin=Margin.Dense />
+                        </MudItem>
+                    }
+                    else
+                    {
+                        @(Select<Color>(nameof(Options.TextColor), $"{nameof(Options.TextColor)} (List)"))
+                        @(Select<Size>(nameof(Options.ChipSize), disabled: !IsChipPresenter || _options.LimitPresenterHeight))
+                        @(Select<Variant>(nameof(Options.ChipVariant), disabled: !IsChipPresenter))
+                        @(Select<Size>(nameof(Options.CheckBoxSize)))
+                        @(Select<Color>(nameof(Options.CheckBoxCheckedColor)))
+                        @(Select<Color>(nameof(Options.CheckBoxUnCheckedColor)))
+                        <MudItem xs="6" Class="py-0">
+                            <MudNumericField T="int?" @bind-Value=@_options.PresenterMaxHeight Label=@($"{nameof(Options.PresenterMaxHeight)} (px)") Placeholder="Not limited" Min="0" Step="10" Clearable Variant=Variant.Outlined Margin=Margin.Dense Disabled=@(!HasValue || !_options.LimitPresenterHeight) />
+                        </MudItem>
+                    }
                 </MudGrid>
             </MudItem>
         </MudGrid>
@@ -110,6 +143,9 @@
 </MudGrid>
 
 @code {
+    // False shows the common options, true the advanced ones with the options they depend on.
+    [Parameter] public bool Advanced { get; set; }
+
     string? _selectedValue;
     IEnumerable<string>? _selectedValues;
     Options _options = new();

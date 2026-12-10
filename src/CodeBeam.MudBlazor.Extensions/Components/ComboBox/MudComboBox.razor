@@ -171,8 +171,7 @@
                          SelectedValue=@_selectedChip SelectedValueChanged=@ChipSelectionChanged>
                 @foreach (var (value, text) in GetChipEntries())
                 {
-                   <MudChip Class=@ChipClass Value=@value Text=@text OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback Style=@LimitedChipStyle
-                            Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant Disabled=@Disabled @onmousedown:stopPropagation />
+                   @SelectedValueTooltip(value, ChipContent(value, text))
                 }
              </MudChipSet>
           }
@@ -235,8 +234,7 @@
          <span class="mud-combobox-presenter-chunk">
             @foreach (var value in chunk)
             {
-               <MudChip Class=@ChipClass Value=@value Text=@ConvertSet(value) OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback Style=@LimitedChipStyle
-                        Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant Disabled=@Disabled @onmousedown:stopPropagation />
+               @SelectedValueTooltip(value, ChipContent(value, ConvertSet(value)))
             }
          </span>
       </MudVirtualize>
@@ -247,8 +245,28 @@
    </MudVirtualize>;
 
    RenderFragment TextValuesContent(IReadOnlyList<(T? Value, string? Text)> entries, bool endsWithDelimiter) => @<text>@for (var i = 0; i < entries.Count; i++) { var (value, text) = entries[i];
-      <span class="mud-combobox-presenter-value" style="cursor: pointer" @onpointerdown=@ValuePointerDownCallback @onclick="@(() => ChipClicked(value))">@text</span>
+      @SelectedValueTooltip(value, TextValueContent(value, text))
       @(i < entries.Count - 1 || endsWithDelimiter ? Delimiter : null)
+   }
+</text>;
+
+RenderFragment ChipContent(T? value, string? text) => @<MudChip Class=@ChipClass Value=@value Text=@text OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback Style=@LimitedChipStyle
+                                                        Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant Disabled=@Disabled @onmousedown:stopPropagation />;
+
+RenderFragment TextValueContent(T? value, string? text) => @<span class="mud-combobox-presenter-value" style="cursor: pointer" @onpointerdown=@ValuePointerDownCallback @onclick="@(() => ChipClicked(value))">@text</span>;
+
+// The tooltip of a selected value in the input. Without a template the content is rendered as it is.
+RenderFragment SelectedValueTooltip(T? value, RenderFragment content) => @<text>
+   @if (SelectedValueTooltipTemplate is null)
+   {
+      @content
+   }
+   else
+   {
+      <MudTooltip Delay=@SelectedValueTooltipDelay Placement=@SelectedValueTooltipPlacement Arrow RootClass="mud-combobox-value-tooltip">
+         <ChildContent>@content</ChildContent>
+         <TooltipContent>@SelectedValueTooltipTemplate(value)</TooltipContent>
+      </MudTooltip>
    }
 </text>;
 
