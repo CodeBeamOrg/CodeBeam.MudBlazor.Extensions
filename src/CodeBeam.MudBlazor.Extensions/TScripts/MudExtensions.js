@@ -32,8 +32,21 @@ class MudScrollManagerExtended {
 
         this._latestScrollRequests.delete(parentId);
 
-        // Bounding rects are used instead of offsetTop, because the offsetParent of the child is not always the scroll container.
-        // The scale compensates the transform of the opening popover animation.
+        const top = this.middleOffset(parent, child, headerId);
+        const max = Math.max(0, parent.scrollHeight - parent.clientHeight);
+
+        if (instant && max > 0) {
+            parent.scrollTo({ top: top, behavior: "instant" });
+        }
+        else {
+            parent.scrollTop = top;
+        }
+    }
+
+    // The scroll offset that centers the child in the part of the parent below the sticky header, limited to the scrollable range.
+    // Bounding rects are used instead of offsetTop, because the offsetParent of the child is not always the scroll container.
+    // The scale compensates the transform of the opening popover animation.
+    middleOffset(parent, child, headerId) {
         const parentRect = parent.getBoundingClientRect();
         const childRect = child.getBoundingClientRect();
         const scale = parent.offsetHeight > 0 && parentRect.height > 0 ? parentRect.height / parent.offsetHeight : 1;
@@ -43,13 +56,38 @@ class MudScrollManagerExtended {
         const target = childTop - (parent.clientHeight - childHeight + headerHeight) / 2;
         const max = Math.max(0, parent.scrollHeight - parent.clientHeight);
 
-        const top = Math.min(Math.max(0, target), max);
+        return Math.min(Math.max(0, target), max);
+    }
 
-        if (instant && max > 0) {
-            parent.scrollTo({ top: top, behavior: "instant" });
+    // Centers the child like scrollToMiddle, but at once and without retries, and reports what happened.
+    // Returns -1 when the child is not rendered, 1 when the parent was scrolled and 0 when the child is already centered or the parent can't scroll further.
+    // It is used to fine-tune the scroll position of a virtualized list, where the offset of a row that is not rendered is only an estimate.
+    centerChild(parentId, childId, headerId = null) {
+        const parent = document.getElementById(parentId);
+        const child = document.getElementById(childId);
+
+        if (!parent || !child || !child.offsetParent) {
+            return -1;
         }
-        else {
-            parent.scrollTop = top;
+
+        const top = this.middleOffset(parent, child, headerId);
+
+        if (Math.abs(top - parent.scrollTop) <= 1) {
+            return 0;
+        }
+
+        parent.scrollTo({ top: top, behavior: "instant" });
+        return 1;
+    }
+
+    // A virtualized list only re-checks which rows to render on a user scroll input. After a programmatic scroll it can keep showing a blank area,
+    // so a wheel event on the list makes it observe its spacers again, like a real wheel scroll does. The event does not scroll anything.
+    refreshVirtualize(parentId) {
+        const parent = document.getElementById(parentId);
+        const list = parent ? parent.querySelector(".mud-combobox-list") || parent : null;
+
+        if (list) {
+            list.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
         }
     }
 
