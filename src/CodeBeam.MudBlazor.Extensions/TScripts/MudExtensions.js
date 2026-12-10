@@ -54,9 +54,23 @@ class MudScrollManagerExtended {
         const childHeight = childRect.height / scale;
         const headerHeight = this.stickyHeaderHeight(parent, headerId);
         const target = childTop - (parent.clientHeight - childHeight + headerHeight) / 2;
-        const max = Math.max(0, parent.scrollHeight - parent.clientHeight);
 
-        return Math.min(Math.max(0, target), max);
+        return this.reserveEndSpace(parent, target);
+    }
+
+    // The items at the end of the list can't reach the middle of the parent, because there is nothing below them to scroll over.
+    // The parent gets as much padding at its end as the centering needs, so the last items are centered like the others.
+    // A parent that does not scroll gets none. The padding is adjusted by the next call, so it only stays as long as it is needed.
+    reserveEndSpace(parent, target) {
+        const current = parseFloat(parent.style.paddingBottom) || 0;
+        const baseMax = Math.max(0, parent.scrollHeight - parent.clientHeight - current);
+        const needed = baseMax > 0 ? Math.max(0, Math.ceil(target - baseMax)) : 0;
+
+        if (needed !== current) {
+            parent.style.paddingBottom = needed > 0 ? needed + "px" : "";
+        }
+
+        return Math.max(0, target);
     }
 
     // Centers the child like scrollToMiddle, but at once and without retries, and reports what happened.
@@ -122,6 +136,7 @@ class MudScrollManagerExtended {
         }
 
         const target = top + this.stickyHeaderHeight(parent, headerId) / 2;
+        this.reserveEndSpace(parent, target);
 
         if (instant && parent.scrollHeight > parent.clientHeight) {
             parent.scrollTo({ top: target, behavior: "instant" });

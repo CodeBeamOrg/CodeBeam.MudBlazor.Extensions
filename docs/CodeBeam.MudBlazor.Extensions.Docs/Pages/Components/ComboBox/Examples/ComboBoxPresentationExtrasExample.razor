@@ -1,39 +1,23 @@
 @namespace MudExtensions.Docs.Examples
-<MudComboBox T="string" Label="States" Clearable Editable HighlightFirstItemOnOpen=@false
-             ItemCollection=@_states MaxItems="5">
+<MudComboBox T="string" Label="Cities" Clearable Editable HighlightFirstItemOnOpen=@false
+             ItemCollection=@_world MaxItems="5">
     <BeforeItemsTemplate>
-        <MudText Typo=Typo.caption Color=Color.Secondary Class="px-4 py-1">Pick a state or type to search</MudText>
+        <MudText Typo=Typo.caption Color=Color.Secondary Class="px-4 py-1">Pick a city or type to search</MudText>
         <MudDivider />
     </BeforeItemsTemplate>
     <MoreItemsTemplate>
         <MudDivider />
-        <MudText Typo=Typo.caption Color=Color.Info Class="px-4 py-1">More states match. Keep typing to narrow the list down</MudText>
+        <MudText Typo=Typo.caption Color=Color.Info Class="px-4 py-1">More cities match. Keep typing to narrow the list down</MudText>
     </MoreItemsTemplate>
     <AfterItemsTemplate>
         <MudDivider />
-        <MudButton Variant=Variant.Text Color=Color.Primary FullWidth StartIcon=@Icons.Material.Filled.Add>Suggest another state</MudButton>
+        <MudButton Variant=Variant.Text Color=Color.Primary FullWidth StartIcon=@Icons.Material.Filled.Add>Suggest another city</MudButton>
     </AfterItemsTemplate>
     <NoItemsTemplate>
-        <MudText Typo=Typo.caption>No state found</MudText>
+        <MudText Typo=Typo.caption>No city found</MudText>
     </NoItemsTemplate>
 </MudComboBox>
 
 @code {
-    string[] _states =
-    {
-        "Alabama", "Alaska", "American Samoa", "Arizona",
-        "Arkansas", "California", "Colorado", "Connecticut",
-        "Delaware", "District of Columbia", "Federated States of Micronesia",
-        "Florida", "Georgia", "Guam", "Hawaii", "Idaho",
-        "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky",
-        "Louisiana", "Maine", "Marshall Islands", "Maryland",
-        "Massachusetts", "Michigan", "Minnesota", "Mississippi",
-        "Missouri", "Montana", "Nebraska", "Nevada",
-        "New Hampshire", "New Jersey", "New Mexico", "New York",
-        "North Carolina", "North Dakota", "Northern Mariana Islands", "Ohio",
-        "Oklahoma", "Oregon", "Palau", "Pennsylvania", "Puerto Rico",
-        "Rhode Island", "South Carolina", "South Dakota", "Tennessee",
-        "Texas", "Utah", "Vermont", "Virgin Island", "Virginia",
-        "Washington", "West Virginia", "Wisconsin", "Wyoming",
-    };
+    readonly string[] _world = [.. WorldCities.World.Keys];
 }

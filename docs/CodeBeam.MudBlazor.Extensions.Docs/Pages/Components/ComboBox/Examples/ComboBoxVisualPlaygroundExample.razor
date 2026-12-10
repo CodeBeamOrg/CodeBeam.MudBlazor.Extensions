@@ -48,6 +48,7 @@
                     Switch(nameof(Options.Bordered)),
                     Switch(nameof(Options.ShowCheckbox), disabled: !_options.MultiSelection),
                     Switch(nameof(Options.SelectAll), disabled: !_options.MultiSelection),
+                    Switch(nameof(Options.SecondaryText), $"{nameof(Options.SecondaryText)} (the country)"),
                     Switch(nameof(Options.Highlight), $"{nameof(Options.Highlight)} (search match)", disabled: !_options.Editable))
                 @Group("Adornments",
                     Switch(nameof(Options.StartAdornment), "Start adornment"),
@@ -141,6 +142,7 @@
         public bool SelectAll { get; set; } = _defaults.SelectAll;
         public bool ShowCheckbox { get; set; } = _defaults.ShowCheckbox;
         public bool Bordered { get; set; } = _defaults.Bordered;
+        public bool SecondaryText { get; set; }          // Default: no secondary text
         public bool Editable { get; set; } = _defaults.Editable;
         public bool Strict { get; set; } = _defaults.Strict;
         public bool SearchBoxAutoFocus { get; set; } = _defaults.SearchBoxAutoFocus;
@@ -242,7 +244,8 @@
                       WrapKeyboardNavigation=@_options.WrapKeyboardNavigation
                       WrapMouseWheel=@_options.WrapMouseWheel
                       Virtualize=@(useItemCollection && _options.Virtualize)
-                      ItemCollection=@(useItemCollection ? _states : null)
+                      ItemCollection=@(useItemCollection ? _world : null)
+                      ItemSecondaryTextFunc=@(_options.SecondaryText ? GetCountry : null)
                       MultiSelection=@_options.MultiSelection
                       SelectAll=@(_options.MultiSelection && _options.SelectAll)
                       Variant=@variant
@@ -277,9 +280,9 @@
                       ErrorText="Example error">
             @if (!useItemCollection)
             {
-                @foreach (var state in _states)
+                @foreach (var city in _world)
                 {
-                    <MudComboBoxItem Value=@state Text=@state>@state</MudComboBoxItem>
+                    <MudComboBoxItem Value=@city Text=@city SecondaryText=@(_options.SecondaryText ? GetCountry(city) : null)>@city</MudComboBoxItem>
                 }
             }
         </MudComboBox>;
@@ -396,19 +399,11 @@
     {
         _options = new();
         _selectedValue = null;
-        _selectedValues = _states.Take(15).ToList();
+        _selectedValues = _world.Take(15).ToList();
     }
 
-    ICollection<string> _states =
-    [
-        "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado",
-        "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii",
-        "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky",
-        "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota",
-        "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire",
-        "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio",
-        "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota",
-        "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington",
-        "West Virginia", "Wisconsin", "Wyoming"
-    ];
+    string? GetCountry(string? city) => city is not null && WorldCities.Countries.TryGetValue(city, out var country) ? country : null;
+
+    // The cities of the shared world sample data.
+    readonly ICollection<string> _world = WorldCities.World.Keys.ToList();
 }

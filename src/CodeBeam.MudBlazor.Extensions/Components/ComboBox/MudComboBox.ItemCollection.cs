@@ -684,10 +684,7 @@ namespace MudExtensions
 
             var item = revealed ? null : FindRenderedItem(value);
             if (item is not null)
-            {
                 await ScrollToMiddleAsync(item);
-                return;
-            }
 
             var values = GetEligibleCollection();
             if (values is null)
@@ -703,9 +700,11 @@ namespace MudExtensions
             var itemSize = GetEffectiveItemSize();
             var top = Math.Max(0, (int)(index * itemSize - MaxHeight / 2d + itemSize / 2d));
 
-            await ScrollToOffsetAsync(top);
+            if (item is null)
+                await ScrollToOffsetAsync(top);
 
             // The offset is only an estimate. The list renders the row after the scroll, so it is centered from its real position then.
+            // A rendered row is centered again as well, because the list can change after it, for example when other groups collapse and the row is rendered anew.
             FineTuneScrollAsync(value, top, request).CatchAndLog();
         }
 
@@ -722,6 +721,39 @@ namespace MudExtensions
             }
         }
 
+        // Centers an item that is already rendered again until it stays centered. The layout can still change after the first scroll,
+        // for example when groups collapse or the selection renders, which would move the item away from the middle.
+        async Task CenterUntilStableAsync(Func<MudComboBoxItem<T>?> findItem, int request)
+        {
+            const int maxAttempts = 25;
+            var stable = 0;
+
+            for (var attempt = 0; attempt < maxAttempts && stable < 3; attempt++)
+            {
+                await Task.Delay(40);
+                if (request != _scrollRequest || !_isOpen)
+                    return;
+
+                var item = findItem();
+                if (item is null)
+                    return;
+
+                // A group that was collapsed in the meantime hides the item.
+                if (item.InCollapsedGroup)
+                    await item.RevealAsync();
+
+                try
+                {
+                    var result = await JsRuntime.InvokeAsync<int>("mudScrollManagerExtended.centerChild", _popoverId, item.ItemId, _stickyHeaderId);
+                    stable = result == 0 ? stable + 1 : 0;
+                }
+                catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+                {
+                    return;
+                }
+            }
+        }
+
         // Keeps centering the row from its real position until it stays centered. A virtualized list that refreshes after a group was expanded
         // resets its scroll position to the top, which removes the row again, so the offset is then used again.
         async Task FineTuneScrollAsync(T? value, int top, int request)
@@ -731,7 +763,7 @@ namespace MudExtensions
             var stable = 0;
             var missing = 0;
 
-            for (var attempt = 0; attempt < maxAttempts && stable < 2 && missing < maxMissingAttempts; attempt++)
+            for (var attempt = 0; attempt < maxAttempts && stable < 3 && missing < maxMissingAttempts; attempt++)
             {
                 await Task.Delay(40);
                 if (request != _scrollRequest || !_isOpen)

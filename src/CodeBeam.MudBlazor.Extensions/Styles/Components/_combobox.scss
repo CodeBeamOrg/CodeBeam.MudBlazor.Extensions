@@ -36,17 +36,15 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
 }
 
 // The headers are expansion panels: a divider separates a panel from the one above it.
+// The first panel has nothing above it (the select all divider is already there), so only a header that follows another header or an item gets the line.
+// This does not depend on the elements before the first header, like the spacer of a virtualized list or the pinned header.
 .mud-combobox-item-group-header-expandable {
-    border-top: 1px solid var(--mud-palette-divider);
     box-sizing: border-box;
 }
 
-// The first panel has nothing above it. A virtualized list has an empty spacer element (and the pinned header) before its first row.
-.mud-combobox-list > .mud-combobox-item-group-header-expandable:first-child,
-.mud-combobox-list > :first-child:empty + .mud-combobox-item-group-header-expandable,
-.mud-combobox-list > .mud-combobox-pinned-group + :empty + .mud-combobox-item-group-header-expandable,
-.mud-combobox-pinned-group .mud-combobox-item-group-header-expandable {
-    border-top: 0;
+.mud-combobox-list > .mud-combobox-item-group-header-expandable ~ .mud-combobox-item-group-header-expandable,
+.mud-combobox-list > .mud-combobox-item ~ .mud-combobox-item-group-header-expandable {
+    border-top: 1px solid var(--mud-palette-divider);
 }
 
 .mud-combobox-item {

@@ -4,9 +4,9 @@
         <MudComboBox @bind-Value=@_stringValue @bind-SelectedValues=@_stringSelectedValues Variant=Variant.Filled Label="String Type" SelectAll=@_selectAll InputPresenter=ValuePresenter.Chip MultiSelection=@_multiselection
                      ChipCloseable=@_chipCloseable ChipSize=@_chipSize ChipVariant=@_chipVariant Color=@_color Clearable>
             <ChildContent>
-                @foreach (var state in states)
+                @foreach (var city in _world)
                 {
-                    <MudComboBoxItem Value=@state Text=@state>@state</MudComboBoxItem>
+                    <MudComboBoxItem Value=@city Text=@city>@city</MudComboBoxItem>
                 }
             </ChildContent>
         </MudComboBox>
@@ -58,23 +58,7 @@
     Variant _chipVariant = Variant.Filled;
     Color _color = Color.Primary;
 
-    string[] states =
-    {
-        "Alabama", "Alaska", "American Samoa", "Arizona",
-        "Arkansas", "California", "Colorado", "Connecticut",
-        "Delaware", "District of Columbia", "Federated States of Micronesia",
-        "Florida", "Georgia", "Guam", "Hawaii", "Idaho",
-        "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky",
-        "Louisiana", "Maine", "Marshall Islands", "Maryland",
-        "Massachusetts", "Michigan", "Minnesota", "Mississippi",
-        "Missouri", "Montana", "Nebraska", "Nevada",
-        "New Hampshire", "New Jersey", "New Mexico", "New York",
-        "North Carolina", "North Dakota", "Northern Mariana Islands", "Ohio",
-        "Oklahoma", "Oregon", "Palau", "Pennsylvania", "Puerto Rico",
-        "Rhode Island", "South Carolina", "South Dakota", "Tennessee",
-        "Texas", "Utah", "Vermont", "Virgin Island", "Virginia",
-        "Washington", "West Virginia", "Wisconsin", "Wyoming",
-    };
+    readonly string[] _world = [.. WorldCities.World.Keys];
 
     List<int> _numbers = Enumerable.Range(0, 20).ToList();
 

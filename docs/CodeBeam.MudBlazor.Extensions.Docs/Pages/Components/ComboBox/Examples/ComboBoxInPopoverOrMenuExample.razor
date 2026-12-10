@@ -14,7 +14,7 @@
         <MudStack Style="width: 320px;">
             <MudText Typo=Typo.subtitle2><CodeInline>MudComboBox</CodeInline> inside a <CodeInline>MudMenu</CodeInline></MudText>
             @* Without MountClosedPopover=false, the always mounted popover of the combobox makes the menu close when the combobox is clicked. *@
-            <MudComboBox T="string" Editable Clearable Label="Item" Variant=Variant.Outlined Margin=Margin.Dense MountClosedPopover=@false @bind-Value=@_menuValue ItemCollection=@_collection />
+            <MudComboBox MountClosedPopover=@false T="string" Editable Clearable Label="Item" Variant=Variant.Outlined Margin=Margin.Dense @bind-Value=@_menuValue ItemCollection=@_collection />
         </MudStack>
     </MudMenu>
 </MudStack>

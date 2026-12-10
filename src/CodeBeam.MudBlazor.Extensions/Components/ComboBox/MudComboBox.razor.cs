@@ -2137,8 +2137,20 @@ namespace MudExtensions
             if (ItemCollection is not null)
                 return ScrollToValueAsync(value).AsTask();
 
+            return ScrollToRegisteredItemAsync(value);
+        }
+
+        async Task ScrollToRegisteredItemAsync(T? value)
+        {
+            var request = ++_scrollRequest;
             var item = Items.FirstOrDefault(x => ValuesEqual(x.Value, value));
-            return item is null ? Task.CompletedTask : ScrollToMiddleAsync(item).AsTask();
+            if (item is null)
+                return;
+
+            await ScrollToMiddleAsync(item);
+
+            // Collapsing other groups or rendering the selection can still change the layout after this scroll.
+            CenterUntilStableAsync(() => Items.FirstOrDefault(x => ValuesEqual(x.Value, value)), request).CatchAndLog();
         }
 
         // The item of a clicked chip gets the keyboard highlight, so it is easy to find and the keyboard continues from there.
