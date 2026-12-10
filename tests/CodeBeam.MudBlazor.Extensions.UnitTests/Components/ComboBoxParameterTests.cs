@@ -211,19 +211,19 @@ namespace MudExtensions.UnitTests.Components
         {
             var cut = RenderCombo(mode);
 
-            cut.Instance.MountPopoverWhenClosed.Should().BeTrue();
+            cut.Instance.MountClosedPopover.Should().BeTrue();
             _provider.FindAll("div.mud-popover-open").Should().ContainSingle();
             _provider.FindAll("div.mud-combobox-item").Should().NotBeEmpty();
         }
 
-        /// <summary>With MountPopoverWhenClosed false the popover is open only while the menu is open, and selecting still works.</summary>
+        /// <summary>With MountClosedPopover false the popover is open only while the menu is open, and selecting still works.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
         public void PopoverIsOnlyOpenWhileTheMenuIsOpenWhenNotMounted(ItemsMode mode)
         {
             string? value = null;
             var cut = RenderCombo(mode, p => p
-                .Add(x => x.MountPopoverWhenClosed, false)
+                .Add(x => x.MountClosedPopover, false)
                 .Add(x => x.ValueChanged, v => value = v));
 
             _provider.FindAll("div.mud-popover-open").Should().BeEmpty();
@@ -242,7 +242,7 @@ namespace MudExtensions.UnitTests.Components
         public void ValueTextIsShownWithoutMountedPopoverForItemCollection()
         {
             var cut = RenderCombo(ItemsMode.ItemCollection, p => p
-                .Add(x => x.MountPopoverWhenClosed, false)
+                .Add(x => x.MountClosedPopover, false)
                 .Add(x => x.Value, "Banana"));
 
             cut.WaitForAssertion(() => cut.Instance.GetPresenterText().Should().Be("Banana"));

@@ -59,7 +59,7 @@
 
             @* The popover is always open and mounted, so the items exist while the menu is closed (keyboard, chips, scrolling). It is hidden with PopoverClassname when _isOpen is false. *@
             @* The popover content is rendered by the popover provider, so the items get the combobox from this cascading value. *@
-            <MudPopover Open=@(MountPopoverWhenClosed || _isOpen) MaxHeight=@MaxHeight AnchorOrigin=@AnchorOrigin TransformOrigin=@TransformOrigin OverflowBehavior=OverflowBehavior.FlipAlways Class=@PopoverClassname RelativeWidth=@RelativeWidth>
+            <MudPopover Open=@(MountClosedPopover || _isOpen) MaxHeight=@MaxHeight AnchorOrigin=@AnchorOrigin TransformOrigin=@TransformOrigin OverflowBehavior=OverflowBehavior.FlipAlways Class=@PopoverClassname RelativeWidth=@RelativeWidth>
                <CascadingValue Value=@this IsFixed>
                   @* The search box and select all are outside of the scrolling list, so its scrollbar starts below them. *@
                   <div class=@PopoverBodyClassname style=@PopoverContentStyle>
@@ -68,23 +68,24 @@
                         @MultiSelectionHeaderContent
                      }
 
+                     @{ var hasEligibleItems = (AfterItemsTemplate is not null || NoItemsTemplate is not null) && HasEligibleItems(); }
                      <div id=@_popoverId class=@PopoverListClassname style=@PopoverContentStyle data-mud-wheel-wrap=@WheelWrapAttribute>
                         @PopoverStartContent
                         @PinnedGroupHeaderContent
                         @ItemsContent
-                        @if (MoreItemsTemplate is not null && ItemCollection is not null && HasMoreItems)
+                        @if (HasMoreItems && MoreItemsTemplate is not null && ItemCollection is not null)
                         {
                            <div class="mud-combobox-more-items pa-1">
                               @MoreItemsTemplate
                            </div>
                         }
-                        @if (AfterItemsTemplate is not null && HasEligibleItems())
+                        @if (AfterItemsTemplate is not null && hasEligibleItems)
                         {
                            <div class="mud-combobox-after-items pa-1" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
                               @AfterItemsTemplate
                            </div>
                         }
-                        @if (NoItemsTemplate is not null && !HasEligibleItems())
+                        @if (NoItemsTemplate is not null && !hasEligibleItems)
                         {
                            <div class="mud-combobox-no-items pa-1">
                               @NoItemsTemplate

@@ -849,7 +849,7 @@ namespace MudExtensions
         /// </remarks>
         [Parameter]
         [Category(CategoryTypes.FormComponent.ListBehavior)]
-        public bool MountPopoverWhenClosed { get; set; } = true;
+        public bool MountClosedPopover { get; set; } = true;
 
         /// <summary>
         /// Whether the overlay behind the popover is modal. Falls back to the popover service option when <see cref="Modal"/> is not set.
@@ -1058,7 +1058,7 @@ namespace MudExtensions
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.List.Behavior)]
-        public bool SearchBoxClearable { get; set; }
+        public bool SearchBoxClearable { get; set; } = true;
 
         /// <summary>
         /// Button click event for clear button. Called after text and value has been cleared.

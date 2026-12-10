@@ -948,7 +948,7 @@
             If true prevent background interaction when open. Default is true.
             </summary>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1.MountPopoverWhenClosed">
+        <member name="P:MudExtensions.MudComboBox`1.MountClosedPopover">
             <summary>
             If true, the popover is always open and mounted, and only hidden while the menu is closed. If false, the popover is open only while the menu is open.
             </summary>

@@ -634,6 +634,8 @@ namespace MudExtensions
         /// </summary>
         async ValueTask ScrollToValueAsync(T? value)
         {
+            var request = ++_scrollRequest;
+
             // A value in a collapsed group has no row yet, so the group is expanded first. The row is then found by its index.
             var revealed = false;
             if (GroupBy is not null && GroupExpandable && value is not null && !HasActiveFilter)
@@ -666,12 +668,74 @@ namespace MudExtensions
 
             var itemSize = GetEffectiveItemSize();
             var top = Math.Max(0, (int)(index * itemSize - MaxHeight / 2d + itemSize / 2d));
-         
+
+            await ScrollToOffsetAsync(top);
+
+            // The offset is only an estimate. The list renders the row after the scroll, so it is centered from its real position then.
+            FineTuneScrollAsync(value, top, request).CatchAndLog();
+        }
+
+        // A newer scroll request stops the fine tuning of the older one.
+        int _scrollRequest;
+
+        async ValueTask ScrollToOffsetAsync(int top)
+        {
             // The core scroll manager scrolls the whole page when the popover is not in the DOM yet.
             try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToOffset", _popoverId, top, 10, true, _stickyHeaderId); }
             catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
             {
                 // The popover can be gone or the circuit disconnected while scrolling, which is harmless.
+            }
+        }
+
+        // Keeps centering the row from its real position until it stays centered. A virtualized list that refreshes after a group was expanded
+        // resets its scroll position to the top, which removes the row again, so the offset is then used again.
+        async Task FineTuneScrollAsync(T? value, int top, int request)
+        {
+            const int maxAttempts = 25;
+            const int maxMissingAttempts = 10;
+            var stable = 0;
+            var missing = 0;
+
+            for (var attempt = 0; attempt < maxAttempts && stable < 2 && missing < maxMissingAttempts; attempt++)
+            {
+                await Task.Delay(40);
+                if (request != _scrollRequest || !_isOpen)
+                    return;
+
+                var item = FindRenderedItem(value);
+                var result = -1;
+                if (item is not null)
+                {
+                    try { result = await JsRuntime.InvokeAsync<int>("mudScrollManagerExtended.centerChild", _popoverId, item.ItemId, _stickyHeaderId); }
+                    catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+                    {
+                        return;
+                    }
+                }
+
+                if (result < 0)
+                {
+                    missing++;
+                    stable = 0;
+                    await ScrollToOffsetAsync(top);
+                }
+                else
+                {
+                    missing = 0;
+                    stable = result == 0 ? stable + 1 : 0;
+                }
+            }
+
+            // The scrolls above are programmatic, after which the list can keep a blank area until the next wheel scroll.
+            await Task.Delay(40);
+            if (request != _scrollRequest || !_isOpen)
+                return;
+
+            try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.refreshVirtualize", _popoverId); }
+            catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                // The popover can be gone or the circuit disconnected, which is harmless.
             }
         }
 
