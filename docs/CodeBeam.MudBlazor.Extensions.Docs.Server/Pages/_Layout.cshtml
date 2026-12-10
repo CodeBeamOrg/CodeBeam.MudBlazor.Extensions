@@ -15,11 +15,15 @@
     <link href="_content/CodeBeam.MudBlazor.Extensions/MudExtensions.min.css" rel="stylesheet" />
     <link href="_content/CodeBeam.MudBlazor.Extensions.Code/prism/prism.min.css" rel="stylesheet" />
     <style>
-        /* Avoids a light flash before MudThemeProvider applies the system dark mode. */
+        /* Avoids a light flash before MudThemeProvider applies the system dark mode.
+           The fallback is only used until the theme variables exist, so the toggle can still switch to light. */
+        html, body {
+            background-color: var(--mud-palette-background);
+        }
+
         @@media (prefers-color-scheme: dark) {
             html, body {
-                background-color: #32333d;
-                color-scheme: dark;
+                background-color: var(--mud-palette-background, #32333d);
             }
         }
     </style>
