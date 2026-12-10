@@ -30,7 +30,7 @@
 
 <MudGrid Class="mt-8">
     <MudItem xs="12">
-        <MudText Typo=Typo.h6 Class="mb-4">Complex Type with ToStringFunc and Search</MudText>
+        <MudText Typo=Typo.h6 Class="mb-4">Complex Type with <CodeInline>ToStringFunc</CodeInline> and Search</MudText>
     </MudItem>
     <MudItem xs="12" sm="8" Class="d-flex gap-4">
         <MudComboBox T="TestHouse" Label="Houses (Complex Type)" Variant=Variant.Outlined Editable MultiSelection
@@ -40,10 +40,38 @@
     </MudItem>
 </MudGrid>
 
+<MudGrid Class="mt-8">
+    <MudItem xs="12">
+        <MudText Typo=Typo.h6 Class="mb-1"><CodeInline>SelectAllTemplate</CodeInline> and <CodeInline>OnDoubleClick</CodeInline></MudText>
+        <MudText Typo=Typo.body2 Color=Color.Secondary><CodeInline>SelectAllTemplate</CodeInline> replaces the content of the select all row. <CodeInline>OnDoubleClick</CodeInline> is raised with the value of the double clicked item, it needs <CodeInline>MultiSelection</CodeInline> because a single selection closes the popover on the first click. A click waits <CodeInline>DoubleClickDelay</CodeInline> milliseconds for a second click before it toggles the item, so a double click does not change the selection.</MudText>
+    </MudItem>
+    <MudItem xs="12" sm="8" Class="d-flex gap-4">
+        <MudComboBox T="string" Label="Custom select all row" Variant=Variant.Outlined Editable MultiSelection SelectAll SearchBoxClearable
+                     ItemCollection=@_states OnDoubleClick=@OnItemDoubleClick DoubleClickDelay=@_doubleClickDelay
+                     HelperText=@(_doubleClicked is null ? "Double click an item" : $"Double clicked: {_doubleClicked}")>
+            <SelectAllTemplate>
+                <MudStack Row AlignItems=AlignItems.Center Class="mx-4 py-1" Spacing="2">
+                    <MudIcon Icon=@Icons.Material.Filled.DoneAll Color=Color.Primary Size=Size.Small />
+                    <MudText Typo=Typo.body2><b>Select every state</b></MudText>
+                </MudStack>
+            </SelectAllTemplate>
+        </MudComboBox>
+    </MudItem>
+
+    <MudItem xs="12" sm="4">
+        <MudText Typo=Typo.body2><CodeInline>DoubleClickDelay</CodeInline>: @_doubleClickDelay ms</MudText>
+        <MudSlider T="int" @bind-Value=@_doubleClickDelay Min="0" Max="1000" Step="50" Color=Color.Secondary Size=Size.Small />
+    </MudItem>
+</MudGrid>
+
 @code {
     bool _multiselection;
     bool _searchBoxAutoFocus = true;
     bool _searchBoxClearable;
+    string? _doubleClicked;
+    int _doubleClickDelay = 250;
+
+    void OnItemDoubleClick(ListItemClickEventArgs<string?> args) => _doubleClicked = args.ItemValue;
 
     string[] _states =
     {

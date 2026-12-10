@@ -67,6 +67,29 @@
     background-color: var(--mud-palette-background-gray);
 }
 
+/* Inline code in descriptions, same look as the MudBlazor documentation. */
+.docs-code {
+    display: inline-block;
+    padding: 0 5px;
+    direction: ltr;
+    font-size: .85em;
+    font-weight: 900;
+    font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    line-height: 1.4;
+    border-radius: 2px;
+    -webkit-font-smoothing: subpixel-antialiased;
+}
+
+.docs-code.docs-code-primary {
+    color: var(--mud-palette-primary);
+    background-color: var(--mud-palette-primary-hover);
+}
+
+.docs-code.docs-code-secondary {
+    color: var(--mud-palette-secondary);
+    background-color: var(--mud-palette-secondary-hover);
+}
+
 /* Cells are stacked with a data label in front of them on small screens, so the column widths no longer apply. */
 @media (max-width: 959.98px) {
     .docs-api-table .docs-api-name,

@@ -275,7 +275,7 @@ RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="f
                             Size=@CheckBoxSize
                             Color=@EffectiveCheckBoxCheckedColor
                             UnCheckedColor=@EffectiveCheckBoxUnCheckedColor
-                            title=@SelectAllText />
+                            title=@SelectAllDisplayText />
             </div>
          }
          <div class="flex-grow-1">
@@ -307,14 +307,21 @@ RenderFragment SelectAllRowContent => @<text>
    @if (MultiSelection && SelectAll)
    {
       <div class=@SelectAllClassname @onclick="SelectAllClickedAsync" @onclick:stopPropagation>
-         <MudCheckBox Class="mx-4" Dense
-                      @bind-Value=@_allSelected @onclick=@SelectAllClickedAsync
-                      IndeterminateIcon=@IndeterminateIcon
-                      Size=@CheckBoxSize
-                      Color=@EffectiveCheckBoxCheckedColor
-                      UnCheckedColor=@EffectiveCheckBoxUnCheckedColor />
+         @if (SelectAllTemplate is not null)
+         {
+            @SelectAllTemplate
+         }
+         else
+         {
+            <MudCheckBox Class="mx-4" Dense
+                         @bind-Value=@_allSelected @onclick=@SelectAllClickedAsync
+                         IndeterminateIcon=@IndeterminateIcon
+                         Size=@CheckBoxSize
+                         Color=@EffectiveCheckBoxCheckedColor
+                         UnCheckedColor=@EffectiveCheckBoxUnCheckedColor />
 
-         <MudText Typo="GetTypo()" Color=@TextColor>@SelectAllText</MudText>
+            <MudText Typo="GetTypo()" Color=@TextColor>@SelectAllDisplayText</MudText>
+         }
       </div>
       <MudDivider />
    }
@@ -326,22 +333,23 @@ RenderFragment? ItemsContent
 }
 
 RenderFragment CollectionItemsContent => @<MudVirtualize T="T" Enabled=@Virtualize Items=@GetEligibleCollection() Context="item" OverscanCount=@OverscanCount ItemSize=@GetEffectiveItemSize()>
-   <MudComboBoxItem T="T" Value=@item Disabled="@(ItemDisabledFunc?.Invoke(item) == true)" />
+   <MudComboBoxItem T="T" Value=@item Disabled="@(ItemDisabledFunc?.Invoke(item) == true)" Icon="@ItemIconFunc?.Invoke(item)" SecondaryText="@ItemSecondaryTextFunc?.Invoke(item)" IconColor="@(ItemIconColorFunc?.Invoke(item) ?? ItemIconColor)" IconSize=@ItemIconSize />
 </MudVirtualize>;
 
 // Headers are rows of the virtualized list. They keep the height of the density, also when the items with a checkbox are taller.
 RenderFragment GroupedCollectionItemsContent => @<MudVirtualize T="CollectionRow" Enabled=@Virtualize Items=@GetDisplayRows() Context="row" OverscanCount=@OverscanCount ItemSize=@GetEffectiveItemSize()>
    @if (row.IsHeader)
    {
-      <MudComboBoxItemGroup T="T" Text=@row.Header Sticky=@GroupSticky Style=@GroupHeaderStyle Values=@row.Values Expandable=@GroupExpandable Expanded=@row.Expanded ExpandedChanged="@(e => SetGroupExpanded(row.Header, e))" />
+      <MudComboBoxItemGroup T="T" Text=@row.Header Sticky=@(GroupSticky && !Virtualize) ShowCount=@GroupShowCount TotalCount=@row.TotalCount Style=@GroupHeaderStyle Values=@row.Values Expandable=@GroupExpandable Expanded=@row.Expanded ExpandedChanged="@(e => SetGroupExpanded(row.Header, e))" />
    }
    else
    {
-      <MudComboBoxItem T="T" Value=@row.Value Disabled="@(ItemDisabledFunc?.Invoke(row.Value) == true)" Style="@(row.InGroup ? $"padding-inline-start: {MudComboBoxItemGroup<T>.ItemIndent};" : null)" data-mud-group=@row.Group />
+      <MudComboBoxItem T="T" Value=@row.Value Disabled="@(ItemDisabledFunc?.Invoke(row.Value) == true)" Icon="@ItemIconFunc?.Invoke(row.Value)" SecondaryText="@ItemSecondaryTextFunc?.Invoke(row.Value)" IconColor="@(ItemIconColorFunc?.Invoke(row.Value) ?? ItemIconColor)" IconSize=@ItemIconSize Style="@(row.InGroup ? $"padding-inline-start: {MudComboBoxItemGroup<T>.ItemIndent};" : null)" data-mud-group=@row.Group />
    }
 </MudVirtualize>;
 
-@* A virtualized list removes the header row of a group once it is scrolled far out of the rendered range, and with it the sticky header. So the header of the group at the top is pinned again here.
+@* A virtualized list removes the header row of a group once it is scrolled far out of the rendered range, and with it the sticky header. A sticky header inside the range is also a problem: after a long jump of the scroll position it stays at the top of the viewport,
+   far away from its row, so the virtualizer measures the rendered rows as being thousands of pixels high and corrupts its item size. So the rows of a virtualized list are not sticky, and the header of the group at the top is pinned here instead.
    It is a sticky element without height placed before the rows, so a real header that reaches the top is drawn over it. *@
 RenderFragment? PinnedGroupHeaderContent
 {
@@ -355,7 +363,7 @@ RenderFragment? PinnedGroupHeaderContent
          return null;
 
       return @<div class="mud-combobox-pinned-group" style="position: sticky; top: var(--mud-combobox-sticky-top, 0px); height: 0; z-index: 1">
-         <MudComboBoxItemGroup T="T" Text=@row.Header Sticky=@false Style=@(GroupHeaderStyle + " background-color: var(--mud-palette-surface);") Values=@row.Values Expandable=@GroupExpandable Expanded=@row.Expanded ExpandedChanged="@(e => SetGroupExpanded(row.Header, e))" />
+         <MudComboBoxItemGroup T="T" Text=@row.Header Sticky=@false ShowCount=@GroupShowCount TotalCount=@row.TotalCount Style=@(GroupHeaderStyle + " background-color: var(--mud-palette-surface);") Values=@row.Values Expandable=@GroupExpandable Expanded=@row.Expanded ExpandedChanged="@(e => SetGroupExpanded(row.Header, e))" />
       </div>;
    }
 }

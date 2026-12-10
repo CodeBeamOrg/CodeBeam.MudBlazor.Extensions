@@ -1,0 +1,17 @@
+@namespace MudExtensions.Docs.Components
+
+<code class="docs-code @(SecondaryColor ? "docs-code-secondary" : "docs-code-primary") @Class">@Code@ChildContent</code>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public string? Code { get; set; }
+
+    [Parameter]
+    public bool SecondaryColor { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+}

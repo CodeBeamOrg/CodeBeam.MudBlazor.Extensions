@@ -4,7 +4,7 @@
         <MudButton Variant=Variant.Outlined Color=Color.Secondary OnClick=@(() => _popoverOpen = true)>Open popover</MudButton>
         <MudPopover Open=@_popoverOpen Fixed AnchorOrigin=Origin.BottomLeft Class="pa-4" Style="width: 320px;">
             <MudStack>
-                <MudText Typo=Typo.subtitle2>MudComboBox inside a MudPopover</MudText>
+                <MudText Typo=Typo.subtitle2><CodeInline>MudComboBox</CodeInline> inside a <CodeInline>MudPopover</CodeInline></MudText>
                 <MudComboBox T="string" Editable Clearable Label="Item" Variant=Variant.Outlined Margin=Margin.Dense @bind-Value=@_value ItemCollection=@_collection />
                 <MudButton Variant=Variant.Filled Color=Color.Secondary OnClick=@(() => _popoverOpen = false)>Close</MudButton>
             </MudStack>
@@ -12,7 +12,7 @@
     </MudStack>
     <MudMenu Label="Open menu" Variant=Variant.Outlined Color=Color.Secondary PopoverClass="pa-4">
         <MudStack Style="width: 320px;">
-            <MudText Typo=Typo.subtitle2>MudComboBox inside a MudMenu</MudText>
+            <MudText Typo=Typo.subtitle2><CodeInline>MudComboBox</CodeInline> inside a <CodeInline>MudMenu</CodeInline></MudText>
             @* Without MountClosedPopover=false, the always mounted popover of the combobox makes the menu close when the combobox is clicked. *@
             <MudComboBox T="string" Editable Clearable Label="Item" Variant=Variant.Outlined Margin=Margin.Dense MountClosedPopover=@false @bind-Value=@_menuValue ItemCollection=@_collection />
         </MudStack>

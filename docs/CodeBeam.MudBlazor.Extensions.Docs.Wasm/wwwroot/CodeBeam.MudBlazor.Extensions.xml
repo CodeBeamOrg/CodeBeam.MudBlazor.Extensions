@@ -715,6 +715,20 @@
             Fired when dropdown closes.
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.OnDoubleClick">
+            <summary>
+            Fired when an item is double clicked, with the mouse event and the value of the item. A disabled item does not fire it.
+            </summary>
+            <remarks>
+            Without <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/> the first click selects the item and closes the popover, so the double click does not reach the item.
+            With <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/> a click toggles the item after <see cref="P:MudExtensions.MudComboBox`1.DoubleClickDelay"/>, so a double click does not change the selection.
+            </remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.DoubleClickDelay">
+            <summary>
+            The time in milliseconds a click waits for a second click before it toggles the item. Only used with <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/> and <see cref="P:MudExtensions.MudComboBox`1.OnDoubleClick"/>. Default is 250.
+            </summary>
+        </member>
         <member name="P:MudExtensions.MudComboBox`1.ChildContent">
             <summary>
             Add the MudComboBoxItems here. Ignored when <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> is set, because the items are then generated from the collection.
@@ -978,6 +992,12 @@
             Define the text of the Select All option.
             </summary>
             <remarks>The default is <c>Select all</c></remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectAllTemplate">
+            <summary>
+            Optional content of the Select All row, shown instead of the checkbox and <see cref="P:MudExtensions.MudComboBox`1.SelectAllText"/>. A click on the row still selects or clears all items.
+            </summary>
+            <remarks>It is not used with <see cref="F:MudExtensions.SelectAllPosition.NextToSearchBox"/> next to a search box, where only the checkbox fits.</remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.MultiSelectionTextFunc">
             <summary>
@@ -1668,11 +1688,16 @@
             Syncs <see cref="P:MudExtensions.MudComboBoxItem`1.Selected"/> from the combobox value(s).
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBoxItem`1.HandleOnClick">
+        <member name="M:MudExtensions.MudComboBoxItem`1.HandleOnClick(Microsoft.AspNetCore.Components.Web.MouseEventArgs)">
             <summary>
             Toggles the item in the combobox and raises <see cref="P:MudExtensions.MudComboBoxItem`1.OnClick"/>.
             </summary>
             <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBoxItem`1.HandleOnDoubleClick(Microsoft.AspNetCore.Components.Web.MouseEventArgs)">
+            <summary>
+            Raises <see cref="P:MudExtensions.MudComboBox`1.OnDoubleClick"/> with the value of the item.
+            </summary>
         </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.Dispose">
             <summary>
