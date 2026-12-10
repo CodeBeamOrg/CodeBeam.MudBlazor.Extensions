@@ -330,6 +330,12 @@ namespace MudExtensions
             if (group is null)
                 return;
 
+            // An unchanged state must not rebuild the rows. The virtualized list renders again for a new row list, which makes the rows flash.
+            if (_rowCache is not null
+                && _rowCacheInitiallyExpanded == GroupInitiallyExpanded
+                && (_groupExpandedState.TryGetValue(group, out var current) ? current : GroupInitiallyExpanded) == expanded)
+                return;
+
             _groupExpandedState[group] = expanded;
             _rowCache = null;
             StateHasChanged();

@@ -5,14 +5,14 @@
     </MudItem>
 
     <MudItem xs="12" sm="4">
-        <MudCheckBox @bind-Value=@_useCollection Label="ItemCollection + GroupBy" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_useCollection @bind-Value:after=@ResetVirtualize Label="ItemCollection + GroupBy" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_virtualize Label="Virtualize (ItemCollection only)" Color=Color.Secondary Disabled=@(!_useCollection) />
         <MudCheckBox @bind-Value=@_multiSelection @bind-Value:after=@ResetGroups Label="MultiSelection (a click on an item keeps only its group open)" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_selectAll Label="SelectAll (MultiSelection only)" Color=Color.Secondary Disabled=@(!_multiSelection) />
         <MudCheckBox @bind-Value=@_clearable Label="Clearable" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_editable Label="Editable (group headers hide when nothing matches)" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_sticky Label="Sticky" Color=Color.Secondary />
-        <MudCheckBox @bind-Value=@_showCount Label="ShowCount" Color=Color.Secondary />
+        <MudCheckBox @bind-Value=@_showCount Label="Show Count" Color=Color.Secondary />
         <MudCheckBox @bind-Value=@_showSecondaryText Label="SecondaryText (the country)" Color=Color.Secondary />
         <MudCheckBox Value=@IsExpandable ValueChanged=@((bool v) => { _expandable = v; ResetGroups(); }) Label="Expandable (always on with MultiSelection)" Color=Color.Secondary Disabled=@_multiSelection />
         <MudCheckBox @bind-Value=@_initiallyExpanded @bind-Value:after=@ResetGroups Label="Initially Expanded (Expandable only)" Color=Color.Secondary Disabled=@(!IsExpandable) />
@@ -88,6 +88,13 @@
         }
     }
 
+    // Virtualize only works with ItemCollection, so it is unchecked when the collection is switched off.
+    void ResetVirtualize()
+    {
+        if (!_useCollection)
+            _virtualize = false;
+    }
+
     // A group component reads InitiallyExpanded only once, so a change of the checkboxes sets the state of the groups.
     void ResetGroups()
     {
@@ -124,7 +131,8 @@
                       Virtualize=@(useCollection && _virtualize)
                       ItemSize=@(_showSecondaryText ? 60f : null)
                       HighlightFirstItemOnOpen=@false
-                      MaxHeight=500>
+                      MaxHeight=500
+                      SelectedValueTooltipTemplate=@SelectedValueTooltip>
             @if (!useCollection)
             {
                 @foreach (var group in _world.GroupBy(x => x.Value))
@@ -141,6 +149,14 @@
         </MudComboBox>;
 
     string? GetGroup(string? value) => value is not null && _world.TryGetValue(value, out var group) ? group : null;
+
+    // The tooltip of a selected value is HTML, so it can show more than one line.
+    RenderFragment SelectedValueTooltip(string? city) =>
+        @<div>
+            <b>@city</b><br />
+            Country: @GetCountry(city)<br />
+            Continent: @GetGroup(city)
+        </div>;
 
     // The value and group of every item.
     readonly IReadOnlyDictionary<string, string> _world = WorldCities.World;
