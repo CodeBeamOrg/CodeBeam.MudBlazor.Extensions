@@ -1,27 +1,35 @@
-﻿@namespace MudExtensions.UnitTests.TestComponents
+@namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox T="string" @bind-Value="value" PopoverClass="combobox-popover-class" @onfocus="Focused" OnBlur="Blurred">
-    <MudComboBoxItem Value="@("1")"/>
-    <MudComboBoxItem Value="@("2")"/>
-    <MudComboBoxItem Value="@("3")"/>
-    <MudComboBoxItem Value="@("4")" Disabled="true"/>
+<MudComboBox T="string" @bind-Value="value" PopoverClass="combobox-popover-class" @onfocus="Focused" OnBlur="Blurred"
+             ItemCollection="@ItemValues" ItemDisabledFunc="@DisabledFunc">
+    <MudComboBoxItem Value="@("1")" />
+    <MudComboBoxItem Value="@("2")" />
+    <MudComboBoxItem Value="@("3")" />
+    <MudComboBoxItem Value="@("4")" Disabled="true" />
 </MudComboBox>
 
 <MudSwitch @bind-Value="@_focused" />
 
 @code {
 
-	string? value = null;
-	bool _focused = false;
+    string? value = null;
+    bool _focused = false;
 
-	private void Focused()
-	{
-		_focused = true;
-	}
+    readonly string?[] _items = ["1", "2", "3", "4"];
 
-	private void Blurred()
-	{
-		_focused = false;
-	}
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
+
+    Func<string?, bool>? DisabledFunc => UseItemCollection ? (x => x == "4") : null;
+
+    private void Focused()
+    {
+        _focused = true;
+    }
+
+    private void Blurred()
+    {
+        _focused = false;
+    }
 }

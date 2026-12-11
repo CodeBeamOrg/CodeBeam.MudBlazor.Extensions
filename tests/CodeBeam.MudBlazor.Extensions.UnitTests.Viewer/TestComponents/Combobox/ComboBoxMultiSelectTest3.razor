@@ -1,15 +1,16 @@
-﻿@namespace MudExtensions.UnitTests.TestComponents
+@namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
 <MudGrid>
     <MudItem xs="12" md="6">
-        <MudText Typo="Typo.body2">MudSelect.Value: "@value"</MudText>
+        <MudText Typo="Typo.body2">MudComboBox.Value: "@value"</MudText>
         <MudText Typo="Typo.body2">Selected Values: "@string.Join(", ", options ?? new List<string>())"</MudText>
     </MudItem>
     <MudItem xs="12" md="12">
         <MudComboBox T="string" @bind-Value="value" @bind-SelectedValues="options" Label="Felines" HelperText="Pick your favorite feline"
-                   MultiSelection="true" SelectAll="true" SelectAllText="Select all felines"
-                   MultiSelectionTextFunc="@(new Func<List<string>, string>(GetMultiSelectionText))">
+                     MultiSelection="true" SelectAll="true" SelectAllText="Select all felines" ItemCollection="@ItemValues"
+                     MultiSelectionTextFunc="@(new Func<List<string>, string>(GetMultiSelectionText))">
             @foreach (var feline in felines)
             {
                 <MudComboBoxItem T="string" Value="@feline">@feline</MudComboBoxItem>
@@ -26,6 +27,8 @@
     {
         "Jaguar", "Leopard", "Lion", "Lynx", "Panther", "Puma", "Tiger"
     };
+
+    private ICollection<string?>? ItemValues => UseItemCollection ? felines : null;
 
     private string GetMultiSelectionText(List<string> selectedValues)
     {

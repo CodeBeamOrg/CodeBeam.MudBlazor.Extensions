@@ -1,0 +1,445 @@
+@namespace MudExtensions.Docs.Examples
+@using MudBlazor.Interop
+@using MudBlazor.Services
+@implements IAsyncDisposable
+@inject IResizeObserverFactory ResizeObserverFactory
+<MudGrid>
+    @* A combobox fills its parent, so each one sits in a flex item that is only 250px wide unless FullWidth is set.
+       The fixed height keeps the page from jumping when the comboboxes change size; the container scrolls instead. *@
+    <MudItem xs="12">
+        <MudStack Row Wrap=Wrap.Wrap AlignItems=AlignItems.Start Justify=Justify.Center Spacing="4" Class="pa-1 overflow-y-auto" Style="height: 290px;">
+            @if (!_options.Virtualize)
+            {
+                @ComboBoxCell(Variant.Text, useItemCollection: false)
+            }
+            @foreach (var variant in _variants)
+            {
+                @ComboBoxCell(variant, useItemCollection: true)
+            }
+        </MudStack>
+    </MudItem>
+
+    <MudItem xs="12">
+        <MudButton Variant=Variant.Outlined Color=Color.Secondary Size=Size.Small FullWidth StartIcon=@Icons.Material.Filled.Refresh OnClick=@Reset Class="mb-2">Reset</MudButton>
+        <MudGrid Spacing="2">
+            <MudItem xs="12" md="6" lg="4">
+                <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Visual</MudText>
+                <MudGrid Spacing="6">
+            <MudItem xs="6">
+                @if (!Advanced)
+                {
+                    @Group("Label and texts",
+                        Switch(nameof(Options.Label)),
+                        Switch(nameof(Options.ShrinkLabel), disabled: !CanShrinkLabel),
+                        Switch(nameof(Options.Placeholder), disabled: HasValue),
+                        Switch(nameof(Options.HelperText)))
+                    @Group("Input appearance and state",
+                        Switch(nameof(Options.Underline), $"{nameof(Options.Underline)} (Variant.Text)"),
+                        Switch(nameof(Options.FullWidth)),
+                        Switch(nameof(Options.Error)),
+                        Switch(nameof(Options.Disabled)))
+                }
+                else
+                {
+                    @Group("Label and texts",
+                        Switch(nameof(Options.HelperText)),
+                        Switch(nameof(Options.HelperTextOnFocus), disabled: !_options.HelperText))
+                    @Group("Input appearance and state",
+                        Switch(nameof(Options.FullWidth)),
+                        Switch(nameof(Options.FitContent), disabled: _options.FullWidth),
+                        Switch(nameof(Options.ReadOnly)))
+                }
+            </MudItem>
+            <MudItem xs="6">
+                @if (!Advanced)
+                {
+                    @Group("Selected value presentation",
+                        Switch(nameof(Options.Chip), $"{nameof(Options.InputPresenter)}: {(_options.Chip ? "Chip" : "Text")}", disabled: !HasValue),
+                        Switch(nameof(Options.ChipCloseable), disabled: !IsChipPresenter))
+                    @Group("List",
+                        Switch(nameof(Options.Bordered)),
+                        Switch(nameof(Options.ShowCheckbox), disabled: !_options.MultiSelection),
+                        Switch(nameof(Options.SelectAll), disabled: !_options.MultiSelection),
+                        Switch(nameof(Options.SecondaryText), $"{nameof(Options.SecondaryText)} (the country)"),
+                        Switch(nameof(Options.Highlight), $"{nameof(Options.Highlight)} (search match)", disabled: !_options.Editable))
+                    @Group("Adornments",
+                        Switch(nameof(Options.StartAdornment), "Start adornment"),
+                        Switch(nameof(Options.Clearable), disabled: !HasValue))
+                }
+                else
+                {
+                    @Group("Selected value presentation",
+                        Switch(nameof(Options.Chip), $"{nameof(Options.InputPresenter)}: {(_options.Chip ? "Chip" : "Text")}", disabled: !HasValue),
+                        Switch(nameof(Options.LimitPresenterHeight), disabled: !HasValue))
+                    @Group("Adornments",
+                        Switch(nameof(Options.Clearable), disabled: !HasValue))
+                }
+            </MudItem>
+
+                </MudGrid>
+            </MudItem>
+            <MudItem xs="12" md="6" lg="4" Class="ps-md-12">
+                <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Behavior</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12">
+                        @if (!Advanced)
+                        {
+                            @Group("Selection and items",
+                                Switch(nameof(Options.MultiSelection)))
+                            @Group("Typing and editing",
+                                Switch(nameof(Options.Editable), $"{nameof(Options.Editable)} (Searchbox)"))
+                            @Group("Menu",
+                                Switch(nameof(Options.Modal)))
+                        }
+                        else
+                        {
+                            @Group("Selection and items",
+                                Switch(nameof(Options.MultiSelection)),
+                                Switch(nameof(Options.Virtualize), $"{nameof(Options.Virtualize)} ({nameof(MudComboBox<string>.ItemCollection)})"))
+                            @Group("Typing and editing",
+                                Switch(nameof(Options.Editable), $"{nameof(Options.Editable)} (Searchbox)"),
+                                Switch(nameof(Options.Strict), $"{nameof(Options.Strict)} (enable {nameof(Options.Editable)})", disabled: !_options.Editable),
+                                Switch(nameof(Options.SearchBoxAutoFocus), disabled: !_options.Editable))
+                            @Group("Menu and keyboard",
+                                Switch(nameof(Options.HighlightFirstItemOnOpen)),
+                                Switch(nameof(Options.ScrollToLastSelectedOnOpen), disabled: !_options.MultiSelection),
+                                Switch(nameof(Options.SelectValueOnTab)),
+                                Switch(nameof(Options.WrapKeyboardNavigation)),
+                                Switch(nameof(Options.WrapMouseWheel)),
+                                Switch(nameof(Options.OpenMenuAfterClear), disabled: !IsClearable))
+                        }
+                    </MudItem>
+                </MudGrid>
+            </MudItem>
+            <MudItem xs="12" md="12" lg="4">
+                <MudText Typo=Typo.subtitle1 Color=Color.Secondary Class="mb-2">Values</MudText>
+                <MudGrid Spacing="1">
+                    @if (!Advanced)
+                    {
+                        @(Select<Margin>(nameof(Options.Margin)))
+                        @(Select<Dense>(nameof(Options.Dense), $"{nameof(Options.Dense)} (List)"))
+                        @(Select<Color>(nameof(Options.Color), $"{nameof(Options.Color)} (List + Chips)"))
+                        @(Select<Color>(nameof(Options.AdornmentColor), $"{nameof(Options.AdornmentColor)} (Arrow + Start)"))
+                        <MudItem xs="6" Class="py-0">
+                            <MudNumericField T="int" @bind-Value=@_options.MaxHeight Label=@($"{nameof(Options.MaxHeight)} (px, List)") Min="100" Step="50" Variant=Variant.Outlined Margin=Margin.Dense />
+                        </MudItem>
+                    }
+                    else
+                    {
+                        @(Select<Color>(nameof(Options.TextColor), $"{nameof(Options.TextColor)} (List)"))
+                        @(Select<Size>(nameof(Options.ChipSize), disabled: !IsChipPresenter || _options.LimitPresenterHeight))
+                        @(Select<Variant>(nameof(Options.ChipVariant), disabled: !IsChipPresenter))
+                        @(Select<Size>(nameof(Options.CheckBoxSize)))
+                        @(Select<Color>(nameof(Options.CheckBoxCheckedColor)))
+                        @(Select<Color>(nameof(Options.CheckBoxUnCheckedColor)))
+                        <MudItem xs="6" Class="py-0">
+                            <MudNumericField T="int?" @bind-Value=@_options.PresenterMaxHeight Label=@($"{nameof(Options.PresenterMaxHeight)} (px)") Placeholder="Not limited" Min="0" Step="10" Clearable Variant=Variant.Outlined Margin=Margin.Dense Disabled=@(!HasValue || !_options.LimitPresenterHeight) />
+                        </MudItem>
+                    }
+                </MudGrid>
+            </MudItem>
+        </MudGrid>
+    </MudItem>
+</MudGrid>
+
+@code {
+    // False shows the common options, true the advanced ones with the options they depend on.
+    [Parameter] public bool Advanced { get; set; }
+
+    string? _selectedValue;
+    IEnumerable<string>? _selectedValues;
+    Options _options = new();
+    Variant[] _variants = [Variant.Text, Variant.Filled, Variant.Outlined];
+
+    // A combobox that is never rendered: its property initializers are the defaults of the options.
+    static MudComboBox<string> _defaults = new();
+
+    record Options
+    {
+        public bool MultiSelection { get; set; } = true; // Default: false
+        public bool Clearable { get; set; } = true;      // Default: false
+        public bool HelperText { get; set; } = true;     // Default: false
+        public bool Modal { get; set; }                  // Default: true
+        public bool Label { get; set; } = true;          // Default: false
+        public bool Error { get; set; }                  // Default: false, a parameter state of MudBlazor which cannot be read (MUD0012)
+
+        public bool ShrinkLabel { get; set; } = _defaults.ShrinkLabel;
+        public Margin Margin { get; set; } = _defaults.Margin;
+        public Dense Dense { get; set; } = _defaults.Dense;
+        public Color Color { get; set; } = _defaults.Color;
+        public Color TextColor { get; set; } = _defaults.TextColor;
+        public Size CheckBoxSize { get; set; } = _defaults.CheckBoxSize;
+        public Color CheckBoxCheckedColor { get; set; } = _defaults.CheckBoxCheckedColor ?? Color.Default;
+        public Color CheckBoxUnCheckedColor { get; set; } = _defaults.CheckBoxUnCheckedColor ?? Color.Default;
+        public ValuePresenter InputPresenter { get; set; } = _defaults.InputPresenter;
+        public bool Chip { get { return InputPresenter == ValuePresenter.Chip; } set { InputPresenter = value ? ValuePresenter.Chip : ValuePresenter.Text; } }
+        public Size ChipSize { get; set; } = _defaults.ChipSize;
+        public Variant ChipVariant { get; set; } = _defaults.ChipVariant;
+        public bool SelectAll { get; set; } = _defaults.SelectAll;
+        public bool ShowCheckbox { get; set; } = _defaults.ShowCheckbox;
+        public bool Bordered { get; set; } = _defaults.Bordered;
+        public bool SecondaryText { get; set; }          // Default: no secondary text
+        public bool Editable { get; set; } = _defaults.Editable;
+        public bool Strict { get; set; } = _defaults.Strict;
+        public bool SearchBoxAutoFocus { get; set; } = _defaults.SearchBoxAutoFocus;
+        public bool Virtualize { get; set; } = _defaults.Virtualize;
+        public bool LimitPresenterHeight { get; set; } = _defaults.LimitPresenterHeight;
+        public int? PresenterMaxHeight { get; set; } = _defaults.PresenterMaxHeight;
+        public bool FitContent { get; set; } = _defaults.FitContent;
+        public bool FullWidth { get; set; } = _defaults.FullWidth;
+        public bool ChipCloseable { get; set; } = _defaults.ChipCloseable;
+        public int MaxHeight { get; set; } = _defaults.MaxHeight;
+        public bool Underline { get; set; } = _defaults.Underline;
+        public bool Highlight { get; set; } = _defaults.Highlight;
+        public bool StartAdornment { get; set; } = _defaults.AdornmentStart is not null;
+        public Color AdornmentColor { get; set; } = _defaults.AdornmentColor;
+        public bool Disabled { get; set; } = _defaults.Disabled;
+        public bool ReadOnly { get; set; } = _defaults.ReadOnly;
+        public bool OpenMenuAfterClear { get; set; } = _defaults.OpenMenuAfterClear;
+        public bool Placeholder { get; set; } = !string.IsNullOrWhiteSpace(_defaults.Placeholder);
+        public bool HelperTextOnFocus { get; set; } = _defaults.HelperTextOnFocus;
+        public bool HighlightFirstItemOnOpen { get; set; } = _defaults.HighlightFirstItemOnOpen;
+        public bool ScrollToLastSelectedOnOpen { get; set; } = _defaults.ScrollToLastSelectedOnOpen;
+        public bool SelectValueOnTab { get; set; } = _defaults.SelectValueOnTab;
+        public bool WrapKeyboardNavigation { get; set; } = _defaults.WrapKeyboardNavigation;
+        public bool WrapMouseWheel { get; set; } = _defaults.WrapMouseWheel;
+    }
+
+    // The option editors are generated from the name of an Options property, so a new option needs only one line in the markup above.
+    static readonly Type _optionsType = typeof(Options);
+
+    T GetOption<T>(string name) => (T)_optionsType.GetProperty(name)!.GetValue(_options)!;
+
+    void SetOption<T>(string name, T value) => _optionsType.GetProperty(name)!.SetValue(_options, value);
+
+    RenderFragment Group(string title, params RenderFragment[] items) =>
+        @<MudStack Spacing="1" Class="mb-2">
+            <MudText Typo=Typo.subtitle2 Class="mb-1">@title</MudText>
+            @foreach (var item in items)
+            {
+                @item
+            }
+        </MudStack>;
+
+    RenderFragment Switch(string name, string? label = null, bool disabled = false) =>
+        @<MudSwitch T="bool" Size=Size.Small Color=Color.Secondary Label=@(label ?? name) Disabled=@disabled
+                    Value=@(GetOption<bool>(name)) ValueChanged=@(value => SetOption(name, value)) />;
+
+    RenderFragment Select<TEnum>(string name, string? label = null, bool disabled = false) where TEnum : struct, Enum =>
+        @<MudItem xs="6" Class="py-0">
+            <MudSelectExtended T="TEnum" ItemCollection=@(Enum.GetValues<TEnum>()) Label=@(label ?? name) Disabled=@disabled
+                               Variant=Variant.Outlined Margin=Margin.Dense Dense
+                               Value=@(GetOption<TEnum>(name)) ValueChanged=@(value => SetOption(name, value)) />
+        </MudItem>;
+
+    RenderFragment StartAdornmentContent => @<MudIcon Icon=@Icons.Material.Filled.LocationCity Color=@_options.AdornmentColor />;
+
+    bool HasValue => _options.MultiSelection ? _selectedValues?.Any() == true : !string.IsNullOrEmpty(_selectedValue);
+
+    // With a value the label is already shrunk, so ShrinkLabel only matters for an empty combobox with a label.
+    bool CanShrinkLabel => _options.Label && !HasValue;
+
+    string WrapperStyle => _options.FullWidth ? "flex: 1 1 100%" : "flex: 0 1 250px";
+
+    // MudBlazor puts a top margin of 8px on an outlined input with a label, which pushes it down. The other variants get the same offset to stay aligned with it.
+    string OffsetStyle(Variant variant) => _options.Label && variant != Variant.Outlined ? "padding-top: 8px" : "";
+
+    bool IsClearable => HasValue && _options.Clearable;
+
+    bool IsChipPresenter => HasValue && _options.InputPresenter == ValuePresenter.Chip;
+
+    string LabelText { get { return $"MudComboBox{(_options.MultiSelection ? $" ({(_selectedValues?.Count() ?? 0):N0} selected)" : null)}"; } }
+
+    // The measured div wraps only the combobox (with its helper text), so the padding of the wrapper is not part of the dimensions.
+    RenderFragment ComboBoxCell(Variant variant, bool useItemCollection) =>
+        @<MudStack Style=@WrapperStyle>
+            <MudText Typo=Typo.caption Color=Color.Secondary Align=Align.Left Class="mb-1">@SizeText(variant, useItemCollection)</MudText>
+            <div style=@OffsetStyle(variant)>
+                <div @ref=@_elements[CellKey(variant, useItemCollection)]>
+                    @ComboBox(variant, useItemCollection)
+                </div>
+            </div>
+        </MudStack>;
+
+    // Virtualize only applies to ItemCollection, so the MudComboBoxItem combobox is hidden while it is on.
+    RenderFragment ComboBox(Variant variant, bool useItemCollection) =>
+        @<MudComboBox T="string"
+                      @bind-Value=@_selectedValue
+                      @bind-SelectedValues=@_selectedValues
+                      Clearable=@IsClearable
+                      OpenMenuAfterClear=@_options.OpenMenuAfterClear
+                      Label=@(_options.Label ? LabelText : null)
+                      ShrinkLabel=@(CanShrinkLabel && _options.ShrinkLabel)
+                      Placeholder=@(_options.Placeholder ? "Placeholder" : null)
+                      HelperText=@(_options.HelperText ? $"Variant.{variant} - {(useItemCollection ? "Using ItemCollection" : "Using MudComboBoxItem")}" : null)
+                      HelperTextOnFocus=@_options.HelperTextOnFocus
+                      Modal=@_options.Modal
+                      HighlightFirstItemOnOpen=@_options.HighlightFirstItemOnOpen
+                      ScrollToLastSelectedOnOpen=@_options.ScrollToLastSelectedOnOpen
+                      SelectValueOnTab=@_options.SelectValueOnTab
+                      WrapKeyboardNavigation=@_options.WrapKeyboardNavigation
+                      WrapMouseWheel=@_options.WrapMouseWheel
+                      Virtualize=@(useItemCollection && _options.Virtualize)
+                      ItemCollection=@(useItemCollection ? _world : null)
+                      ItemSecondaryTextFunc=@(_options.SecondaryText ? GetCountry : null)
+                      MultiSelection=@_options.MultiSelection
+                      SelectAll=@(_options.MultiSelection && _options.SelectAll)
+                      Variant=@variant
+                      Editable=@_options.Editable
+                      Strict=@_options.Strict
+                      SearchBoxAutoFocus=@_options.SearchBoxAutoFocus
+                      Margin=@_options.Margin
+                      Dense=@_options.Dense
+                      Color=@_options.Color
+                      TextColor=@_options.TextColor
+                      CheckBoxSize=@_options.CheckBoxSize
+                      CheckBoxCheckedColor=@_options.CheckBoxCheckedColor
+                      CheckBoxUnCheckedColor=@_options.CheckBoxUnCheckedColor
+                      ShowCheckbox=@_options.ShowCheckbox
+                      Bordered=@_options.Bordered
+                      InputPresenter=@(HasValue ? _options.InputPresenter : _defaults.InputPresenter)
+                      ChipSize=@_options.ChipSize
+                      ChipVariant=@_options.ChipVariant
+                      ChipCloseable=@_options.ChipCloseable
+                      LimitPresenterHeight=@(HasValue && _options.LimitPresenterHeight)
+                      PresenterMaxHeight=@_options.PresenterMaxHeight
+                      FitContent=@_options.FitContent
+                      FullWidth=@_options.FullWidth
+                      MaxHeight=@_options.MaxHeight
+                      Underline=@_options.Underline
+                      Highlight=@_options.Highlight
+                      AdornmentStart=@(_options.StartAdornment ? StartAdornmentContent : null)
+                      AdornmentColor=@_options.AdornmentColor
+                      Disabled=@_options.Disabled
+                      ReadOnly=@_options.ReadOnly
+                      Error=@_options.Error
+                      ErrorText="Example error">
+            @if (!useItemCollection)
+            {
+                @foreach (var city in _world)
+                {
+                    <MudComboBoxItem Value=@city Text=@city SecondaryText=@(_options.SecondaryText ? GetCountry(city) : null)>@city</MudComboBoxItem>
+                }
+            }
+        </MudComboBox>;
+
+    readonly Dictionary<string, ElementReference> _elements = new();
+    readonly Dictionary<string, BoundingClientRect> _sizes = new();
+    readonly HashSet<string> _observedIds = new();
+    readonly SemaphoreSlim _syncLock = new(1, 1);
+    IResizeObserver? _observer;
+
+    static string CellKey(Variant variant, bool useItemCollection) => $"{variant}-{useItemCollection}";
+
+    string SizeText(Variant variant, bool useItemCollection)
+    {
+        if (_elements.TryGetValue(CellKey(variant, useItemCollection), out var element) && _sizes.TryGetValue(element.Id, out var size))
+        {
+            return $"{size.Width:0.#} × {size.Height:0.#} px";
+        }
+
+        return "Measuring…";
+    }
+
+    protected override void OnInitialized()
+    {
+        _observer = ResizeObserverFactory.Create();
+        _observer.OnResized += OnResized;
+        Reset();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        await SyncObservedElements();
+    }
+
+    // The MudComboBoxItem combobox appears and disappears with Virtualize, so the observed elements follow what is rendered.
+    // A render can start while the previous sync still awaits JS, and observing the same element twice throws, so the syncs run one at a time.
+    async Task SyncObservedElements()
+    {
+        if (_observer is null)
+        {
+            return;
+        }
+
+        await _syncLock.WaitAsync();
+        try
+        {
+            await SyncObservedElementsCore(_observer);
+        }
+        finally
+        {
+            _syncLock.Release();
+        }
+    }
+
+    async Task SyncObservedElementsCore(IResizeObserver observer)
+    {
+        var rendered = new List<string>();
+        if (!_options.Virtualize)
+        {
+            rendered.Add(CellKey(Variant.Text, false));
+        }
+        rendered.AddRange(_variants.Select(variant => CellKey(variant, true)));
+
+        var renderedElements = rendered.Where(_elements.ContainsKey).Select(key => _elements[key]).ToList();
+        foreach (var stale in _elements.Values.Where(x => _observedIds.Contains(x.Id) && !renderedElements.Contains(x)).ToList())
+        {
+            await observer.Unobserve(stale);
+            _observedIds.Remove(stale.Id);
+            _sizes.Remove(stale.Id);
+        }
+
+        var added = false;
+        foreach (var element in renderedElements.Where(x => !_observedIds.Contains(x.Id)))
+        {
+            var size = await observer.Observe(element);
+            if (size is not null)
+            {
+                _sizes[element.Id] = size;
+            }
+            _observedIds.Add(element.Id);
+            added = true;
+        }
+
+        if (added)
+        {
+            StateHasChanged();
+        }
+    }
+
+    void OnResized(IDictionary<ElementReference, BoundingClientRect> changes)
+    {
+        foreach (var (element, size) in changes)
+        {
+            _sizes[element.Id] = size;
+        }
+
+        InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_observer is not null)
+        {
+            _observer.OnResized -= OnResized;
+            if (_observer is IAsyncDisposable disposable)
+            {
+                await disposable.DisposeAsync();
+            }
+        }
+    }
+
+    void Reset()
+    {
+        _options = new();
+        _selectedValue = null;
+        _selectedValues = _world.Take(15).ToList();
+    }
+
+    string? GetCountry(string? city) => city is not null && WorldCities.Countries.TryGetValue(city, out var country) ? country : null;
+
+    // The cities of the shared world sample data.
+    readonly ICollection<string> _world = WorldCities.World.Keys.ToList();
+}

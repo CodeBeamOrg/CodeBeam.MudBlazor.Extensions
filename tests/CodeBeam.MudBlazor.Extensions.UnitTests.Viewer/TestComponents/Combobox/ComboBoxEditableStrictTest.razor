@@ -1,0 +1,32 @@
+@namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
+<MudPopoverProvider></MudPopoverProvider>
+
+<MudComboBox T="string" @bind-Value="value" Editable="true" Strict="true" Modal="@Modal" Clearable="@Clearable" OpenMenuAfterClear="@OpenMenuAfterClear"
+             ItemCollection="@ItemValues">
+    <MudComboBoxItem Value="@("apple")">apple</MudComboBoxItem>
+    <MudComboBoxItem Value="@("banana")">banana</MudComboBoxItem>
+    <MudComboBoxItem Value="@("blueberry")">blueberry</MudComboBoxItem>
+</MudComboBox>
+
+@code {
+    string? value = null;
+
+    protected override void OnInitialized() => value = InitialValue;
+
+    readonly string?[] _items = ["apple", "banana", "blueberry"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
+
+    [Parameter]
+    public string? InitialValue { get; set; }
+
+    [Parameter]
+    public bool? Modal { get; set; } = true;
+
+    [Parameter]
+    public bool Clearable { get; set; }
+
+    [Parameter]
+    public bool OpenMenuAfterClear { get; set; }
+}

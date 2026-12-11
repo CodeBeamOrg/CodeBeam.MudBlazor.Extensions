@@ -1,7 +1,8 @@
-﻿@namespace MudExtensions.UnitTests.TestComponents
+@namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox @bind-Value="value" Clearable="true" OnClearButtonClick="@ClearButtonClickHandler">
+<MudComboBox T="string" @bind-Value="value" Clearable="true" OnClearButtonClick="@ClearButtonClickHandler" ItemCollection="@ItemValues">
     <MudComboBoxItem Value="@("1")" />
     <MudComboBoxItem Value="@("2")" />
     <MudComboBoxItem Value="@("3")" />
@@ -10,6 +11,10 @@
 @code {
 
     string? value = null;
+
+    readonly string?[] _items = ["1", "2", "3"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
 
     public bool ClearButtonClicked { get; set; }
 

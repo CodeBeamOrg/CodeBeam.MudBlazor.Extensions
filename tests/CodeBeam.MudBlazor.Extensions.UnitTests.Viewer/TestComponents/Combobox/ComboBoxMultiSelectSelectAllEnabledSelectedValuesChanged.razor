@@ -1,9 +1,11 @@
-﻿@namespace MudExtensions.UnitTests.TestComponents
+@namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
 <MudComboBox T="string" MultiSelection SelectAll
-    SelectedValues=@_selectedValues 
-    SelectedValuesChanged=@SelectedValuesChanged>
+             ItemCollection="@ItemValues"
+             SelectedValues=@_selectedValues
+             SelectedValuesChanged=@SelectedValuesChanged>
     @foreach (var character in guids)
     {
         <MudComboBoxItem T="string" Value="@character">@character</MudComboBoxItem>
@@ -14,6 +16,8 @@
     IEnumerable<string> _selectedValues = [];
     public int Count { get; private set; }
     string[] guids = [.. Enumerable.Range(0, 1000).Select(_ => Guid.NewGuid().ToString())];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? guids : null;
 
     Task SelectedValuesChanged(IEnumerable<string> selectedValues)
     {

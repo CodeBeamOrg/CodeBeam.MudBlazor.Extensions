@@ -1,30 +1,62 @@
-﻿@namespace MudExtensions
+@namespace MudExtensions
 @inherits MudComponentBase
 @typeparam T
 
-@if (MudComboBox is not null)
-{
-    <div tabindex="0" @attributes="@UserAttributes" id="@ItemId" class="@Classname" @onclick="@HandleOnClick" @onclick:stopPropagation="true" style="@Style">
+@if (MudComboBox is null) return;
+<div tabindex="0" @attributes=@UserAttributes id=@ItemId class=@Classname style=@ItemStyle
+     @onclick:stopPropagation @onclick=@HandleOnClick 
+     @ondblclick:stopPropagation @ondblclick=@HandleOnDoubleClick>
 
-        @if (MudComboBox.MultiSelection && MudComboBox.ShowCheckbox)
+    @if (MudComboBox.MultiSelection && MudComboBox.ShowCheckbox)
+    {
+        <MudCheckBox Class="me-4" Dense
+                        @bind-Value=@Selected @onclick=@HandleOnClick
+                        Size="@(CheckBoxSize ?? MudComboBox.CheckBoxSize)"
+                        Color="@(CheckBoxCheckedColor ?? MudComboBox.EffectiveCheckBoxCheckedColor)"
+                        UnCheckedColor="@(CheckBoxUnCheckedColor ?? MudComboBox.EffectiveCheckBoxUnCheckedColor)"
+                        Disabled=@IsDisabled />
+    }
+
+    @if (IsDisabled && MudComboBox.ItemDisabledTemplate is not null)
+    {
+        @MudComboBox.ItemDisabledTemplate(this)
+    }
+    else if (Selected && MudComboBox.ItemSelectedTemplate is not null)
+    {
+        @MudComboBox.ItemSelectedTemplate(this)
+    }
+    else
+    {
+        if (!string.IsNullOrWhiteSpace(Icon))
         {
-            <MudCheckBox Class="me-4" Dense
-                         @bind-Value="@Selected" @onclick="@HandleOnClick"
-                         Size="@(CheckBoxSize ?? MudComboBox.CheckBoxSize)"
-                         Color="@(CheckBoxCheckedColor ?? MudComboBox.EffectiveCheckBoxCheckedColor)"
-                         UnCheckedColor="@(CheckBoxUnCheckedColor ?? MudComboBox.EffectiveCheckBoxUnCheckedColor)"
-                         Disabled="@Disabled" />
+            <MudIcon Icon=@Icon Color=@IconColor Size=@IconSize Class="me-2 flex-shrink-0" />
         }
+        if (string.IsNullOrWhiteSpace(SecondaryText))
+        {
+            @ItemText()
+        }
+        else
+        {
+            <div class="d-flex flex-column" style="min-width: 0">
+                @ItemText()
+                <MudText Typo=Typo.caption Style="color: var(--mud-palette-text-secondary)">@SecondaryText</MudText>
+            </div>
+        }
+    }
+</div>
 
-        <MudText Typo="MudComboBox.GetTypo()" Color="@(TextColor ?? MudComboBox.TextColor)">
-            @if (ChildContent != null && MudComboBox.ItemPresenter == ValuePresenter.ItemContent)
+@code {
+    RenderFragment ItemText()
+    {
+        return @<MudText Typo=@MudComboBox!.GetTypo() Color=@(TextColor ?? MudComboBox.TextColor)>
+            @if (ChildContent is not null && MudComboBox.ItemPresenter == ValuePresenter.ItemContent)
             {
                 @ChildContent
             }
             else
             {
-                <MudHighlighter Text="@DisplayString" HighlightedText="@(MudComboBox.Highlight ? MudComboBox.GetSearchString() : null)" Class="@HighlighterClassname" />
+                <MudHighlighter Text=@DisplayString HighlightedText=@MudComboBox.GetHighlightedText() Class=@HighlighterClassname />
             }
-        </MudText>
-    </div>
+        </MudText>;
+    }
 }

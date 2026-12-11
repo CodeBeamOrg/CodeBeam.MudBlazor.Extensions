@@ -1,78 +1,63 @@
-﻿@namespace MudExtensions.Docs.Examples
-
+@namespace MudExtensions.Docs.Examples
 <MudGrid>
     <MudItem xs="12" sm="8" Class="d-flex gap-4 align-center justify-center">
-        <MudComboBox @bind-Value="@_value" @bind-Text="@_text" @bind-SelectedValues="@_selectedValues" Variant="Variant.Filled" Label="Highlighted" Editable="true" MultiSelection="@_multiselection" Modal="@_modal"
-                     autocomplete="new-password" Color="_color" Clearable="_clearable" Strict="_strict" Highlight="true" HighlightClass="@(_customHighlightClass ? "mud-theme-primary" : null)" EnableFilter="_enableFilter">
-            <MudComboBoxItem Value="@("Foo")">Foo</MudComboBoxItem>
-            <MudComboBoxItem Value="@("Bar")">Bar</MudComboBoxItem>
-            <MudComboBoxItem Value="@("Fizz")">Fizz</MudComboBoxItem>
-            <MudComboBoxItem Value="@("Buzz")">Buzz</MudComboBoxItem>
-            @foreach (var state in states)
+        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Filled Label="Highlighted" SelectAll=@_selectAll Editable MultiSelection=@_multiselection Modal=@_modal
+                     autocomplete="new-password" Color=@_color Clearable=@_clearable Strict=@_strict Highlight HighlightClass=@(_customHighlightClass ? "mud-theme-primary" : null) EnableFilter=@_enableFilter>
+            <MudComboBoxItem Value=@("Foo")>Foo</MudComboBoxItem>
+            <MudComboBoxItem Value=@("Bar")>Bar</MudComboBoxItem>
+            <MudComboBoxItem Value=@("Fizz")>Fizz</MudComboBoxItem>
+            <MudComboBoxItem Value=@("Buzz")>Buzz</MudComboBoxItem>
+            @foreach (var city in _world)
             {
-                <MudComboBoxItem Value="@state" Text="@state">@state</MudComboBoxItem>
+                <MudComboBoxItem Value=@city Text=@city>@city</MudComboBoxItem>
             }
         </MudComboBox>
 
-        <MudComboBox @bind-Value="@_value" @bind-Text="@_text" @bind-SelectedValues="@_selectedValues" Variant="Variant.Filled" Label="With NoItemsContent" Editable="true" MultiSelection="@_multiselection" Modal="@_modal"
-                     autocomplete="new-password" Color="_color" Clearable="_clearable" Strict="_strict" EnableFilter="_enableFilter">
+        <MudComboBox @bind-Value=@_value @bind-Text=@_text @bind-SelectedValues=@_selectedValues Variant=Variant.Filled Label="With NoItemsTemplate" SelectAll=@_selectAll Editable MultiSelection=@_multiselection Modal=@_modal
+                     autocomplete="new-password" Color=@_color Clearable=@_clearable Strict=@_strict EnableFilter=@_enableFilter>
             <ChildContent>
-                <MudComboBoxItem Value="@("Foo")">Foo</MudComboBoxItem>
-                <MudComboBoxItem Value="@("Bar")">Bar</MudComboBoxItem>
-                <MudComboBoxItem Value="@("Fizz")">Fizz</MudComboBoxItem>
-                <MudComboBoxItem Value="@("Buzz")">Buzz</MudComboBoxItem>
-                @foreach (var state in states)
+                <MudComboBoxItem Value=@("Foo")>Foo</MudComboBoxItem>
+                <MudComboBoxItem Value=@("Bar")>Bar</MudComboBoxItem>
+                <MudComboBoxItem Value=@("Fizz")>Fizz</MudComboBoxItem>
+                <MudComboBoxItem Value=@("Buzz")>Buzz</MudComboBoxItem>
+                @foreach (var city in _world)
                 {
-                    <MudComboBoxItem Value="@state" Text="@state">@state</MudComboBoxItem>
+                    <MudComboBoxItem Value=@city Text=@city>@city</MudComboBoxItem>
                 }
             </ChildContent>
-            <NoItemsContent>
+            <NoItemsTemplate>
                 No Items Found
-            </NoItemsContent>
+            </NoItemsTemplate>
 
         </MudComboBox>
     </MudItem>
 
     <MudItem xs="12" sm="4">
         <MudStack Spacing="4">
-            <MudSelectExtended @bind-Value="_color" ItemCollection="@(Enum.GetValues<Color>())" Variant="Variant.Outlined" Label="Color" Margin="Margin.Dense" Dense="true" />
-            <MudSwitchM3 @bind-Value="@_multiselection" Label="Multiselection" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_strict" Label="Strict" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_clearable" Label="Clearable" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_customHighlightClass" Label="Custom Highlight" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_enableFilter" Label="Enable Filter" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_modal" Label="Modal" Color="Color.Secondary" />
+            <MudSelectExtended @bind-Value=@_color ItemCollection=@(Enum.GetValues<Color>()) Variant=Variant.Outlined Label="Color" Margin=Margin.Dense Dense />
+            <MudSwitch Size=Size.Small @bind-Value=@_multiselection Label="Multiselection" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_selectAll Label="SelectAll" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_strict Label="Strict" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_clearable Label="Clearable" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_customHighlightClass Label="Custom Highlight" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_enableFilter Label="Enable Filter" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_modal Label="Modal" Color=Color.Secondary />
         </MudStack>
     </MudItem>
 </MudGrid>
 
 @code {
-    private string? _value;
-    private string? _text;
-    private IEnumerable<string>? _selectedValues;
-    private Color _color = Color.Primary;
-    private bool _multiselection;
-    private bool _clearable;
-    private bool _strict;
-    private bool _customHighlightClass;
-    private bool _enableFilter = true;
-    private bool _modal = true;
+    string? _value;
+    string? _text;
+    IEnumerable<string>? _selectedValues;
+    Color _color = Color.Primary;
+    bool _multiselection;
+    bool _selectAll;
+    bool _clearable;
+    bool _strict;
+    bool _customHighlightClass;
+    bool _enableFilter = true;
+    bool _modal = true;
 
-    private string[] states =
-    {
-        "Alabama", "Alaska", "American Samoa", "Arizona",
-        "Arkansas", "California", "Colorado", "Connecticut",
-        "Delaware", "District of Columbia", "Federated States of Micronesia",
-        "Florida", "Georgia", "Guam", "Hawaii", "Idaho",
-        "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky",
-        "Louisiana", "Maine", "Marshall Islands", "Maryland",
-        "Massachusetts", "Michigan", "Minnesota", "Mississippi",
-        "Missouri", "Montana", "Nebraska", "Nevada",
-        "New Hampshire", "New Jersey", "New Mexico", "New York",
-        "North Carolina", "North Dakota", "Northern Mariana Islands", "Ohio",
-        "Oklahoma", "Oregon", "Palau", "Pennsylvania", "Puerto Rico",
-        "Rhode Island", "South Carolina", "South Dakota", "Tennessee",
-        "Texas", "Utah", "Vermont", "Virgin Island", "Virginia",
-        "Washington", "West Virginia", "Wisconsin", "Wyoming",
-    };
+    readonly string[] _world = [.. WorldCities.World.Keys];
 }

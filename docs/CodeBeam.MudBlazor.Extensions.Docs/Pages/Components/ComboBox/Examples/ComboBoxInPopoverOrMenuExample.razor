@@ -1,0 +1,26 @@
+﻿@namespace MudExtensions.Docs.Examples
+<MudStack Row AlignItems=AlignItems.Start Spacing="4">
+    <MudStack Row>
+        <MudButton Variant=Variant.Outlined Color=Color.Secondary OnClick=@(() => _popoverOpen = true)>Open popover</MudButton>
+        <MudPopover Open=@_popoverOpen Fixed AnchorOrigin=Origin.BottomLeft Class="pa-4" Style="width: 320px;">
+            <MudStack>
+                <MudText Typo=Typo.subtitle2>MudComboBox inside a MudPopover</MudText>
+                <MudComboBox T="string" Editable Clearable Label="Item" Variant=Variant.Outlined Margin=Margin.Dense @bind-Value=@_value ItemCollection=@_collection />
+                <MudButton Variant=Variant.Filled Color=Color.Secondary OnClick=@(() => _popoverOpen = false)>Close</MudButton>
+            </MudStack>
+        </MudPopover>
+    </MudStack>
+    <MudMenu Label="Open menu" Variant=Variant.Outlined Color=Color.Secondary PopoverClass="pa-4">
+        <MudStack Style="width: 320px;">
+            <MudText Typo=Typo.subtitle2>MudComboBox inside a MudMenu</MudText>
+            <MudComboBox MountClosedPopover=@false T="string" Editable Clearable Label="Item" Variant=Variant.Outlined Margin=Margin.Dense @bind-Value=@_menuValue ItemCollection=@_collection />
+        </MudStack>
+    </MudMenu>
+</MudStack>
+
+@code {
+    bool _popoverOpen;
+    string? _value;
+    string? _menuValue;
+    string[] _collection = ["Foo", "Bar", "Fizz", "Buzz"];
+}

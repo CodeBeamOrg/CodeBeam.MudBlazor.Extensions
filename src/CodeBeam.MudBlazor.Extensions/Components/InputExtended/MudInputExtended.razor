@@ -1,4 +1,4 @@
-﻿@namespace MudExtensions
+@namespace MudExtensions
 @typeparam T
 @inherits MudBaseInputExtended<T>
 @using MudBlazor.Internal
@@ -50,7 +50,7 @@
 
             @if (ShowVisualiser == true)
             {
-                <div class="@InputClassname" style="height: auto; @DataVisualiserStyle" tabindex="0" @ref="@_elementReference1">
+                <div class="@InputClassname" style="height: auto; @DataVisualiserStyle" tabindex="@(GetDisabledState() ? null : "0")" @ref="@_elementReference1">
                     @DataVisualiser
                 </div>
             }
@@ -142,7 +142,7 @@
 
     @if (ShowClearButton() || ForceClearable)
     {
-        <div @onmousedown:stopPropagation>
+        <div style="@ClearButtonStyle" @onmousedown:stopPropagation>
             <MudIconButton Class="@ClearButtonClassname"
                        Color="@Color.Default"
                        Icon="@ClearIcon"

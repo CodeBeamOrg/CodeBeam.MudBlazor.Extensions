@@ -1,0 +1,23 @@
+@namespace MudExtensions.Docs.Examples
+<MudComboBox T="string" Label="Cities" Clearable Editable HighlightFirstItemOnOpen=@false
+             ItemCollection=@_world MaxItems="5">
+    <BeforeItemsTemplate>
+        <MudText Typo=Typo.caption Color=Color.Secondary Class="px-4 py-1">Pick a city or type to search</MudText>
+        <MudDivider />
+    </BeforeItemsTemplate>
+    <MoreItemsTemplate>
+        <MudDivider />
+        <MudText Typo=Typo.caption Color=Color.Info Class="px-4 py-1">More cities match. Keep typing to narrow the list down</MudText>
+    </MoreItemsTemplate>
+    <AfterItemsTemplate>
+        <MudDivider />
+        <MudButton Variant=Variant.Text Color=Color.Primary FullWidth StartIcon=@Icons.Material.Filled.Add>Suggest another city</MudButton>
+    </AfterItemsTemplate>
+    <NoItemsTemplate>
+        <MudText Typo=Typo.caption>No city found</MudText>
+    </NoItemsTemplate>
+</MudComboBox>
+
+@code {
+    readonly string[] _world = [.. WorldCities.World.Keys];
+}

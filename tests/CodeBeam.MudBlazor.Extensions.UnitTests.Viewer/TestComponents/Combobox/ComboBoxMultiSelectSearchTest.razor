@@ -1,8 +1,9 @@
 @namespace MudExtensions.UnitTests.TestComponents
+@inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox T="string" @bind-SelectedValues="values" MultiSelection="true" Editable="true" EnableFilter="@EnableFilter">
-    <NoItemsContent><span class="no-items-marker">Nothing here</span></NoItemsContent>
+<MudComboBox T="string" @bind-SelectedValues="values" MultiSelection="true" Editable="true" EnableFilter="@EnableFilter" ItemCollection="@ItemValues">
+    <NoItemsTemplate><span class="no-items-marker">Nothing here</span></NoItemsTemplate>
     <ChildContent>
         <MudComboBoxItem Value="@("apple")">apple</MudComboBoxItem>
         <MudComboBoxItem Value="@("banana")">banana</MudComboBoxItem>
@@ -10,6 +11,10 @@
 </MudComboBox>
 
 @code {
+    readonly string?[] _items = ["apple", "banana"];
+
+    ICollection<string?>? ItemValues => UseItemCollection ? _items : null;
+
     IEnumerable<string> values = new HashSet<string>();
 
     [Parameter]

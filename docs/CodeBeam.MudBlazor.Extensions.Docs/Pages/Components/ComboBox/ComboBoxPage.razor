@@ -1,40 +1,76 @@
-﻿@page "/mudcombobox"
+@page "/mudcombobox"
 @namespace MudExtensions.Docs.Pages
 
 <ExamplePage Component="typeof(MudComboBox<string>)">
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample1" Title="Basics & Visual" Description="MudComboBox contains both MudSelect and MudAutocomplete features.">
-        <ComboBoxExample1 />
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxInPopoverOrMenuExample" Title="Overview, combine with MudPopover, MudMenu" Description=@(
+        "A MudComboBox can be placed in a MudPopover or MudMenu, its own list opens above them and stays clickable." +
+        "\nInside a MudMenu, disable `MountClosedPopover` because the MudComboBox popover remains mounted," +
+        "\nclicks on the MudComboBox can be treated as outside clicks, causing the MudMenu to close.")>
+        <ComboBoxInPopoverOrMenuExample />
     </ExampleCard>
 
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample7" Title="Editable & Highlight" Description="Items become searchable when Editable parameter is true.">
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxItemBasedVsCollectionBasedExample" Title="Item Based vs Collection Based" Description=@(
+        "MudComboBox has 2 different populate options: `<MudComboBoxItem>` and `ItemCollection`, only the latter supports virtualization." +
+        "\nUse `<MudComboBoxItem>` when the list is small, when you could reasonably type every option by hand." +
+        "\nUse `ItemCollection` when the options come from a list variable, database, API, Graph query, or could exceed a few dozen entries.")>
+        <ComboBoxItemBasedVsCollectionBasedExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxVirtualizationExample" Title="MultiSelection, Virtualization" Description=@(
+        "Enable `MultiSelection` so that multiple values can be selected via checkboxes." +
+        "\nEnable `Virtualize` and `ItemCollection` to render only the visible items of a large list." +
+        "\nWhen `ItemCollection` is not `null` it is used and `<MudComboBoxItem>` is ignored." +
+        "\n\nEnable `LimitPresenterHeight` to squash multiple selections that will overflow the MudComboBox into a single line," +
+        "\nuse the mouse wheel to scroll through and click an item to open it in the list." +
+        "\nDisable `Modal` for seamless clicking through items in the line.")>
+        <ComboBoxVirtualizationExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxGroupingExample" Title="Grouping" Description="Wrap `MudComboBoxItem`s in `MudComboBoxItemGroup` to show them under a header. With `ItemCollection`, set the `GroupBy` function instead; it also works with `Virtualize`. With `MultiSelection`, each header has a checkbox to select or unselect its whole group. Set `Expandable` to collapse and expand the groups, and `InitiallyExpanded` for their starting state. `ShowCount` (`GroupShowCount` with `ItemCollection`) adds the number of items to the headers, like `Europe (26)`, or `Europe (3/26)` while filtering. `SetGroupExpanded` and `ScrollToItemAsync` let the page control the groups, as this example does: with `MultiSelection`, a click on an item keeps only its group open">
+        <ComboBoxGroupingExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxPresentationExtrasExample" Title="Presentation Extras" Description="`NoItemsTemplate` is shown when no item matches the search. `BeforeItemsTemplate` and `AfterItemsTemplate` are shown above and below the items, stay visible while the items scroll, and are hidden when no item matches. With `ItemCollection`, `MaxItems` limits the shown items and `MoreItemsTemplate` tells the user that more items match the search">
+        <ComboBoxPresentationExtrasExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxIconsExample" Title="Icons" Description="Set `Icon`, `IconColor` and `IconSize` on each `MudComboBoxItem`. With `ItemCollection`, use the `ItemIconFunc` and `ItemIconColorFunc` functions, which receive the value of each item, and `ItemIconColor` and `ItemIconSize` for all items. The icon is not shown when `ItemDisabledTemplate` or `ItemSelectedTemplate` replaces the item">
+        <ComboBoxIconsExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxSelectionModeExample" Title="Selection Mode" Description="`MudComboBox` has 3 selection modes: `SingleSelection`, `ToggleSelection` and `MultiSelection`">
+        <ComboBoxSelectionModeExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxBasicUsageExample" Title="Basic Usage" Description="The most common parameters that change the `MudComboBox` look and behavior. Set `SecondaryText` on a `MudComboBoxItem`, or `ItemSecondaryTextFunc` with `ItemCollection`, to show a second line below the text. It is not searched" ShowCodeSection=@false>
+        <ComboBoxBasicUsageExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxBasicUsageExample" Title="Advanced Options" Description="The less common parameters: `Virtualize`, `Strict`, `FitContent`, `LimitPresenterHeight`, the keyboard and menu behavior and the chip and checkbox styling. An item with `SecondaryText` is taller, so set `ItemSize` when virtualizing such items" ShowCodeSection=@false>
+        <ComboBoxBasicUsageExample Advanced />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxKeyboardNavigationExample" Title="Keyboard Navigation" Description="Supported keys are showing below" ShowCodeSection=@false>
+        <ComboBoxKeyboardNavigationExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample7" Title="Editable & Highlight" Description="Items become searchable when the `Editable` parameter is `true`">
         <ComboBoxExample7 />
     </ExampleCard>
 
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample2" Title="Selection Mode" Description="MudComboBox has 3 selection modes: SingleSelection, ToggleSelection and MultiSelection">
-        <ComboBoxExample2 />
-    </ExampleCard>
-
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample3" Title="MultiSelection Details & SelectAll" Description="You can hide CheckBox or add border to multiselectable items.">
-        <ComboBoxExample3 />
-    </ExampleCard>
-
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample4" Title="Popover Content Customization" Description="You can customize popover content using PopoverStartContent or PopoverEndContent">
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample4" Title="Popover Content Customization" Description="You can customize popover content using `PopoverStartContent` or `PopoverEndContent`">
         <ComboBoxExample4 />
     </ExampleCard>
 
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample5" Title="Chips, Text and ItemContent" Description="You can customize the view inside the input.">
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample5" Title="Chips, Text and ItemContent" Description="You can customize the view inside the input">
         <ComboBoxExample5 />
     </ExampleCard>
 
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample6" Title="Chip Customization" Description="MudComboBox supports to customize chips.">
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample6" Title="Chip Customization" Description="`MudComboBox` supports to customize chips">
         <ComboBoxExample6 />
     </ExampleCard>
 
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample8" Title="Search Func" Description="SearchFunc parameter passes 3 thing in order: Value, Text and SearchString. This example shows the usage of SearchFunc">
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExample8" Title="Search Func" Description="`SearchFunc` parameter passes 3 thing in order: `Value`, `Text` and `SearchString`. This example shows the usage of `SearchFunc`">
         <ComboBoxExample8 />
-    </ExampleCard>
-
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxExampleKeyboardNavigation" Title="Keyboard Navigation" Description="Supported keys are showing below." ShowCodeSection="false">
-        <ComboBoxExampleKeyboardNavigation />
     </ExampleCard>
 </ExamplePage>

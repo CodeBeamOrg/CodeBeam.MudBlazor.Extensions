@@ -1,0 +1,104 @@
+/* MudPageContentNavigation scrolls with block:"center". The large bottom margin makes the
+   centre of the scroll-snap area fall low, so the anchor ends up ~80px from the viewport top
+   (just below the 65px app bar) instead of in the middle of the page. */
+.docs-section-anchor {
+    display: block;
+    height: 0;
+    scroll-margin-top: 65px;
+    scroll-margin-bottom: calc(100vh - 95px);
+}
+
+.example-card-text {
+    color: var(--mud-palette-secondary);
+    transition: color 1s;
+}
+
+.docs-api-table {
+    width: 100%;
+}
+
+.docs-api-table .mud-table-container {
+    overflow-x: auto;
+}
+
+.docs-api-table .mud-table-root {
+    width: 100%;
+    table-layout: auto;
+}
+
+.docs-api-table .mud-table-cell {
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.docs-api-table .docs-api-name {
+    min-width: 8rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.docs-api-table .docs-api-type {
+    min-width: 7rem;
+    max-width: 18rem;
+}
+
+/* A long default value wraps, but the column never gets narrower than a short one like "null". */
+.docs-api-table .docs-api-default {
+    min-width: 6rem;
+    max-width: 16rem;
+}
+
+.docs-api-table .docs-api-description {
+    min-width: 18rem;
+    line-height: 1.5;
+}
+
+.docs-api-table .docs-api-empty {
+    color: var(--mud-palette-text-disabled);
+}
+
+.docs-api-table .docs-api-code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 0.85em;
+    padding: 1px 4px;
+    border-radius: var(--mud-default-borderradius);
+    background-color: var(--mud-palette-background-gray);
+}
+
+/* Inline code in descriptions, same look as the MudBlazor documentation. */
+.docs-code {
+    display: inline-block;
+    padding: 0 5px;
+    direction: ltr;
+    font-size: .85em;
+    font-weight: 900;
+    font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    line-height: 1.4;
+    border-radius: 2px;
+    -webkit-font-smoothing: subpixel-antialiased;
+}
+
+.docs-code.docs-code-primary {
+    color: var(--mud-palette-primary);
+    background-color: var(--mud-palette-primary-hover);
+}
+
+.docs-code.docs-code-secondary {
+    color: var(--mud-palette-secondary);
+    background-color: var(--mud-palette-secondary-hover);
+}
+
+/* Cells are stacked with a data label in front of them on small screens, so the column widths no longer apply. */
+@media (max-width: 959.98px) {
+    .docs-api-table .docs-api-name,
+    .docs-api-table .docs-api-type,
+    .docs-api-table .docs-api-default,
+    .docs-api-table .docs-api-description {
+        min-width: 0;
+        max-width: none;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}

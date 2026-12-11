@@ -116,6 +116,22 @@
             <param name="args">An object containing event data for the input operation.</param>
             <returns>A task that represents the asynchronous operation. The default implementation returns a completed task.</returns>
         </member>
+        <member name="T:MudExtensions.ChipFieldTextField`1">
+            <summary>
+            The text field rendered inside <see cref="T:MudExtensions.MudChipField`1"/>. It validates Required against the chips of
+            the chip field instead of the typed text, so it agrees with the chip field's own validation.
+            It is public only because Razor can't render internal components; it isn't meant to be used directly.
+            </summary>
+            <typeparam name="T"></typeparam>
+        </member>
+        <member name="P:MudExtensions.ChipFieldTextField`1.HasChips">
+            <summary>
+            Returns true when the parent chip field has at least one chip.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.ChipFieldTextField`1.HasValue(`0)">
+            <inheritdoc />
+        </member>
         <member name="T:MudExtensions.MudChipField`1">
             <summary>
             A Mud input component has special features to working with chips.
@@ -239,6 +255,13 @@
             Remove process of the specified chip.
             </summary>
             <param name="chip"></param>
+            <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudChipField`1.HasValue(`0)">
+            <summary>
+            The chip field has a value when it has at least one chip, so Required checks the chips instead of the typed text.
+            </summary>
+            <param name="value"></param>
             <returns></returns>
         </member>
         <member name="M:MudExtensions.MudChipField`1.ClearTextField">
@@ -470,28 +493,161 @@
             </summary>
             <typeparam name="T"></typeparam>
         </member>
-        <member name="M:MudExtensions.MudComboBox`1.#ctor">
+        <member name="M:MudExtensions.MudComboBox`1.GetGroupSelectedState(System.Collections.Generic.IReadOnlyCollection{`0})">
             <summary>
-            Constructor for ComboBox
+            The tri-state of a group checkbox.
+            </summary>
+            <returns>True when all values are selected, false when none, otherwise null.</returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.ToggleGroupAsync(System.Collections.Generic.IReadOnlyCollection{`0})">
+            <summary>
+            Selects all values of a group, or unselects them when they are all selected. Other selected values are kept.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBox`1.SetSearchString(`0)">
+        <member name="T:MudExtensions.MudComboBox`1.CollectionRow">
             <summary>
-            Protected search string converter.
+            A row of the grouped list: a group header, or the value of an item.
             </summary>
-            <param name="value"></param>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.CollectionRow.#ctor(System.Boolean,`0,System.String,System.Collections.Generic.IReadOnlyList{`0},System.Boolean,System.Boolean,System.String,System.Nullable{System.Int32})">
+            <summary>
+            A row of the grouped list: a group header, or the value of an item.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.ValuesEqual(`0,`0)">
+            <summary>
+            Compares two values with the combobox comparer, or the default equality comparer when none is set.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetEffectiveItemSize">
+            <summary>
+            The height of an item in pixels, used by virtualization and to scroll to items that are not rendered.
+            An item with a checkbox is as tall as the checkbox needs, which can exceed the height of the density.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetDensityItemSize">
+            <summary>
+            The minimum height of an item for the density. Group headers use it.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.IsValueSelected(`0)">
+            <summary>
+            Whether the value is selected: part of the selected values in multi selection, otherwise equal to the current value.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetCollectionLookup">
+            <summary>
+            The values of the collection as a set. It is rebuilt when the collection instance, its size or the comparer changes.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.IsValueEligible(`0,System.String)">
+            <summary>
+            Shared filter logic of the item components and the collection. The text is the item text, if any.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetEligibleCollection">
+            <summary>
+            The items of the collection that match the current search, limited to <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/>. This is the collection itself when no filter or limit applies.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectAllDisplayText">
+            <summary>
+            The text of the Select All option. With <see cref="P:MudExtensions.MudComboBox`1.GroupShowCount"/> and an <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> it shows the number of items, like <c>Select all (187)</c>.
+            While the combobox filters, the number of items that match out of all the items, like <c>Select all (3/187)</c>, because only the matches are selected.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.HasMoreItems">
+            <summary>
+            Whether more items match the search than <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> shows.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetFilteredCollection">
+            <summary>
+            The items of the collection that match the current search, without the <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> limit. This is the collection itself when no filter applies.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetDisplayRows">
+            <summary>
+            The rows to render when <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> is set: the eligible values, ordered by group, each group preceded by its header.
+            A group without eligible values has no header.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.SetGroupExpanded(System.String,System.Boolean)">
+            <summary>
+            Expands or collapses the <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> group with the name, like a click on its header. Works only if <see cref="P:MudExtensions.MudComboBox`1.GroupExpandable"/> is true.
+            While the combobox filters, the groups are shown expanded.
+            </summary>
+            <param name="group">The name of the group.</param>
+            <param name="expanded">True to expand the group, false to collapse it.</param>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.IsGroupExpanded(System.String)">
+            <summary>
+            Whether the <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> group with the name is expanded. False for a group that is not shown, for example without <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>.
+            </summary>
+            <param name="group">The name of the group.</param>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetOrderedEligibleValues">
+            <summary>
+            The eligible values in the order they are shown, which is the group order when <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> is set.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetChipEntries">
+            <summary>
+            The selected values and the chip text of each, in collection (or item) order.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetSelectedCollectionValues">
+            <summary>
+            The collection values to show as chips, in collection order.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetSelectedPresentationItem">
+            <summary>
+            Resolves the selected item for ItemContent presentation without requiring it to be rendered.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.IsAnchorActive(`0)">
+            <summary>
+            Whether the value is the highlighted anchor item.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.ScrollToValueAsync(`0)">
+            <summary>
+            Scrolls the value to the middle of the popover. A rendered item is located in the DOM,
+            an item that is not rendered yet (virtualization) is located from its index and the item size.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SearchString">
+            <summary>
+            The text used to filter the items. Assigning it means the text was typed.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.SetSearchStringFromValue(System.String)">
+            <summary>
+            Sets the search string to the text of the selected value. That text is not a filter, so the items stay unfiltered until text is typed.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.HasActiveFilter">
+            <summary>
+            Whether typed text currently filters the items.
+            </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Items">
             <summary>
             Item list of ComboBox.
             </summary>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1.EligibleItems">
+        <member name="F:MudExtensions.MudComboBox`1._lastActivatedItem">
             <summary>
-            Eligible items of ComboBox.
+            The item that currently has the keyboard highlight.
             </summary>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1._currentIcon">
+        <member name="F:MudExtensions.MudComboBox`1._isOpen">
+            <summary>
+            Whether the popover is open.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.CurrentIcon">
             <summary>
             Icon string.
             </summary>
@@ -510,10 +666,20 @@
             <summary>
             CSS classes for popover content.
             </summary>
+            <remarks>
+            A closed popover is only hidden, not display none. It keeps its size and its position set by MudBlazor, so it opens in place.
+            Only classes are used for this, a style change would reset the position MudBlazor set on the element.
+            </remarks>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1.MockInputStylename">
+        <member name="P:MudExtensions.MudComboBox`1.ClearButtonStylename">
             <summary>
-            CSS styles for mock input.
+            CSS styles for the clear button wrapper.
+            A modal overlay covers the input, so while the menu is open the button is raised above the overlay to stay hoverable and clickable.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.SetPinnedGroupAsync(System.String)">
+            <summary>
+            Called by the script with the group of the first visible row of a virtualized grouped list, null when it has none.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Editable">
@@ -561,9 +727,23 @@
             Fired when dropdown closes.
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.OnDoubleClick">
+            <summary>
+            Fired when an item is double clicked, with the mouse event and the value of the item. A disabled item does not fire it.
+            </summary>
+            <remarks>
+            Without <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/> the first click selects the item and closes the popover, so the double click does not reach the item.
+            With <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/> a click toggles the item after <see cref="P:MudExtensions.MudComboBox`1.DoubleClickDelay"/>, so a double click does not change the selection.
+            </remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.DoubleClickDelay">
+            <summary>
+            The time in milliseconds a click waits for a second click before it toggles the item. Only used with <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/> and <see cref="P:MudExtensions.MudComboBox`1.OnDoubleClick"/>. Default is 250.
+            </summary>
+        </member>
         <member name="P:MudExtensions.MudComboBox`1.ChildContent">
             <summary>
-            Add the MudComboBoxItems here.
+            Add the MudComboBoxItems here. Ignored when <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> is set, because the items are then generated from the collection.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.PopoverStartContent">
@@ -576,10 +756,39 @@
             Content that placed on bottom in popover.
             </summary>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1.NoItemsContent">
+        <member name="P:MudExtensions.MudComboBox`1.NoItemsTemplate">
             <summary>
-            Content that shown when no items found.
+            Template that shown when no items found.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.BeforeItemsTemplate">
+            <summary>
+            Template shown above the items, below the search box and select all row. Hidden while no item matches.
+            It stays on top of the popover while the items scroll.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.AfterItemsTemplate">
+            <summary>
+            Template shown below the items. Hidden while no item matches.
+            It stays at the bottom of the popover while the items scroll.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.MoreItemsTemplate">
+            <summary>
+            Template shown below the items when more items match the search than <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> shows.
+            </summary>
+            <remarks>
+            It only has an effect when <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> is set and <see cref="P:MudExtensions.MudComboBox`1.MaxItems"/> is limited.
+            </remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.MaxItems">
+            <summary>
+            The maximum number of items of <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> that are shown, or <c>null</c> for no limit.
+            </summary>
+            <remarks>
+            The default is <c>null</c>. The limit is applied after the search, so typing narrows down to the items that are not shown yet.
+            Selected values that are not shown stay selected, and select all selects all matching items. Use <see cref="P:MudExtensions.MudComboBox`1.MoreItemsTemplate"/> to tell the user that more items exist.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemTemplate">
             <summary>
@@ -588,18 +797,48 @@
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemSelectedTemplate">
             <summary>
-            Optional presentation template for selected items
+            Optional presentation template for selected items in the list. It replaces the text of the item, the checkbox of a multi selection stays.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemDisabledTemplate">
             <summary>
-            Optional presentation template for disabled items
+            Optional presentation template for disabled items in the list. It takes precedence over <see cref="P:MudExtensions.MudComboBox`1.ItemSelectedTemplate"/>.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemDisabledFunc">
             <summary>
             Function to be invoked when checking whether an item should be disabled or not. Works both with renderfragment and ItemCollection approach.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconFunc">
+            <summary>
+            Function to be invoked to get the icon of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>. Return null or an empty string for no icon.
+            Items declared as <see cref="T:MudExtensions.MudComboBoxItem`1"/> use their own <see cref="P:MudExtensions.MudComboBoxItem`1.Icon"/>.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemSecondaryTextFunc">
+            <summary>
+            Function to be invoked to get the secondary text of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>, shown below the text. Return null or an empty string for none.
+            Items declared as <see cref="T:MudExtensions.MudComboBoxItem`1"/> use their own <see cref="P:MudExtensions.MudComboBoxItem`1.SecondaryText"/>.
+            </summary>
+            <remarks>An item with secondary text is taller. With <see cref="P:MudExtensions.MudComboBox`1.Virtualize"/>, set <see cref="P:MudExtensions.MudComboBox`1.ItemSize"/> to match.</remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconColor">
+            <summary>
+            The color of the icons of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> items, see <see cref="P:MudExtensions.MudComboBox`1.ItemIconFunc"/>.
+            </summary>
+            <remarks>Defaults to <see cref="F:MudBlazor.Color.Inherit"/>.</remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconColorFunc">
+            <summary>
+            Function to be invoked to get the icon color of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>. Return null to use <see cref="P:MudExtensions.MudComboBox`1.ItemIconColor"/>.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconSize">
+            <summary>
+            The size of the icons of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> items, see <see cref="P:MudExtensions.MudComboBox`1.ItemIconFunc"/>.
+            </summary>
+            <remarks>Defaults to <see cref="F:MudBlazor.Size.Medium"/>.</remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.TemplateClass">
             <summary>
@@ -608,7 +847,34 @@
         </member>
         <member name="P:MudExtensions.MudComboBox`1.SelectValueOnTab">
             <summary>
-            If true the active (hilighted) item select on tab key. Designed for only single selection. Default is false.
+            If true the active (highlighted) item is selected when the Tab key is pressed in the open menu. With MultiSelection the item is added, never removed. Default is false.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.WrapKeyboardNavigation">
+            <summary>
+            If true, the cursor keys (and Page Up/Down) continue at the other end of the list after the first or last item: up from the first item goes to the last one, and down from the last item goes to the first. Default is false.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.WrapMouseWheel">
+            <summary>
+            If true, the mouse wheel continues at the other end after the start or end of the item list or of the height-limited selected values (see <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/>) is reached. Default is false.
+            </summary>
+            <remarks>
+            A mouse wheel notch wraps at once. A trackpad gesture wraps only after a pause, so its momentum does not cycle through the list.
+            When false, the item list lets the page scroll at its ends, and the selected values keep the page still.
+            </remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.HighlightFirstItemOnOpen">
+            <summary>
+            If true, the first item is highlighted when the menu opens and nothing is selected. Default is true.
+            It never applies when there is already a selection.
+            If false, the first item is only the starting point for the keyboard, without a highlight.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ScrollToLastSelectedOnOpen">
+            <summary>
+            If true, the menu opens at the last selected item. If false, it opens at the first selected item. Default is true.
+            It only applies with <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/>, where there can be more than one selected item. The order is the order of selection.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.PopoverClass">
@@ -620,6 +886,12 @@
             <summary>
             The text that shown on empty searchbox.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.PlaceholderTypo">
+            <summary>
+            The typography of the <see cref="P:MudBlazor.MudBaseInput`1.Placeholder"/> text.
+            </summary>
+            <remarks>The default is <see cref="F:MudBlazor.Typo.body1"/></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Dense">
             <summary>
@@ -673,6 +945,43 @@
             </summary>
             <remarks>The default is <see cref="F:MudExtensions.ValuePresenter.Text"/></remarks>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.PresenterMaxHeight">
+            <summary>
+            The maximum height in pixels of the selected values in the input, while <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/> is true. Taller content gets a scrollbar instead of growing the input.
+            </summary>
+            <remarks>
+            It has no effect while <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/> is false, and without it (the default is <c>null</c>) the height is one line of values.
+            Without <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/> the height is not limited, except for more than 500 selected values (chips or text) with <see cref="P:MudExtensions.MudComboBox`1.Virtualize"/>:
+            rendering them all would freeze the page or make the input huge, so the height is then limited to a few rows of values.
+            With <see cref="P:MudExtensions.MudComboBox`1.MultiSelection"/>, <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> and <see cref="P:MudExtensions.MudComboBox`1.Virtualize"/> the selected values (chips or text) are virtualized as well:
+            the values still flow one after another, but they are rendered in chunks and only the visible chunks are rendered.
+            This does not apply when <see cref="P:MudExtensions.MudComboBox`1.MultiSelectionTextFunc"/> is set.
+            </remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.LimitPresenterHeight">
+            <summary>
+            If true, the selected values in the input stop growing the input beyond its default height: more values get a scrollbar instead.
+            </summary>
+            <remarks>
+            The default is <c>false</c>. The height is one line of values, or <see cref="P:MudExtensions.MudComboBox`1.PresenterMaxHeight"/> when that is set,
+            including the virtualization of the selected values.
+            Chips are always <see cref="F:MudBlazor.Size.Small"/> then, whatever <see cref="P:MudExtensions.MudComboBox`1.ChipSize"/> is, so they fit the line of the input.
+            </remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.FitContent">
+            <summary>
+            If true, the width of the combobox fits its longest item instead of the available width.
+            </summary>
+            <remarks>
+            The default is <c>false</c>. It requires <c>FullWidth</c> to be <c>false</c>. The width follows the longest item (its text, or its content with <see cref="F:MudExtensions.ValuePresenter.ItemContent"/>),
+            the label or placeholder when that is longer, and the adornments. Selected values that do not fit in that width wrap or scroll, like with a fixed width.
+            </remarks>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetPresenterChunks">
+            <summary>
+            The selected values in collection order, split in chunks, for the virtualized presenter. It is rebuilt when the selection or the collection changes.
+            </summary>
+        </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemPresenter">
             <summary>
             The items' visual in popover.
@@ -695,23 +1004,42 @@
             If true prevent background interaction when open. Default is true.
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.MountClosedPopover">
+            <summary>
+            If true, the popover is always open and mounted, and only hidden while the menu is closed. If false, the popover is open only while the menu is open.
+            </summary>
+            <remarks>
+            The default is <c>true</c>, so the items exist while the menu is closed. Keyboard navigation, chips, scrolling to a value and select all rely on that.
+            Set it to false when the combobox is inside another popover or overlay and the always open popover gets in its way, for example by raising the z-index of that overlay.
+            Then the items exist only while the menu is open, so prefer <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>, which works from values and not from rendered items.
+            </remarks>
+        </member>
         <member name="M:MudExtensions.MudComboBox`1.GetModal">
             <summary>
-            
+            Whether the overlay behind the popover is modal. Falls back to the popover service option when <see cref="P:MudExtensions.MudComboBox`1.Modal"/> is not set.
             </summary>
-            <returns></returns>
+            <returns>True when the overlay is modal.</returns>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.SelectAllPosition">
             <summary>
-            Sets position of the Select All checkbox
+            Sets position of the Select All checkbox relative to the search box in the popover.
             </summary>
-            <remarks>The default is <see cref="F:MudExtensions.SelectAllPosition.BeforeSearchBox"/></remarks>
+            <remarks>
+            The default is <see cref="F:MudExtensions.SelectAllPosition.AfterSearchBox"/>. Without a search box in the popover, <see cref="F:MudExtensions.SelectAllPosition.BeforeSearchBox"/> and
+            <see cref="F:MudExtensions.SelectAllPosition.AfterSearchBox"/> look the same, and <see cref="F:MudExtensions.SelectAllPosition.NextToSearchBox"/> falls back to that row.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.SelectAllText">
             <summary>
             Define the text of the Select All option.
             </summary>
-            <remarks>The default is <c>Select All</c></remarks>
+            <remarks>The default is <c>Select all</c></remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectAllTemplate">
+            <summary>
+            Optional content of the Select All row, shown instead of the checkbox and <see cref="P:MudExtensions.MudComboBox`1.SelectAllText"/>. A click on the row still selects or clears all items.
+            </summary>
+            <remarks>It is not used with <see cref="F:MudExtensions.SelectAllPosition.NextToSearchBox"/> next to a search box, where only the checkbox fits.</remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.MultiSelectionTextFunc">
             <summary>
@@ -723,9 +1051,57 @@
             Custom search func for searchbox. If doesn't set, it search with "Contains" logic by default. Passed value and searchString values.
             </summary>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1.ForceClearable">
+        <member name="P:MudExtensions.MudComboBox`1.ItemCollection">
             <summary>
-            If true, clear button forced to show even on readonly or disabled ComboBox.
+            The values to show as items. When set, the items are generated from the collection and <see cref="P:MudExtensions.MudComboBox`1.ChildContent"/> (the MudComboBoxItems) is ignored.
+            Selection, filtering and keyboard navigation work on the collection, so they also work for items that are not rendered.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.GroupBy">
+            <summary>
+            Returns the group name of a value, to show the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> items under group headers. Only works if ItemCollection parameter is not null.
+            Items with the same name are shown together, in order of their first appearance in the collection. Items without a name (null or empty) have no header.
+            Use <see cref="T:MudExtensions.MudComboBoxItemGroup`1"/> to group declared items.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.GroupSticky">
+            <summary>
+            If true, the group headers produced by <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> remain on top until the next header comes to top.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.GroupShowCount">
+            <summary>
+            If true, the group headers produced by <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> show the number of their items, like <c>Europe (26)</c>. While the combobox filters, the number of items that match out of all the items of the group, like <c>Europe (3/26)</c>.
+            Use <see cref="P:MudExtensions.MudComboBoxItemGroup`1.ShowCount"/> for declared groups.
+            The Select All option of an <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> shows the total number of items too, like <c>Select all (187)</c>, or <c>Select all (3/187)</c> while the combobox filters.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.GroupExpandable">
+            <summary>
+            If true, the group headers produced by <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> collapse and expand their items, like a tree node. Use <see cref="P:MudExtensions.MudComboBoxItemGroup`1.Expandable"/> for declared groups.
+            While the combobox filters, the groups are shown expanded so the matches are visible.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.GroupInitiallyExpanded">
+            <summary>
+            The expanded state the <see cref="P:MudExtensions.MudComboBox`1.GroupBy"/> groups start with. Works only if <see cref="P:MudExtensions.MudComboBox`1.GroupExpandable"/> is true.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.Virtualize">
+            <summary>
+            If true, only the items in view are rendered. Only works if ItemCollection parameter is not null.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.OverscanCount">
+            <summary>
+            The number of additional items rendered before and after the visible region of a virtualized list. The default is 3.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemSize">
+            <summary>
+            The height of an item in pixels. It is used to virtualize the list and to scroll to items that are not rendered.
+            If not set, it is derived from the Dense parameter (48, 40, 32 or 24), and from the checkbox size when the checkboxes make the items taller.
+            Set it when the items have a custom height.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ChipCloseable">
@@ -741,8 +1117,25 @@
         <member name="P:MudExtensions.MudComboBox`1.ChipVariant">
             <remarks>The default is <see cref="F:MudBlazor.Variant.Filled"/></remarks>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectedValueTooltipTemplate">
+            <summary>
+            Template for the tooltip of a selected value in the input, shown for chips and text values. It can contain any HTML or components. Without a template there is no tooltip.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectedValueTooltipDelay">
+            <summary>
+            The delay in milliseconds before the tooltip of a selected value is shown.
+            </summary>
+            <remarks>The default is <c>300</c></remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectedValueTooltipPlacement">
+            <summary>
+            The placement of the tooltip of a selected value.
+            </summary>
+            <remarks>The default is <see cref="F:MudBlazor.Placement.Top"/></remarks>
+        </member>
         <member name="P:MudExtensions.MudComboBox`1.ChipSize">
-            <remarks>The default is <see cref="F:MudBlazor.Size.Small"/></remarks>
+            <remarks>The default is <see cref="F:MudBlazor.Size.Small"/>. It is ignored while <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/> is true, chips are small then.</remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Delimiter">
             <summary>
@@ -766,13 +1159,13 @@
             <summary>
             Set the anchor origin point to determine where the popover will open from.
             </summary>
-            <remarks>The default is <see cref="F:MudBlazor.Origin.BottomCenter"/></remarks>
+            <remarks>The default is <see cref="F:MudBlazor.Origin.BottomLeft"/></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.TransformOrigin">
             <summary>
             Sets the transform origin point for the popover.
             </summary>
-            <remarks>The default is <see cref="F:MudBlazor.Origin.TopCenter"/></remarks>
+            <remarks>The default is <see cref="F:MudBlazor.Origin.TopLeft"/></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Strict">
             <summary>
@@ -805,12 +1198,6 @@
             <summary>
             If true, the search-box has a clear icon.
             </summary>
-        </member>
-        <member name="P:MudExtensions.MudComboBox`1.LockScroll">
-            <summary>
-            If true, prevent scrolling while dropdown is open.
-            </summary>
-            <remarks>The default is <c>true</c></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.OnClearButtonClick">
             <summary>
@@ -855,6 +1242,16 @@
             Set of selected values. If MultiSelection is false it will only ever contain a single value. This property is two-way bindable.
             </summary>
         </member>
+        <member name="M:MudExtensions.MudComboBox`1.CreateSelectionSet(System.Collections.Generic.IEnumerable{`0})">
+            <summary>
+            A set with the combobox comparer, holding the given values.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.SetSelectedValues(System.Collections.Generic.IEnumerable{`0})">
+            <summary>
+            Sets the selected values. Nothing happens when they are the same as the current ones, otherwise the bound value is updated and the items are refreshed.
+            </summary>
+        </member>
         <member name="P:MudExtensions.MudComboBox`1.SelectedValuesChanged">
             <summary>
             Fires when SelectedValues changes.
@@ -868,17 +1265,17 @@
         </member>
         <member name="M:MudExtensions.MudComboBox`1.UpdateComboBoxValueAsync(`0,System.Boolean,System.Boolean,System.Boolean)">
             <summary>
-            
+            Sets the value, and optionally the input text and the search string to the text of the new value.
             </summary>
-            <param name="value"></param>
-            <param name="updateText"></param>
-            <param name="updateSearchString"></param>
-            <param name="force"></param>
+            <param name="value">The new value.</param>
+            <param name="updateText">Whether the input text is updated.</param>
+            <param name="updateSearchString">Whether the search string is set to the text of the value.</param>
+            <param name="force">Whether the value is set even if it did not change.</param>
             <returns></returns>
         </member>
         <member name="F:MudExtensions.MudComboBox`1._dataVisualiserText">
             <summary>
-            
+            The text the data visualiser shows for the selected value(s).
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetPresenterText">
@@ -888,33 +1285,19 @@
             <returns></returns>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.OnInitialized">
-            <summary>
-            
-            </summary>
+            <inheritdoc />
         </member>
         <member name="M:MudExtensions.MudComboBox`1.OnParametersSet">
-            <summary>
-            
-            </summary>
+            <inheritdoc />
         </member>
         <member name="M:MudExtensions.MudComboBox`1.OnParametersSetAsync">
-            <summary>
-            
-            </summary>
-            <returns></returns>
+            <inheritdoc />
         </member>
         <member name="M:MudExtensions.MudComboBox`1.OnAfterRenderAsync(System.Boolean)">
-            <summary>
-            
-            </summary>
-            <param name="firstRender"></param>
-            <returns></returns>
+            <inheritdoc />
         </member>
         <member name="M:MudExtensions.MudComboBox`1.DisposeAsyncCore">
-            <summary>
-            
-            </summary>
-            <returns></returns>
+            <inheritdoc />
         </member>
         <member name="M:MudExtensions.MudComboBox`1.HandleKeyDownAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs)">
             <summary>
@@ -948,11 +1331,16 @@
             <param name="obj"></param>
             <returns></returns>
         </member>
+        <member name="M:MudExtensions.MudComboBox`1.HandleOverlayCloseAsync">
+            <summary>
+            Closes the menu from an overlay interaction and commits the typed search string.
+            </summary>
+        </member>
         <member name="M:MudExtensions.MudComboBox`1.HandleInternalValueChanged(System.String)">
             <summary>
-            
+            Sets the search string to the text typed in the input.
             </summary>
-            <param name="val"></param>
+            <param name="val">The typed text.</param>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.FocusAsync">
             <summary>
@@ -986,6 +1374,26 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="M:MudExtensions.MudComboBox`1.ChipSelectionChanged(`0)">
+            <summary>
+            Keeps the value of the chip that the user selected by clicking it.
+            </summary>
+            <param name="value">The value of the selected chip.</param>
+            <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.ChipClicked(`0)">
+            <summary>
+            Remembers the value of the clicked chip. The click then reaches the input, which opens the menu at this value.
+            </summary>
+            <param name="value">The value of the chip.</param>
+            <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.ScrollToItemAsync(`0)">
+            <summary>
+            Scrolls the item with the value to the middle of the open popover, for example after groups were collapsed with <see cref="M:MudExtensions.MudComboBox`1.SetGroupExpanded(System.String,System.Boolean)"/>.
+            </summary>
+            <param name="value">The value of the item.</param>
+        </member>
         <member name="M:MudExtensions.MudComboBox`1.OpenMenu">
             <summary>
             Opens menu.
@@ -1006,23 +1414,28 @@
             <param name="selected"></param>
             <returns></returns>
         </member>
+        <member name="M:MudExtensions.MudComboBox`1.ToggleOptionCoreAsync(`0,System.Boolean,MudExtensions.MudComboBoxItem{`0})">
+            <summary>
+            Select or unselect a value. The item is the rendered component of the value, if there is one.
+            </summary>
+        </member>
         <member name="M:MudExtensions.MudComboBox`1.DeselectAllItems">
             <summary>
-            
+            Clears the selected state of all rendered items and renders them.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.AddItem(MudExtensions.MudComboBoxItem{`0})">
             <summary>
-            
+            Registers a rendered item.
             </summary>
-            <param name="item"></param>
-            <returns></returns>
+            <param name="item">The item to register.</param>
+            <returns>True when the item was added.</returns>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.RemoveItem(MudExtensions.MudComboBoxItem{`0})">
             <summary>
-            
+            Unregisters an item that is no longer rendered.
             </summary>
-            <param name="item"></param>
+            <param name="item">The item to unregister.</param>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ClearButtonClickHandlerAsync(Microsoft.AspNetCore.Components.Web.MouseEventArgs)">
             <summary>
@@ -1035,55 +1448,63 @@
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ResetValueAsync">
-            <summary>
-            
-            </summary>
+            <inheritdoc />
         </member>
         <member name="M:MudExtensions.MudComboBox`1.UpdateIcon">
             <summary>
-            
+            Picks the adornment icon: the custom adornment icon, otherwise the open or close icon depending on the popover state.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.ShowMultiSelectionClearButton">
+            <summary>
+            True when the clear button is shown while the inner input holds no text of the value: clearable, and a value is selected in multi selection or shown by a presenter next to the popover search.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.HasValue(`0)">
             <summary>
-            
+            In multi selection a value exists when at least one value is selected, otherwise the base behaviour applies.
             </summary>
-            <param name="value"></param>
-            <returns></returns>
+            <param name="value">The value to check.</param>
+            <returns>True when there is a value.</returns>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ChipClosed(MudBlazor.MudChip{`0})">
             <summary>
-            
+            Removes the value of the closed chip from the selected values.
             </summary>
-            <param name="chip"></param>
+            <param name="chip">The chip that was closed.</param>
             <returns></returns>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.SelectAllItems">
             <summary>
-            
+            Toggles between selecting all items and clearing the selection (multi selection).
             </summary>
             <returns></returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.FocusKeyboardTargetAsync">
+            <summary>
+            Gives the focus to the element that receives the keyboard. With the search in the popover that is the search box, because the main input is hidden and the popover is outside the key interceptor.
+            </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetAllSelectedState">
             <summary>
-            
+            The tri-state of the select all checkbox.
             </summary>
-            <returns></returns>
+            <returns>True when all items are selected, false when none, otherwise null.</returns>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ForceRenderItems">
             <summary>
-            
+            Forces all registered items to render, then renders the combobox.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ForceUpdateItems">
             <summary>
-            
+            Forces all registered items to update their state from the combobox.
             </summary>
             <returns></returns>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.DeactiveAllItems">
             <summary>
-            
+            Removes the highlight from the active item, or from the anchor in ItemCollection mode.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ActivateFirstItem(System.String)">
@@ -1108,62 +1529,102 @@
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetEnabledAndEligibleItems">
             <summary>
-            
+            The registered items that are enabled and match the current search.
             </summary>
-            <returns></returns>
+            <returns>The enabled and eligible items.</returns>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.HasEligibleItems">
             <summary>
-            
+            Whether at least one item matches the current search.
             </summary>
-            <returns></returns>
+            <returns>True when an eligible item exists.</returns>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetSearchString">
             <summary>
-            
+            The text currently used to filter the items.
             </summary>
-            <returns></returns>
+            <returns>The search string.</returns>
+        </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetHighlightedText">
+            <summary>
+            The text to highlight in the items. The text of the selected value is not a search, so it is not highlighted.
+            </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.GetTypo">
             <summary>
-            
+            The typography of the items: body2 for slim densities, otherwise body1.
             </summary>
-            <returns></returns>
+            <returns>The item typography.</returns>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ShowPlaceholder">
+            <summary>
+            True when the placeholder replaces the presented value.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ShowDataVisualiser">
+            <summary>
+            True when the selected value is presented by the data visualiser instead of the text input.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.UsesPopoverSearch">
+            <summary>
+            True when the search box is in the popover instead of the input: the input shows chips or the values of a multi selection, so it has no text to type in.
+            </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ScrollToMiddleAsync(MudExtensions.MudComboBoxItem{`0})">
             <summary>
-            
+            Scrolls the popover so the item is in the middle.
             </summary>
-            <param name="item"></param>
+            <param name="item">The item to scroll to.</param>
             <returns></returns>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.EffectiveCheckBoxCheckedColor">
             <summary>
-            
+            The color of a checked checkbox: <see cref="P:MudExtensions.MudComboBox`1.CheckBoxCheckedColor"/>, falling back to <see cref="P:MudExtensions.MudComboBox`1.Color"/>.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.EffectiveCheckBoxUnCheckedColor">
             <summary>
-            
+            The color of an unchecked checkbox: <see cref="P:MudExtensions.MudComboBox`1.CheckBoxUnCheckedColor"/>, falling back to <see cref="P:MudExtensions.MudComboBox`1.Color"/>.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBox`1.ConvertSet(`0)">
             <inheritdoc />
         </member>
+        <member name="M:MudExtensions.MudComboBox`1.ConverterSetCore(`0)">
+            <summary>
+            Converts a value to text using <see cref="P:MudExtensions.MudComboBox`1.ToStringFunc"/> when set, otherwise the converter.
+            </summary>
+        </member>
         <member name="T:MudExtensions.MudComboBoxItem`1">
             <summary>
-            
+            An item of a <see cref="T:MudExtensions.MudComboBox`1"/>. Renders its child content or the value text, and reflects the selected, active and eligible state.
             </summary>
-            <typeparam name="T"></typeparam>
+            <typeparam name="T">The type of the item value.</typeparam>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.Classname">
             <summary>
-            
+            The CSS classes of the item, derived from its state and the parent combobox settings.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.ItemStyle">
+            <summary>
+            The inline style of the item. Items of a group are indented under the group header.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.InCollapsedGroup">
+            <summary>
+            Whether the item is hidden because its expandable group is collapsed.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.HighlighterClassname">
             <summary>
-            
+            The CSS classes of the text highlighter.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.ItemId">
+            <summary>
+            The element id used to scroll to the item.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.MudComboBox">
@@ -1174,6 +1635,11 @@
         <member name="P:MudExtensions.MudComboBoxItem`1.Disabled">
             <summary>
             Prevents the user from interacting with this item.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.IsDisabled">
+            <summary>
+            Whether the item is disabled by <see cref="P:MudExtensions.MudComboBoxItem`1.Disabled"/> or by the <see cref="P:MudExtensions.MudComboBox`1.ItemDisabledFunc"/> of the combobox.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.Ripple">
@@ -1189,6 +1655,12 @@
             The text to display
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.SecondaryText">
+            <summary>
+            A second, smaller line of text shown below the text. It is not part of the search.
+            </summary>
+            <remarks>An item with secondary text is taller. With <c>Virtualize</c>, set <see cref="P:MudExtensions.MudComboBox`1.ItemSize"/> to match.</remarks>
+        </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.Value">
             <summary>
             A user-defined option that can be selected
@@ -1198,6 +1670,23 @@
             <summary>
             The content within this item.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.Icon">
+            <summary>
+            The icon shown before the text of the item. Not shown when a disabled or selected item template is used.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.IconColor">
+            <summary>
+            The color of the <see cref="P:MudExtensions.MudComboBoxItem`1.Icon"/>.
+            </summary>
+            <remarks>Defaults to <see cref="F:MudBlazor.Color.Inherit"/>.</remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.IconSize">
+            <summary>
+            The size of the <see cref="P:MudExtensions.MudComboBoxItem`1.Icon"/>.
+            </summary>
+            <remarks>Defaults to <see cref="F:MudBlazor.Size.Medium"/>.</remarks>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.TextColor">
             <summary>
@@ -1226,84 +1715,150 @@
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.Selected">
             <summary>
-            
+            Whether the item is currently selected.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.Active">
             <summary>
-            
+            Whether the item is currently highlighted by keyboard navigation.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.SetActive(System.Boolean)">
             <summary>
-            Change the item's active status.
+            Change the item's active status. The item is not re-rendered.
             </summary>
             <param name="isActive"></param>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.Eligible">
             <summary>
-            
+            Whether the item matches the current search and is therefore shown.
             </summary>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.DisplayString">
             <summary>
-            
+            The text shown for the item when no child content is used.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.ForceRender">
             <summary>
-            
+            Re-evaluates the eligibility and re-renders the item.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBoxItem`1.ForceUpdate">
+        <member name="M:MudExtensions.MudComboBoxItem`1.RenderAsync">
             <summary>
-            
+            Renders the item with its current state, without syncing it from the combobox.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBoxItem`1.ForceUpdate(System.Boolean)">
+            <summary>
+            Syncs the selected state from the combobox and re-renders the item.
             </summary>
             <returns></returns>
         </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.OnInitialized">
-            <summary>
-            
-            </summary>
+            <inheritdoc />
         </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.OnParametersSet">
-            <summary>
-            
-            </summary>
-        </member>
-        <member name="M:MudExtensions.MudComboBoxItem`1.OnAfterRenderAsync(System.Boolean)">
-            <summary>
-            
-            </summary>
-            <param name="firstRender"></param>
-            <returns></returns>
+            <inheritdoc />
         </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.CheckEligible">
             <summary>
-            
+            Re-evaluates whether the item matches the current search.
             </summary>
         </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.IsEligible">
             <summary>
-            
+            Whether the item matches the current search.
             </summary>
             <returns></returns>
         </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.SyncSelected">
             <summary>
-            
+            Syncs <see cref="P:MudExtensions.MudComboBoxItem`1.Selected"/> from the combobox value(s).
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBoxItem`1.HandleOnClick">
+        <member name="M:MudExtensions.MudComboBoxItem`1.HandleOnClick(Microsoft.AspNetCore.Components.Web.MouseEventArgs)">
             <summary>
-            
+            Toggles the item in the combobox and raises <see cref="P:MudExtensions.MudComboBoxItem`1.OnClick"/>.
             </summary>
             <returns></returns>
         </member>
+        <member name="M:MudExtensions.MudComboBoxItem`1.HandleOnDoubleClick(Microsoft.AspNetCore.Components.Web.MouseEventArgs)">
+            <summary>
+            Raises <see cref="P:MudExtensions.MudComboBox`1.OnDoubleClick"/> with the value of the item.
+            </summary>
+        </member>
         <member name="M:MudExtensions.MudComboBoxItem`1.Dispose">
             <summary>
-            
+            Removes the item from the parent combobox.
             </summary>
+        </member>
+        <member name="T:MudExtensions.MudComboBoxItemGroup`1">
+            <summary>
+            Groups the <see cref="T:MudExtensions.MudComboBoxItem`1"/> children under a header. To be used inside <see cref="T:MudExtensions.MudComboBox`1"/> declarative items.
+            The header is hidden while the filter matches none of its items.
+            </summary>
+            <typeparam name="T">The type of the item values.</typeparam>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.Text">
+            <summary>
+            The text of the group header.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.ShowCount">
+            <summary>
+            If true, the number of items of the group is shown after the text of the header, like <c>Europe (26)</c>.
+            While the combobox filters, it shows the number of items that match out of all the items, like <c>Europe (3/26)</c>.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.TotalCount">
+            <summary>
+            The number of all items of the group, shown while the combobox filters, like <c>Europe (3/26)</c>.
+            By default it is the number of items declared in the group. Set it when the items are not declared inside the group, like the groups of an ItemCollection.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.ChildContent">
+            <summary>
+            The items of the group.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.Sticky">
+            <summary>
+            If true, the header remains on top until the header of the next group comes to top.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.Values">
+            <summary>
+            The values the header checkbox selects. By default these are the values of the items inside the group.
+            Set it when the items are not declared inside the group, like the groups of an ItemCollection.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.Expandable">
+            <summary>
+            If true, the header collapses and expands the items of the group, like a tree node. Clicking the header toggles it; the header checkbox still selects the group.
+            While the combobox filters, the groups are shown expanded so the matches are visible.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.InitiallyExpanded">
+            <summary>
+            The expanded state the group starts with. Works only if <see cref="P:MudExtensions.MudComboBoxItemGroup`1.Expandable"/> is true.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.Expanded">
+            <summary>
+            The expanded state, when the parent controls it. When null, the group keeps its own state, starting with <see cref="P:MudExtensions.MudComboBoxItemGroup`1.InitiallyExpanded"/>.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.ExpandedChanged">
+            <summary>
+            Occurs when the user collapses or expands the group.
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBoxItemGroup`1.OnInitialized">
+            <inheritdoc />
+        </member>
+        <member name="M:MudExtensions.MudComboBoxItemGroup`1.OnAfterRender(System.Boolean)">
+            <inheritdoc />
         </member>
         <member name="T:MudExtensions.MudBaseDatePickerX`1">
             <summary>
@@ -2931,6 +3486,11 @@
         <member name="P:MudExtensions.MudInputExtended`1.ForceClearable">
             <summary>
             
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudInputExtended`1.ClearButtonStyle">
+            <summary>
+            Inline style applied to the element that wraps the clear button.
             </summary>
         </member>
         <member name="P:MudExtensions.MudInputExtended`1.OnClearButtonClick">

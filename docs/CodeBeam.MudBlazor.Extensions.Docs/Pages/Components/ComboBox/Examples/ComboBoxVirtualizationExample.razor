@@ -1,0 +1,18 @@
+@namespace MudExtensions.Docs.Examples
+<MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined Clearable ToStringFunc=@_productName
+             Virtualize ItemCollection=@_products
+             @bind-Value=@_value />
+
+<MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined Clearable ToStringFunc=@_productName
+             Virtualize ItemCollection=@_products LimitPresenterHeight Modal=@false
+             MultiSelection SelectAll SelectAllText=@($"Select all ({_totalItems:N0})")
+             @bind-SelectedValues=@_selectedValues />
+
+@code {
+    record Product(int Id, string Name);
+    const int _totalItems = 20_000;
+    Product? _value;
+    Func<Product?, string?> _productName = x => x?.Name;
+    IEnumerable<Product?>? _selectedValues;
+    List<Product> _products = Enumerable.Range(1, _totalItems).Select(x => new Product(x, $"Product {x}")).ToList();
+}
