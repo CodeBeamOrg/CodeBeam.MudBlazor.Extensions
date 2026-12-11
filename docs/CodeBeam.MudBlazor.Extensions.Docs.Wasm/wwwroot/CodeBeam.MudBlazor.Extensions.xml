@@ -647,7 +647,7 @@
             Whether the popover is open.
             </summary>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1._currentIcon">
+        <member name="P:MudExtensions.MudComboBox`1.CurrentIcon">
             <summary>
             Icon string.
             </summary>
@@ -1116,6 +1116,23 @@
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ChipVariant">
             <remarks>The default is <see cref="F:MudBlazor.Variant.Filled"/></remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectedValueTooltipTemplate">
+            <summary>
+            Template for the tooltip of a selected value in the input, shown for chips and text values. It can contain any HTML or components. Without a template there is no tooltip.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectedValueTooltipDelay">
+            <summary>
+            The delay in milliseconds before the tooltip of a selected value is shown.
+            </summary>
+            <remarks>The default is <c>300</c></remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.SelectedValueTooltipPlacement">
+            <summary>
+            The placement of the tooltip of a selected value.
+            </summary>
+            <remarks>The default is <see cref="F:MudBlazor.Placement.Top"/></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.ChipSize">
             <remarks>The default is <see cref="F:MudBlazor.Size.Small"/>. It is ignored while <see cref="P:MudExtensions.MudComboBox`1.LimitPresenterHeight"/> is true, chips are small then.</remarks>
@@ -1732,7 +1749,7 @@
             Renders the item with its current state, without syncing it from the combobox.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBoxItem`1.ForceUpdate">
+        <member name="M:MudExtensions.MudComboBoxItem`1.ForceUpdate(System.Boolean)">
             <summary>
             Syncs the selected state from the combobox and re-renders the item.
             </summary>

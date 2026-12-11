@@ -34,7 +34,7 @@
                   }
                   else
                   {
-                     <MudIcon Icon=@_currentIcon Color=@AdornmentColor Size=@IconSize @onclick="OnAdornmentClick" />
+                     <MudIcon Icon=@CurrentIcon Color=@AdornmentColor Size=@IconSize @onclick="OnAdornmentClick" />
                   }
                </AdornmentEnd>
 
@@ -79,17 +79,23 @@
                               @MoreItemsTemplate
                            </div>
                         }
-                        @if (AfterItemsTemplate is not null && hasEligibleItems)
+                        @if (hasEligibleItems)
                         {
-                           <div class="mud-combobox-after-items pa-1" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
-                              @AfterItemsTemplate
-                           </div>
+                            if (AfterItemsTemplate is not null)
+                            {
+                                <div class="mud-combobox-after-items pa-1" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
+                                    @AfterItemsTemplate
+                                </div>
+                            }
                         }
-                        @if (NoItemsTemplate is not null && !hasEligibleItems)
+                        else
                         {
-                           <div class="mud-combobox-no-items pa-1">
-                              @NoItemsTemplate
-                           </div>
+                            if (NoItemsTemplate is not null)
+                            {
+                                <div class="mud-combobox-no-items pa-1">
+                                    @NoItemsTemplate
+                                </div>
+                            }
                         }
                         @PopoverEndContent
                      </div>
@@ -104,11 +110,11 @@
 @{var isModal = GetModal();}
 <MudOverlay @key=@_overlayKey Visible=@_isOpen LockScroll=@false
             OnClosed=@HandleOverlayCloseAsync @onmousedown=@HandleOverlayCloseAsync
-            Modal=@isModal AutoClose="@(!isModal)" />
+            Modal=@isModal AutoClose=@(!isModal) />
 
 @code {
    // An invisible row without height that is as wide as the longest item with its adornments. Like MudSelect, it gives the combobox a minimum content width to fit.
-   RenderFragment FitContentFiller => @<MudStack Row Spacing="1" Class="@(Variant == Variant.Text ? "mud-select-filler d-inline-block invisible mx-2" : "mud-select-filler d-inline-block invisible mx-4")">
+   RenderFragment FitContentFiller => @<MudStack Row Spacing=1 Class=@(Variant == Variant.Text ? "mud-select-filler d-inline-block invisible mx-2" : "mud-select-filler d-inline-block invisible mx-4")>
       @{
          var (value, item) = GetLongestItem();
          var defaultText = Label is not null && Placeholder is null && !ShrinkLabel && AdornmentStart is null ? Label : Placeholder;
@@ -137,7 +143,7 @@
       }
       else
       {
-         <MudIcon Icon=@_currentIcon Size=@IconSize />
+         <MudIcon Icon=@CurrentIcon Size=@IconSize />
       }
       @if (Clearable)
       {

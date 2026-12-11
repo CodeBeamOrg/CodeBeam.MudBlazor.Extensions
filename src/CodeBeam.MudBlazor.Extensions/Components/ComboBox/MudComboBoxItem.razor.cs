@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Utilities;
-using static MudBlazor.CategoryTypes;
 
 namespace MudExtensions
 {
@@ -252,10 +251,11 @@ namespace MudExtensions
         /// <summary>
         /// Re-evaluates the eligibility and re-renders the item.
         /// </summary>
-        public void ForceRender()
+        public void ForceRender(bool stateHasChanged = true)
         {
             CheckEligible();
-            StateHasChanged();
+            if (stateHasChanged)
+                StateHasChanged();
         }
 
         /// <summary>
@@ -267,10 +267,10 @@ namespace MudExtensions
         /// Syncs the selected state from the combobox and re-renders the item.
         /// </summary>
         /// <returns></returns>
-        public Task ForceUpdate()
+        public Task ForceUpdate(bool stateHasChanged = true)
         {
             SyncSelected();
-            return InvokeAsync(StateHasChanged);
+            return stateHasChanged ? InvokeAsync(StateHasChanged) : Task.CompletedTask;
         }
 
         /// <inheritdoc />
@@ -372,10 +372,7 @@ namespace MudExtensions
                 if (_pendingClick is not null) return;
 
                 var cts = _pendingClick = new CancellationTokenSource();
-                try
-                {
-                    await Task.Delay(Math.Max(0, MudComboBox.DoubleClickDelay), cts.Token);
-                }
+                try { await Task.Delay(Math.Max(0, MudComboBox.DoubleClickDelay), cts.Token); }
                 catch (OperationCanceledException)
                 {
                     return;

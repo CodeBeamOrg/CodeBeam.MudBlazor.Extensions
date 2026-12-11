@@ -4,7 +4,7 @@
              @bind-Value=@_value />
 
 <MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined Clearable ToStringFunc=@_productName
-             Virtualize ItemCollection=@_products LimitPresenterHeight
+             Virtualize ItemCollection=@_products LimitPresenterHeight Modal=@false
              MultiSelection SelectAll SelectAllText=@($"Select all ({_totalItems:N0})")
              @bind-SelectedValues=@_selectedValues />
 
