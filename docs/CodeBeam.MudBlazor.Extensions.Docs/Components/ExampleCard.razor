@@ -96,7 +96,17 @@ else
             }
             else
             {
-                builder.AddContent(3, part);
+                var lines = part.Split('\n');
+                for (var j = 0; j < lines.Length; j++)
+                {
+                    builder.AddContent(3, lines[j]);
+
+                    if (j < lines.Length - 1)
+                    {
+                        builder.OpenElement(4, "br");
+                        builder.CloseElement();
+                    }
+                }
             }
         }
     };

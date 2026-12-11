@@ -82,7 +82,7 @@ namespace MudExtensions
         /// <summary>
         /// Icon string.
         /// </summary>
-        protected internal string? _currentIcon { get; set; }
+        protected internal string? CurrentIcon { get; set; }
 
         /// <summary>
         /// Main CSS classes.
@@ -2521,7 +2521,7 @@ namespace MudExtensions
         /// </summary>
         protected void UpdateIcon()
         {
-            _currentIcon = !string.IsNullOrWhiteSpace(AdornmentIcon) ? AdornmentIcon : _isOpen ? CloseIcon : OpenIcon;
+            CurrentIcon = !string.IsNullOrWhiteSpace(AdornmentIcon) ? AdornmentIcon : _isOpen ? CloseIcon : OpenIcon;
         }
 
         /// <summary>
@@ -2600,10 +2600,7 @@ namespace MudExtensions
         {
             if (UsesPopoverSearch && _isOpen)
             {
-                try
-                {
-                    await _searchbox.InputReference.ElementReference.FocusAsync(preventScroll: true);
-                }
+                try { await _searchbox.InputReference.ElementReference.FocusAsync(preventScroll: true); }
                 catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException or NullReferenceException)
                 {
                     // The popover can be gone or the circuit disconnected, which is harmless.
@@ -2629,7 +2626,7 @@ namespace MudExtensions
         {
             if (MultiSelection)
             {
-                var count = SelectedValues is null ? (int?)null : SelectedCount;
+                var count = SelectedValues is null ? (int?) null : SelectedCount;
                 if (count == 0)
                     return false;
 
@@ -2645,7 +2642,7 @@ namespace MudExtensions
         /// </summary>
         protected internal void ForceRenderItems()
         {
-            Items.ForEach((x) => x.ForceRender());
+            Items.ForEach((x) => x.ForceRender(stateHasChanged: false));
             StateHasChanged();
         }
 
@@ -2653,7 +2650,11 @@ namespace MudExtensions
         /// Forces all registered items to update their state from the combobox.
         /// </summary>
         /// <returns></returns>
-        protected internal Task ForceUpdateItems() => Task.WhenAll(Items.ToArray().Select(x => x.ForceUpdate()));
+        protected internal async Task ForceUpdateItems()
+        {
+            await Task.WhenAll(Items.ToArray().Select(x => x.ForceUpdate(stateHasChanged: false)));
+            await InvokeAsync(StateHasChanged);
+        }
 
         #region Active (Hilight)
 
