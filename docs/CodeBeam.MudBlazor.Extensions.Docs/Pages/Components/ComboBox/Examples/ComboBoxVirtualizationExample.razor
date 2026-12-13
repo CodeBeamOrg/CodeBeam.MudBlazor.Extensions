@@ -1,18 +1,69 @@
 @namespace MudExtensions.Docs.Examples
-<MudComboBox T="Product" Label="Select a product" Variant=Variant.Outlined Clearable ToStringFunc=@_productName
-             Virtualize ItemCollection=@_products
-             @bind-Value=@_value />
+<MudStack>
+    <MudStack Row>@RenderOptionsFragment()</MudStack>
 
-<MudComboBox T="Product" Label="Select products" Variant=Variant.Outlined Clearable ToStringFunc=@_productName
-             Virtualize ItemCollection=@_products LimitPresenterHeight Modal=@false
-             MultiSelection SelectAll SelectAllText=@($"Select all ({_totalItems:N0})")
-             @bind-SelectedValues=@_selectedValues />
+    <MudComboBox T="Product" Label=@($"Select product{(_options.MultiSelection ? "s" : null)}")
+                 Clearable Variant=Variant.Outlined Modal=@_options.Modal
+                 Virtualize=@_options.Virtualize 
+                 ToStringFunc=@_productName ItemCollection=@_products
+                 MultiSelection=@_options.MultiSelection SelectAll SelectAllText=@SelectAllText
+                 LimitPresenterHeight=@_options.LimitPresenterHeight
+                 PresenterMaxHeight=@_options.PresenterMaxHeight
+                 PopoverMaxHeight=@_options.PopoverMaxHeight
+                 @bind-SelectedValues=@_selectedValues />
+</MudStack>
 
 @code {
+    string SelectAllText
+    {
+        get
+        {
+            var selectedCount = _selectedValues?.Count() ?? 0;
+            return selectedCount == 0 || selectedCount == _totalItems ? $"Select all ({_totalItems:N0})"
+               : $"Select all ({selectedCount:N0}/{_totalItems:N0})";
+        }
+    }
+
     record Product(int Id, string Name);
-    const int _totalItems = 20_000;
-    Product? _value;
+
+    record Options
+    {
+        public bool? Modal { get; set; } = _defaults.Modal;
+        public bool Virtualize { get; set; } = true; // Default: false
+        public bool MultiSelection { get; set; } = _defaults.MultiSelection;
+        public bool LimitPresenterHeight { get; set; } = _defaults.LimitPresenterHeight;
+        public int? PresenterMaxHeight { get; set; } = _defaults.PresenterMaxHeight;
+        public int PopoverMaxHeight { get; set; } = _defaults.PopoverMaxHeight;
+    }
+
+    // A combobox that is never rendered: its property initializers are the defaults of the options.
+    static MudComboBox<Product> _defaults = new();
+    const int _totalItems = 2500;
+    Options _options = new();
     Func<Product?, string?> _productName = x => x?.Name;
     IEnumerable<Product?>? _selectedValues;
     List<Product> _products = Enumerable.Range(1, _totalItems).Select(x => new Product(x, $"Product {x}")).ToList();
+
+    RenderFragment RenderOptionsFragment() =>
+      @<MudStack Row>
+          <MudButton FullWidth Variant=Variant.Outlined Color=Color.Secondary Size=Size.Small StartIcon=@Icons.Material.Filled.Refresh OnClick=@Reset>Reset</MudButton>
+          <MudSwitchM3 Label=@nameof(_options.Virtualize) Color=Color.Secondary @bind-Value=@_options.Virtualize />
+          <MudSwitchM3 Label=@nameof(_options.MultiSelection) Color=Color.Secondary @bind-Value=@_options.MultiSelection />
+          <MudSwitchM3 Label=@nameof(_options.LimitPresenterHeight) Disabled=@(!_options.MultiSelection) Color=Color.Secondary @bind-Value=@_options.LimitPresenterHeight />
+          <MudNumericField T="int?" Label=@($"{nameof(_options.PresenterMaxHeight)} (px)")
+                           Placeholder="one line" Min=0 Step=5 Clearable FullWidth
+                           Variant=Variant.Outlined Margin=Margin.Dense
+                           @bind-Value=@_options.PresenterMaxHeight />
+          <MudNumericField T="int" Label=@($"{nameof(_options.PopoverMaxHeight)} (px)")
+                           Placeholder="Not limited" Min=0 Step=5 Clearable FullWidth
+                           Variant=Variant.Outlined Margin=Margin.Dense
+                           @bind-Value=@_options.PopoverMaxHeight />
+          <MudSwitchM3 Label=@nameof(_options.Modal) Color=Color.Secondary @bind-Value=@_options.Modal />
+      </MudStack>;
+
+    void Reset()
+    {
+        _options = new();
+        _selectedValues = null;
+    }
 }

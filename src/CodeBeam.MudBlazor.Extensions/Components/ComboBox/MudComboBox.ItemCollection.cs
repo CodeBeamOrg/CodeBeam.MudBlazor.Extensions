@@ -41,7 +41,7 @@ namespace MudExtensions
         bool _rowCacheShowCount;
 
         // The groups the user collapsed or expanded, by group name. Other groups have the initial state.
-        readonly Dictionary<string, bool> _groupExpandedState = new(StringComparer.Ordinal);
+        readonly Dictionary<string, bool> _groupExpandedState = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// A row of the grouped list: a group header, or the value of an item.
@@ -66,7 +66,8 @@ namespace MudExtensions
             if (!MultiSelection || !ShowCheckbox)
                 return density;
 
-            // A dense checkbox is its icon plus 4px padding on each side. The item adds its own vertical padding per density.
+            // A dense checkbox is its icon plus 4px padding on each side.
+            // The item adds its own vertical padding per density.
             var checkBox = CheckBoxSize switch
             {
                 Size.Small => 28f,
@@ -178,7 +179,7 @@ namespace MudExtensions
                 if (!HasActiveFilter)
                     return $"{SelectAllText} ({ItemCollection.Count})";
 
-                return $"{SelectAllText} ({GetFilteredCollection()?.Count ?? 0}/{ItemCollection.Count})";
+                return $"{SelectAllText} ({(GetFilteredCollection()?.Count ?? 0):N0}/{ItemCollection.Count:N0})";
             }
         }
 
@@ -474,7 +475,7 @@ namespace MudExtensions
         List<T?> GetSelectedTextValues()
         {
             var values = new List<T?>();
-            if (ItemCollection is null)
+            if (ItemCollection is null || !SelectedValues.Any())
                 return values;
 
             if (Strict)
@@ -685,12 +686,13 @@ namespace MudExtensions
         {
             var request = ++_scrollRequest;
 
-            // A value in a collapsed group has no row yet, so the group is expanded first. The row is then found by its index.
+            // A value in a collapsed group has no row yet, so the group is expanded first.
+            // The row is then found by its index.
             var revealed = false;
             if (GroupBy is not null && GroupExpandable && value is not null && !HasActiveFilter)
             {
                 var group = GroupBy(value);
-                if (!string.IsNullOrEmpty(group) && GetDisplayRows().Exists(x => x.IsHeader && x.Header == group && !x.Expanded))
+                if (!string.IsNullOrWhiteSpace(group) && GetDisplayRows().Exists(x => x.IsHeader && x.Header == group && !x.Expanded))
                 {
                     SetGroupExpanded(group, true);
                     revealed = true;
@@ -713,7 +715,7 @@ namespace MudExtensions
                 return;
 
             var itemSize = GetEffectiveItemSize();
-            var top = Math.Max(0, (int)(index * itemSize - MaxHeight / 2d + itemSize / 2d));
+            var top = Math.Max(0, (int)(index * itemSize - PopoverMaxHeight / 2d + itemSize / 2d));
 
             if (item is null)
                 await ScrollToOffsetAsync(top);
@@ -729,7 +731,7 @@ namespace MudExtensions
         async ValueTask ScrollToOffsetAsync(int top)
         {
             // The core scroll manager scrolls the whole page when the popover is not in the DOM yet.
-            try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToOffset", _popoverId, top, 10, true, _stickyHeaderId); }
+            try { await JsRuntime.InvokeVoidAsync("mudScrollManagerExtended.scrollToOffset", _popoverId, top, 10, true, StickyHeaderId); }
             catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
             {
                 // The popover can be gone or the circuit disconnected while scrolling, which is harmless.
@@ -759,7 +761,7 @@ namespace MudExtensions
 
                 try
                 {
-                    var result = await JsRuntime.InvokeAsync<int>("mudScrollManagerExtended.centerChild", _popoverId, item.ItemId, _stickyHeaderId);
+                    var result = await JsRuntime.InvokeAsync<int>("mudScrollManagerExtended.centerChild", _popoverId, item.ItemId, StickyHeaderId);
                     stable = result == 0 ? stable + 1 : 0;
                 }
                 catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
@@ -788,7 +790,7 @@ namespace MudExtensions
                 var result = -1;
                 if (item is not null)
                 {
-                    try { result = await JsRuntime.InvokeAsync<int>("mudScrollManagerExtended.centerChild", _popoverId, item.ItemId, _stickyHeaderId); }
+                    try { result = await JsRuntime.InvokeAsync<int>("mudScrollManagerExtended.centerChild", _popoverId, item.ItemId, StickyHeaderId); }
                     catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException)
                     {
                         return;

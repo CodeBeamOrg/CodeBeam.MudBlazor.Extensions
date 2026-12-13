@@ -2,57 +2,68 @@
 <MudGrid>
     <MudItem xs="12" sm="8">
         <MudStack Spacing="4">
-            <MudComboBox T="string" Label="Item Based" Variant=Variant.Outlined Clearable>
-                @foreach (var entry in _entries)
+            <MudComboBox T="string" Label="Item Based" Variant=Variant.Outlined Clearable Modal=@false>
+                @foreach (var entry in _myEntries)
                 {
-                    <MudComboBoxItem Value=@entry.Name Text=@entry.Name Icon=@entry.Icon IconColor=@entry.Color IconSize=@_iconSize />
+                    var disabled = entry.Disabled ?? false;
+                    <MudComboBoxItem Disabled=@disabled
+                                     Value=@entry.Name
+                                     Text=@(entry.Text ?? entry.Name)
+                                     Icon=@(_enableIcons ? entry.Icon : null)
+                                     IconSize=@(entry.IconSize ?? _iconSize)
+                                     IconColor=@(disabled ? Color.Inherit : entry.IconColor) />
                 }
             </MudComboBox>
 
-            <MudComboBox T="string" Label="Collection Based" Variant=Variant.Outlined Clearable
+            <MudComboBox T="string" Label="Collection Based" Variant=Variant.Outlined Clearable Modal=@false
                          ItemCollection=@_names
                          ItemIconFunc=@GetIcon
                          ItemIconColorFunc=@GetIconColor
                          ItemIconSize=@_iconSize />
+
+            <MudComboBox T="MudComboBoxEntry" Label="Collection Based" Variant=Variant.Outlined Clearable Modal=@false
+                         ItemCollection=@_myEntries />
         </MudStack>
     </MudItem>
 
     <MudItem xs="12" sm="4">
-        <MudSelectExtended T="Size" Label="Icon Size" Variant=Variant.Outlined Margin=Margin.Dense Dense
+        <MudSwitchM3 Label="Enable Icons" Color=Color.Secondary @bind-Value=@_enableIcons />
+
+        <MudSelectExtended T="Size" Disabled=(!_enableIcons) Label="Icon Size" Variant=Variant.Outlined Margin=Margin.Dense Dense
                            ItemCollection=@(Enum.GetValues<Size>()) @bind-Value=@_iconSize />
     </MudItem>
 </MudGrid>
 
 @code {
-    record Entry(string Name, string Icon, Color Color);
 
+    bool _enableIcons = true;
     Size _iconSize = Size.Medium;
 
-    readonly Entry[] _entries =
+    readonly MudComboBoxEntry[] _myEntries =
     [
-        new("Home", Icons.Material.Filled.Home, Color.Primary),
+        new("Home", Icons.Material.Filled.Home, Color.Primary, IconSize: Size.Large, Text: "My Home Page"),
         new("Favorite", Icons.Material.Filled.Favorite, Color.Error),
         new("Star", Icons.Material.Filled.Star, Color.Warning),
-        new("Settings", Icons.Material.Filled.Settings, Color.Info),
-        new("Done", Icons.Material.Filled.CheckCircle, Color.Success)
+        new("Settings", Icons.Material.Filled.Settings, Color.Info, Disabled: true),
+        new("Done", Icons.Material.Filled.CheckCircle, Color.Success, IconSize: Size.Small)
     ];
 
     string[] _names = [];
 
     protected override void OnInitialized()
     {
-        _names = [.. _entries.Select(x => x.Name)];
+        _names = [.. _myEntries.Select(x => x.Name)];
     }
 
     // The Func parameters of a collection based combobox receive the value of each item.
     string? GetIcon(string? name)
     {
-        return _entries.FirstOrDefault(x => x.Name == name)?.Icon;
+        return _myEntries.FirstOrDefault(x => x.Name == name)?.Icon;
     }
 
     // Returning null falls back to ItemIconColor.
     Color? GetIconColor(string? name)
     {
-        return _entries.FirstOrDefault(x => x.Name == name)?.Color;
+        return _myEntries.FirstOrDefault(x => x.Name == name)?.IconColor;
     }
 }

@@ -211,19 +211,19 @@ namespace MudExtensions.UnitTests.Components
         {
             var cut = RenderCombo(mode);
 
-            cut.Instance.MountClosedPopover.Should().BeTrue();
+            cut.Instance.MountPopover.Should().BeTrue();
             _provider.FindAll("div.mud-popover-open").Should().ContainSingle();
             _provider.FindAll("div.mud-combobox-item").Should().NotBeEmpty();
         }
 
-        /// <summary>With MountClosedPopover false the popover is open only while the menu is open, and selecting still works.</summary>
+        /// <summary>With MountPopover false the popover is open only while the menu is open, and selecting still works.</summary>
         [TestCase(ItemsMode.ChildContent)]
         [TestCase(ItemsMode.ItemCollection)]
         public void PopoverIsOnlyOpenWhileTheMenuIsOpenWhenNotMounted(ItemsMode mode)
         {
             string? value = null;
             var cut = RenderCombo(mode, p => p
-                .Add(x => x.MountClosedPopover, false)
+                .Add(x => x.MountPopover, false)
                 .Add(x => x.ValueChanged, v => value = v));
 
             _provider.FindAll("div.mud-popover-open").Should().BeEmpty();
@@ -242,7 +242,7 @@ namespace MudExtensions.UnitTests.Components
         public void ValueTextIsShownWithoutMountedPopoverForItemCollection()
         {
             var cut = RenderCombo(ItemsMode.ItemCollection, p => p
-                .Add(x => x.MountClosedPopover, false)
+                .Add(x => x.MountPopover, false)
                 .Add(x => x.Value, "Banana"));
 
             cut.WaitForAssertion(() => cut.Instance.GetPresenterText().Should().Be("Banana"));
@@ -353,7 +353,7 @@ namespace MudExtensions.UnitTests.Components
             Open(cut);
             _provider.Find("div.mud-combobox-list").GetAttribute("style").Should().Contain("max-height: 300px");
 
-            cut.Render(p => p.Add(x => x.MaxHeight, 120));
+            cut.Render(p => p.Add(x => x.PopoverMaxHeight, 120));
 
             _provider.WaitForAssertion(() => _provider.Find("div.mud-combobox-list").GetAttribute("style").Should().Contain("max-height: 120px"));
         }

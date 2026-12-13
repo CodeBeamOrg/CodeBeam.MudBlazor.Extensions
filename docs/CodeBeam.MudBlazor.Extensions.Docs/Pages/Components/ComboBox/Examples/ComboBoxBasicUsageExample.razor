@@ -121,7 +121,7 @@
                         @(Select<Color>(nameof(Options.Color), $"{nameof(Options.Color)} (List + Chips)"))
                         @(Select<Color>(nameof(Options.AdornmentColor), $"{nameof(Options.AdornmentColor)} (Arrow + Start)"))
                         <MudItem xs="6" Class="py-0">
-                            <MudNumericField T="int" @bind-Value=@_options.MaxHeight Label=@($"{nameof(Options.MaxHeight)} (px, List)") Min="100" Step="50" Variant=Variant.Outlined Margin=Margin.Dense />
+                            <MudNumericField T="int" @bind-Value=@_options.PopoverMaxHeight Label=@($"{nameof(Options.PopoverMaxHeight)} (px, List)") Min="100" Step="50" Variant=Variant.Outlined Margin=Margin.Dense />
                         </MudItem>
                     }
                     else
@@ -188,7 +188,7 @@
         public bool FitContent { get; set; } = _defaults.FitContent;
         public bool FullWidth { get; set; } = _defaults.FullWidth;
         public bool ChipCloseable { get; set; } = _defaults.ChipCloseable;
-        public int MaxHeight { get; set; } = _defaults.MaxHeight;
+        public int PopoverMaxHeight { get; set; } = _defaults.PopoverMaxHeight;
         public bool Underline { get; set; } = _defaults.Underline;
         public bool Highlight { get; set; } = _defaults.Highlight;
         public bool StartAdornment { get; set; } = _defaults.AdornmentStart is not null;
@@ -305,7 +305,7 @@
                       PresenterMaxHeight=@_options.PresenterMaxHeight
                       FitContent=@_options.FitContent
                       FullWidth=@_options.FullWidth
-                      MaxHeight=@_options.MaxHeight
+                      MaxHeight=@_options.PopoverMaxHeight
                       Underline=@_options.Underline
                       Highlight=@_options.Highlight
                       AdornmentStart=@(_options.StartAdornment ? StartAdornmentContent : null)

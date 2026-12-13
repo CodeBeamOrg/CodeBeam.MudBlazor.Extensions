@@ -408,7 +408,7 @@ namespace MudExtensions.UnitTests.Components
             Eventually(() => JsCalls("mudScrollManagerExtended.centerChild").Should().NotBeEmpty());
             // The rows are Fruits (0), Vegetables (1) and carrot (2), so the offset is the estimate for row 2 with the item size.
             var offset = JsCalls("mudScrollManagerExtended.scrollToOffset", offsetBaseline).First();
-            Convert.ToInt32(offset.Arguments[1]).Should().Be((int)(2 * 200f - cut.Instance.MaxHeight / 2d + 200f / 2d));
+            Convert.ToInt32(offset.Arguments[1]).Should().Be((int)(2 * 200f - cut.Instance.PopoverMaxHeight / 2d + 200f / 2d));
         }
 
         /// <summary>A scroll to a value in an expanded group centers the rendered item, without the estimate of an offset.</summary>

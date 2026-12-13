@@ -2,28 +2,27 @@
 @namespace MudExtensions.Docs.Pages
 
 <ExamplePage Component="typeof(MudComboBox<string>)">
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxInPopoverOrMenuExample" Title="Overview, combine with MudPopover, MudMenu" Description=@(
-        "A MudComboBox can be placed in a MudPopover or MudMenu, its own list opens above them and stays clickable." +
-        "\nInside a MudMenu, disable `MountClosedPopover` because the MudComboBox popover remains mounted," +
-        "\nclicks on the MudComboBox can be treated as outside clicks, causing the MudMenu to close.")>
-        <ComboBoxInPopoverOrMenuExample />
-    </ExampleCard>
-
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxItemBasedVsCollectionBasedExample" Title="Item Based vs Collection Based" Description=@(
+   <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxItemBasedVsCollectionBasedExample" Title="Item Based vs Collection Based" Description=@(
         "MudComboBox has 2 different populate options: `<MudComboBoxItem>` and `ItemCollection`, only the latter supports virtualization." +
         "\nUse `<MudComboBoxItem>` when the list is small, when you could reasonably type every option by hand." +
-        "\nUse `ItemCollection` when the options come from a list variable, database, API, Graph query, or could exceed a few dozen entries.")>
+        $"\nUse `{nameof(MudComboBox<>.ItemCollection)}` when the options come from a database, API, or could exceed a few dozen entries." +
+        $"\nWhen it is not `null`, `<MudComboBoxItem>` is ignored.")>
         <ComboBoxItemBasedVsCollectionBasedExample />
     </ExampleCard>
 
-    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxVirtualizationExample" Title="MultiSelection, Virtualization" Description=@(
-        "Enable `MultiSelection` so that multiple values can be selected via checkboxes." +
-        "\nEnable `Virtualize` and `ItemCollection` to render only the visible items of a large list." +
-        "\nWhen `ItemCollection` is not `null` it is used and `<MudComboBoxItem>` is ignored." +
-        "\n\nEnable `LimitPresenterHeight` to squash multiple selections that will overflow the MudComboBox into a single line," +
-        "\nuse the mouse wheel to scroll through and click an item to open it in the list." +
-        "\nDisable `Modal` for seamless clicking through items in the line.")>
+   <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxVirtualizationExample" Title="Virtualization, MultiSelection" Description=@(
+        $"\nPopulate `{nameof(MudComboBox<>.ItemCollection)}` and enable `{nameof(MudComboBox<>.Virtualize)}` to render only the visible items of a large list." +
+        $"\nEnable `{nameof(MudComboBox<>.MultiSelection)}` so that multiple values can be selected." +
+        $"\n\nEnable `{nameof(MudComboBox<>.LimitPresenterHeight)}` to squash multiple selections that will overflow the MudComboBox into a single line," +
+        "\nuse the mouse wheel to scroll through and click an item to open it in the list.")>
         <ComboBoxVirtualizationExample />
+    </ExampleCard>
+
+    <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxInPopoverOrMenuExample" Title="Combine with MudPopover, MudMenu" Description=@(
+        "A MudComboBox can be placed in a MudPopover or MudMenu, its own list opens above them and stays clickable." +
+        "\nInside a MudMenu, disable `MountPopover` because the MudComboBox popover remains mounted," +
+        "\nclicks on the MudComboBox can be treated as outside clicks, causing the MudMenu to close.")>
+        <ComboBoxInPopoverOrMenuExample />
     </ExampleCard>
 
     <ExampleCard ComponentName="ComboBox" ExampleName="ComboBoxGroupingExample" Title="Grouping" Description="Wrap `MudComboBoxItem`s in `MudComboBoxItemGroup` to show them under a header. With `ItemCollection`, set the `GroupBy` function instead; it also works with `Virtualize`. With `MultiSelection`, each header has a checkbox to select or unselect its whole group. Set `Expandable` to collapse and expand the groups, and `InitiallyExpanded` for their starting state. `ShowCount` (`GroupShowCount` with `ItemCollection`) adds the number of items to the headers, like `Europe (26)`, or `Europe (3/26)` while filtering. `SetGroupExpanded` and `ScrollToItemAsync` let the page control the groups, as this example does: with `MultiSelection`, a click on an item keeps only its group open">
