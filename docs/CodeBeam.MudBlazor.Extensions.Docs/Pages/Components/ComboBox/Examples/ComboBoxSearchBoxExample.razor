@@ -73,7 +73,7 @@
 
     void OnItemDoubleClick(ListItemClickEventArgs<string?> args) => _doubleClicked = args.ItemValue;
 
-    readonly string[] _world = [.. WorldCities.World.Keys];
+    readonly string[] _world = [.. World.CityContinent.Keys];
 
     record TestHouse(int Number, string Name);
 

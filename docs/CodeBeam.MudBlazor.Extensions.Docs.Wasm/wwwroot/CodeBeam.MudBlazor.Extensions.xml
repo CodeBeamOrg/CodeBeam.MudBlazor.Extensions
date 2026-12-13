@@ -1765,7 +1765,7 @@
             The text shown for the item when no child content is used.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBoxItem`1.ForceRender(System.Boolean)">
+        <member name="M:MudExtensions.MudComboBoxItem`1.ForceRender">
             <summary>
             Re-evaluates the eligibility and re-renders the item.
             </summary>
@@ -1775,7 +1775,7 @@
             Renders the item with its current state, without syncing it from the combobox.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBoxItem`1.ForceUpdate(System.Boolean)">
+        <member name="M:MudExtensions.MudComboBoxItem`1.ForceUpdate">
             <summary>
             Syncs the selected state from the combobox and re-renders the item.
             </summary>

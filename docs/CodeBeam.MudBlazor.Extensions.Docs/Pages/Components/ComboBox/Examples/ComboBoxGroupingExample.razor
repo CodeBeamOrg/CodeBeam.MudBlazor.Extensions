@@ -43,8 +43,8 @@
 
     protected override void OnInitialized()
     {
-        _collection = [.. _world.Keys];
-        _selectedValues = _world.Keys.ToList();
+        _collection = [.. World.GetCities()];
+        _selectedValues = _collection.ToList();
     }
 
     // With MultiSelection a click on an item collapses all groups, except the group of that item.
@@ -126,7 +126,7 @@
                       GroupBy=@(useCollection ? GetGroup : null)
                       GroupSticky=@_sticky
                       GroupShowCount=@_showCount
-                      ItemSecondaryTextFunc=@(_showSecondaryText ? GetCountry : null)
+                      ItemSecondaryTextFunc=@(_showSecondaryText ? GetCountryFromCity : null)
                       GroupExpandable=@IsExpandable
                       GroupInitiallyExpanded=@_initiallyExpanded
                       Virtualize=@(useCollection && _virtualize)
@@ -142,7 +142,7 @@
                                           Expanded=@GetExpanded(group.Key) ExpandedChanged=@(e => SetExpanded(group.Key, e))>
                         @foreach (var item in group)
                         {
-                            <MudComboBoxItem @key=@item.Key Value=@item.Key SecondaryText=@(_showSecondaryText ? GetCountry(item.Key) : null) />
+                            <MudComboBoxItem @key=@item.Key Value=@item.Key SecondaryText=@(_showSecondaryText ? GetCountryFromCity(item.Key) : null) />
                         }
                     </MudComboBoxItemGroup>
                 }
@@ -155,12 +155,12 @@
     RenderFragment SelectedValueTooltip(string? city) =>
         @<div>
             <b>@city</b><br />
-            Country: @GetCountry(city)<br />
+            Country: @GetCountryFromCity(city)<br />
             Continent: @GetGroup(city)
         </div>;
 
     // The value and group of every item.
-    readonly IReadOnlyDictionary<string, string> _world = WorldCities.World;
+    readonly IReadOnlyDictionary<string, string> _world = World.CityContinent;
 
-    string? GetCountry(string? city) => city is not null && WorldCities.Countries.TryGetValue(city, out var country) ? country : null;
+    string? GetCountryFromCity(string? city) => !string.IsNullOrWhiteSpace(city) ? World.GetCountryByCity(city) : null;
 }

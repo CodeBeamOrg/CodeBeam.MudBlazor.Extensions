@@ -1,10 +1,10 @@
 @namespace MudExtensions.Docs.Examples
 <MudStack>
-    <MudStack Row>@RenderOptionsFragment()</MudStack>
+    @RenderExampleControls()
 
     <MudComboBox T="Product" Label=@($"Select product{(_options.MultiSelection ? "s" : null)}")
                  Clearable Variant=Variant.Outlined Modal=@_options.Modal
-                 Virtualize=@_options.Virtualize 
+                 Virtualize=@_options.Virtualize
                  ToStringFunc=@_productName ItemCollection=@_products
                  MultiSelection=@_options.MultiSelection SelectAll SelectAllText=@SelectAllText
                  LimitPresenterHeight=@_options.LimitPresenterHeight
@@ -44,22 +44,22 @@
     IEnumerable<Product?>? _selectedValues;
     List<Product> _products = Enumerable.Range(1, _totalItems).Select(x => new Product(x, $"Product {x}")).ToList();
 
-    RenderFragment RenderOptionsFragment() =>
-      @<MudStack Row>
-          <MudButton FullWidth Variant=Variant.Outlined Color=Color.Secondary Size=Size.Small StartIcon=@Icons.Material.Filled.Refresh OnClick=@Reset>Reset</MudButton>
-          <MudSwitchM3 Label=@nameof(_options.Virtualize) Color=Color.Secondary @bind-Value=@_options.Virtualize />
-          <MudSwitchM3 Label=@nameof(_options.MultiSelection) Color=Color.Secondary @bind-Value=@_options.MultiSelection />
-          <MudSwitchM3 Label=@nameof(_options.LimitPresenterHeight) Disabled=@(!_options.MultiSelection) Color=Color.Secondary @bind-Value=@_options.LimitPresenterHeight />
-          <MudNumericField T="int?" Label=@($"{nameof(_options.PresenterMaxHeight)} (px)")
-                           Placeholder="one line" Min=0 Step=5 Clearable FullWidth
-                           Variant=Variant.Outlined Margin=Margin.Dense
-                           @bind-Value=@_options.PresenterMaxHeight />
-          <MudNumericField T="int" Label=@($"{nameof(_options.PopoverMaxHeight)} (px)")
-                           Placeholder="Not limited" Min=0 Step=5 Clearable FullWidth
-                           Variant=Variant.Outlined Margin=Margin.Dense
-                           @bind-Value=@_options.PopoverMaxHeight />
-          <MudSwitchM3 Label=@nameof(_options.Modal) Color=Color.Secondary @bind-Value=@_options.Modal />
-      </MudStack>;
+    RenderFragment RenderExampleControls() =>
+    @<MudStack Row>
+        <MudButton FullWidth Variant=Variant.Outlined Color=Color.Secondary Size=Size.Small StartIcon=@Icons.Material.Filled.Refresh OnClick=@Reset>Reset</MudButton>
+        <MudSwitchM3 Label=@nameof(_options.Virtualize) Color=Color.Secondary @bind-Value=@_options.Virtualize />
+        <MudSwitchM3 Label=@nameof(_options.MultiSelection) Color=Color.Secondary @bind-Value=@_options.MultiSelection />
+        <MudSwitchM3 Label=@nameof(_options.LimitPresenterHeight) Disabled=@(!_options.MultiSelection) Color=Color.Secondary @bind-Value=@_options.LimitPresenterHeight />
+        <MudNumericField T="int?" Label=@($"{nameof(_options.PresenterMaxHeight)} (px)")
+                        Placeholder="one line" Min=0 Step=5 Clearable FullWidth
+                        Variant=Variant.Outlined Margin=Margin.Dense
+                        @bind-Value=@_options.PresenterMaxHeight />
+        <MudNumericField T="int" Label=@($"{nameof(_options.PopoverMaxHeight)} (px)")
+                        Placeholder="Not limited" Min=0 Step=5 Clearable FullWidth
+                        Variant=Variant.Outlined Margin=Margin.Dense
+                        @bind-Value=@_options.PopoverMaxHeight />
+        <MudSwitchM3 Label=@nameof(_options.Modal) Color=Color.Secondary @bind-Value=@_options.Modal />
+    </MudStack>;
 
     void Reset()
     {
