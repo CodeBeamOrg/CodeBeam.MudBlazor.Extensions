@@ -1,27 +1,28 @@
 @namespace MudExtensions.Docs.Examples
 <MudStack>
     @RenderExampleControls()
+    @{SetCollection();}
 
     <MudComboBox T="string" Label=@GetLabel("Item") Variant=Variant.Outlined>
-        @foreach (var item in _collection)
+        @foreach (var item in collection)
         {
             <MudComboBoxItem Value=@item />
         }
     </MudComboBox>
 
-    <MudComboBox ItemCollection=@_collection Label=@GetLabel("Collection") Variant=Variant.Outlined />
+    <MudComboBox ItemCollection=@collection Label=@GetLabel("Collection") Variant=Variant.Outlined />
 </MudStack>
 
 @code {
     int collectionType;
-    string[] _collection = [];
-    string GetLabel(string type) => $"{type} Based ({_collection.Length:N0})";
+    string[] collection = [];
+    string GetLabel(string type) => $"{type} Based ({collection.Length})";
+    void SetCollection() => collection = [.. collectionType == 0 ? World.Continents : World.Countries];
 
-    RenderFragment RenderExampleControls() => @<text>
+    RenderFragment RenderExampleControls() => @<MudStack Row>
         <MudRadioGroup @bind-Value=collectionType>
             <MudRadio Dense Value=0>@($"{nameof(World.Continents)} ({World.Continents.Count})")</MudRadio>
             <MudRadio Dense Value=1 Class="ml-3">@($"{nameof(World.Countries)} ({World.Countries.Count})")</MudRadio>
         </MudRadioGroup>
-        @{_collection = [.. collectionType == 0 ? World.Continents : World.Countries];}
-    </text>;
+    </MudStack>;
 }

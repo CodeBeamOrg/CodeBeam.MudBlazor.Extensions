@@ -44,8 +44,7 @@
     IEnumerable<Product?>? _selectedValues;
     List<Product> _products = Enumerable.Range(1, _totalItems).Select(x => new Product(x, $"Product {x}")).ToList();
 
-    RenderFragment RenderExampleControls() =>
-    @<MudStack Row>
+    RenderFragment RenderExampleControls() => @<MudStack Row>
         <MudButton FullWidth Variant=Variant.Outlined Color=Color.Secondary Size=Size.Small StartIcon=@Icons.Material.Filled.Refresh OnClick=@Reset>Reset</MudButton>
         <MudSwitchM3 Label=@nameof(_options.Virtualize) Color=Color.Secondary @bind-Value=@_options.Virtualize />
         <MudSwitchM3 Label=@nameof(_options.MultiSelection) Color=Color.Secondary @bind-Value=@_options.MultiSelection />
