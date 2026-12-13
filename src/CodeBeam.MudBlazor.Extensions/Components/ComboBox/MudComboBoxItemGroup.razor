@@ -3,7 +3,7 @@
 @inherits MudComponentBase
 
 <CascadingValue Value=@this IsFixed>
-    <MudListSubheaderExtended T="T" Class=@HeaderClassname Style=@HeaderStyle Sticky=@Sticky @attributes=@HeaderAttributes>
+    <MudListSubheaderExtended T="T" Class=@HeaderClassname Style=@HeaderStyle Gutters=@Gutters Sticky=@Sticky @attributes=@HeaderAttributes>
         @if (ShowCheckbox)
         {
             var values = GetSelectableValues();

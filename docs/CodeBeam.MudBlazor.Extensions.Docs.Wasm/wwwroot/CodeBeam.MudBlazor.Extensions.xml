@@ -1004,7 +1004,7 @@
             If true prevent background interaction when open. Default is true.
             </summary>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1.MountClosedPopover">
+        <member name="P:MudExtensions.MudComboBox`1.MountPopover">
             <summary>
             If true, the popover is always open and mounted, and only hidden while the menu is closed. If false, the popover is open only while the menu is open.
             </summary>
@@ -1063,6 +1063,14 @@
             Items with the same name are shown together, in order of their first appearance in the collection. Items without a name (null or empty) have no header.
             Use <see cref="T:MudExtensions.MudComboBoxItemGroup`1"/> to group declared items.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.GroupGutters">
+            <summary>
+            Disables the left and right spaces.
+            </summary>
+            <remarks>
+            The default is <c>true</c>.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.GroupSticky">
             <summary>
@@ -1149,23 +1157,31 @@
             </summary>
             <remarks>The default is <c>true</c></remarks>
         </member>
-        <member name="P:MudExtensions.MudComboBox`1.MaxHeight">
+        <member name="P:MudExtensions.MudComboBox`1.PopoverMaxHeight">
             <summary>
-            Sets the maxheight of the popover.
+            Sets the maximum height, in pixels, of the popover.
             </summary>
             <remarks>The default is <c>300</c></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.AnchorOrigin">
             <summary>
-            Set the anchor origin point to determine where the popover will open from.
+            The location this popover will appear relative to its parent container.
             </summary>
-            <remarks>The default is <see cref="F:MudBlazor.Origin.BottomLeft"/></remarks>
+            <remarks>
+            Defaults to <see cref="F:MudBlazor.Origin.BottomLeft"/>.  Use <see cref="P:MudExtensions.MudComboBox`1.TransformOrigin"/> to control the direction of the popover from this point.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.TransformOrigin">
             <summary>
             Sets the transform origin point for the popover.
             </summary>
             <remarks>The default is <see cref="F:MudBlazor.Origin.TopLeft"/></remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.OverflowBehavior">
+            <summary>
+            Controls how a component behaves when the browser is scrolled.
+            </summary>
+            <remarks>The default is <see cref="F:MudBlazor.OverflowBehavior.FlipNever"/></remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.Strict">
             <summary>
@@ -1596,6 +1612,16 @@
             Converts a value to text using <see cref="P:MudExtensions.MudComboBox`1.ToStringFunc"/> when set, otherwise the converter.
             </summary>
         </member>
+        <member name="T:MudExtensions.MudComboBoxEntry">
+            <summary>
+            
+            </summary>
+        </member>
+        <member name="M:MudExtensions.MudComboBoxEntry.#ctor(System.String,System.String,MudBlazor.Color,System.Nullable{MudBlazor.Size},System.String,System.Nullable{System.Boolean})">
+            <summary>
+            
+            </summary>
+        </member>
         <member name="T:MudExtensions.MudComboBoxItem`1">
             <summary>
             An item of a <see cref="T:MudExtensions.MudComboBox`1"/>. Renders its child content or the value text, and reflects the selected, active and eligible state.
@@ -1739,7 +1765,7 @@
             The text shown for the item when no child content is used.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBoxItem`1.ForceRender">
+        <member name="M:MudExtensions.MudComboBoxItem`1.ForceRender(System.Boolean)">
             <summary>
             Re-evaluates the eligibility and re-renders the item.
             </summary>
@@ -1821,6 +1847,14 @@
             <summary>
             The items of the group.
             </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItemGroup`1.Gutters">
+            <summary>
+            Disables the left and right spaces.
+            </summary>
+            <remarks>
+            The default is <c>true</c>.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBoxItemGroup`1.Sticky">
             <summary>

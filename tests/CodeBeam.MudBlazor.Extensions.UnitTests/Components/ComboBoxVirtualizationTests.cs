@@ -347,7 +347,7 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.Modal, false)
                     .Add(x => x.Virtualize, true)
                     .Add(x => x.Editable, true)
-                    .Add(x => x.MaxHeight, 300)
+                    .Add(x => x.PopoverMaxHeight, 300)
                     .Add(x => x.Value, selected.HasValue ? selected / 5 : null),
                 text: value =>
                 {
@@ -798,7 +798,7 @@ namespace MudExtensions.UnitTests.Components
 
             cut.WaitForAssertion(() => ScrollOffsets().Count.Should().BeGreaterThan(before));
             // The value 15000 is the row with index 14999 and the list is centered on it: half of the item is below the middle of the popover.
-            var expected = (int)(14_999 * itemSize - cut.Instance.MaxHeight / 2d + itemSize / 2d);
+            var expected = (int)(14_999 * itemSize - cut.Instance.PopoverMaxHeight / 2d + itemSize / 2d);
             ScrollOffsets().Last().Should().Be(expected);
         }
 
@@ -1323,7 +1323,7 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.EnableFilter, true)
                     .Add(x => x.InputPresenter, ValuePresenter.Chip)
                     .Add(x => x.Value, 7)
-                    .Add(x => x.MaxHeight, 300));
+                    .Add(x => x.PopoverMaxHeight, 300));
 
             cut.FindAll("button.mud-chip").Should().ContainSingle().Which.TextContent.Trim().Should().Be("7");
             cut.FindAll("input:not([type=hidden])").Should().BeEmpty("the input has no text to type in, the search box is in the popover");
@@ -1352,7 +1352,7 @@ namespace MudExtensions.UnitTests.Components
                 parameters => parameters
                     .Add(x => x.Virtualize, true)
                     .Add(x => x.Editable, true)
-                    .Add(x => x.MaxHeight, 300),
+                    .Add(x => x.PopoverMaxHeight, 300),
                 text: value =>
                 {
                     conversions++;
@@ -1378,7 +1378,7 @@ namespace MudExtensions.UnitTests.Components
                     .Add(x => x.Modal, false)
                     .Add(x => x.Virtualize, true)
                     .Add(x => x.Editable, true)
-                    .Add(x => x.MaxHeight, 300)
+                    .Add(x => x.PopoverMaxHeight, 300)
                     .Add(x => x.Value, 3_000),
                 text: value =>
                 {
@@ -1405,7 +1405,7 @@ namespace MudExtensions.UnitTests.Components
                 p => p
                     .Add(x => x.MultiSelection, true)
                     .Add(x => x.Virtualize, true)
-                    .Add(x => x.MaxHeight, 300)
+                    .Add(x => x.PopoverMaxHeight, 300)
                     .Add(x => x.Comparer, comparer));
 
             Open(cut);

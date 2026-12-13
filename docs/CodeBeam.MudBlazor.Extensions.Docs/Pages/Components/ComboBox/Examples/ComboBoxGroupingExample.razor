@@ -114,6 +114,7 @@
         @<MudComboBox T="string" @ref=@_comboBox
                       Label=@(useCollection ? "ItemCollection with GroupBy" : "Groups & Items")
                       @bind-Value=@_selectedValue
+                      HasAdornmentStart
                       SelectedValues=@_selectedValues
                       SelectedValuesChanged=@OnSelectedValuesChanged
                       MultiSelection=@_multiSelection

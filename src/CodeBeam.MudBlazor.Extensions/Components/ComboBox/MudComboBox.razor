@@ -6,41 +6,51 @@
 
 <CascadingValue Name="SubscribeToParentForm" Value=@false IsFixed>
    <div class=@OuterClassname id=@_elementId>
-      <MudInputControl Label=@Label Variant=@Variant HelperText=@HelperText HelperTextOnFocus=@HelperTextOnFocus FullWidth=@FullWidth Margin=@Margin Class=@Classname Style=@Style
-                       Error=@HasErrors ErrorText=@GetErrorText() ErrorId=@ErrorIdState.Value Disabled=@Disabled @onclick=@ToggleMenu @onpointerdown=@ControlPointerDownCallback Required=@Required ForId=@FieldId>
+      <MudInputControl Label=@Label
+                       Variant=@Variant 
+                       HelperText=@HelperText 
+                       HelperTextOnFocus=@HelperTextOnFocus 
+                       FullWidth=@FullWidth 
+                       Margin=@Margin
+                       Class=@Classname 
+                       Style=@Style
+                       Error=@HasErrors 
+                       ErrorText=@GetErrorText() 
+                       ErrorId=@ErrorIdState.Value 
+                       Disabled=@Disabled 
+                       @onclick=@ToggleMenu 
+                       @onpointerdown=@ControlPointerDownCallback 
+                       Required=@Required 
+                       ForId=@FieldId>
          <InputContent>
-            <MudInputExtended @ref="_inputReference" T="string" InputType=@InputTypeInternal
-                              Class=@InputClassname Style=@InputStyle Margin=@Margin Placeholder=@Placeholder Label=@Label
+            @{
+               var adornmentEnd = GetAdornmentEnd();
+               var hasAdornmentEnd = adornmentEnd is not null;
+            }
+            <MudInputExtended T="string" @ref=@_inputReference
+                              InputType=@InputTypeInternal
+                              Class=@InputClassname 
+                              Style=@InputStyle 
+                              Margin=@Margin 
+                              Placeholder=@Placeholder 
+                              Label=@Label
                               Variant=@Variant Immediate
-                              ShowVisualiser=@ShowDataVisualiser DataVisualiserStyle="min-height: 1lh"
-                              @bind-Value=@SearchString Typo=@Typo
+                              ShowVisualiser=@ShowDataVisualiser 
+                              DataVisualiserStyle=@($"min-height: {InputLineHeight}")
+                              @bind-Value=@SearchString
+                              Typo=@Typo
                               Underline=@Underline
-                              HasAdornmentStart="@(AdornmentStart != null)" HasAdornmentEnd
+                              HasAdornmentStart=@(AdornmentStart is not null)
+                              AdornmentStart=@AdornmentStart
+                              HasAdornmentEnd=@hasAdornmentEnd
+                              AdornmentEnd=@adornmentEnd
                               Disabled=@GetDisabledState() ReadOnly=@GetReadOnlyState() Error=@ErrorState.Value ErrorId=@ErrorIdState.Value
-                              Clearable="@(Clearable && !GetReadOnlyState() && !GetDisabledState())"
-                              ForceClearable="@ShowMultiSelectionClearButton()"
+                              Clearable=@(Clearable && !GetReadOnlyState() && !GetDisabledState())
+                              ForceClearable=@ShowMultiSelectionClearButton()
                               OnClearButtonClick=@ClearButtonClickHandlerAsync
                               ClearButtonStyle=@ClearButtonStylename
-                              MaxLength=@MaxLength @attributes="UserAttributes" OnBlur=@HandleOnBlur ShrinkLabel=@ShrinkInputLabel>
-
-               <AdornmentStart>
-                  @AdornmentStart
-               </AdornmentStart>
-
-               <AdornmentEnd>
-                  @if (AdornmentEnd != null)
-                  {
-                     @AdornmentEnd
-                  }
-                  else
-                  {
-                     <MudIcon Icon=@CurrentIcon Color=@AdornmentColor Size=@IconSize @onclick="OnAdornmentClick" />
-                  }
-               </AdornmentEnd>
-
-               <DataVisualiser>
-                  @DataVisualiserContent
-               </DataVisualiser>
+                              MaxLength=@MaxLength @attributes="UserAttributes" OnBlur=@HandleOnBlur ShrinkLabel=@ShrinkInputLabel
+                              DataVisualiser=@DataVisualiserContent>
                <ChildContent>
                   <div class=@TemplateClass>
                      @if (ShowPlaceholder)
@@ -49,7 +59,6 @@
                      }
                   </div>
                </ChildContent>
-
             </MudInputExtended>
 
             @if (FitContent)
@@ -57,9 +66,18 @@
                @FitContentFiller
             }
 
-            @* The popover is always open and mounted, so the items exist while the menu is closed (keyboard, chips, scrolling). It is hidden with PopoverClassname when _isOpen is false. *@
-            @* The popover content is rendered by the popover provider, so the items get the combobox from this cascading value. *@
-            <MudPopover Open=@(MountClosedPopover || _isOpen) MaxHeight=@MaxHeight AnchorOrigin=@AnchorOrigin TransformOrigin=@TransformOrigin OverflowBehavior=OverflowBehavior.FlipAlways Class=@PopoverClassname RelativeWidth=@RelativeWidth>
+            @* The popover is always open and mounted, so the items exist while the menu is closed (keyboard, chips, scrolling).
+               It is hidden with PopoverClassname when _isOpen is false.
+               The popover content is rendered by the popover provider, so the items get the combobox from this cascading value.
+            *@
+            <MudPopover Open=@(MountPopover || _isOpen) 
+                        MaxHeight=@PopoverMaxHeight
+                        Class=@PopoverClassname
+                        RelativeWidth=@RelativeWidth
+                        AnchorOrigin=@AnchorOrigin 
+                        TransformOrigin=@TransformOrigin 
+                        OverflowBehavior=@OverflowBehavior>
+
                <CascadingValue Value=@this IsFixed>
                   @* The search box and select all are outside of the scrolling list, so its scrollbar starts below them. *@
                   <div class=@PopoverBodyClassname style=@PopoverContentStyle>
@@ -68,7 +86,7 @@
                         @MultiSelectionHeaderContent
                      }
 
-                     @{ var hasEligibleItems = (AfterItemsTemplate is not null || NoItemsTemplate is not null) && HasEligibleItems(); }
+                     @{var hasEligibleItems = (AfterItemsTemplate is not null || NoItemsTemplate is not null) && HasEligibleItems();}
                      <div id=@_popoverId class=@PopoverListClassname style=@PopoverContentStyle data-mud-wheel-wrap=@WheelWrapAttribute>
                         @PopoverStartContent
                         @PinnedGroupHeaderContent
@@ -81,21 +99,21 @@
                         }
                         @if (hasEligibleItems)
                         {
-                            if (AfterItemsTemplate is not null)
-                            {
-                                <div class="mud-combobox-after-items pa-1" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
-                                    @AfterItemsTemplate
-                                </div>
-                            }
+                           if (AfterItemsTemplate is not null)
+                           {
+                              <div class="mud-combobox-after-items pa-1" style="position: sticky; bottom: 0px; background-color: var(--mud-palette-background); z-index: 2">
+                                 @AfterItemsTemplate
+                              </div>
+                           }
                         }
                         else
                         {
-                            if (NoItemsTemplate is not null)
-                            {
-                                <div class="mud-combobox-no-items pa-1">
-                                    @NoItemsTemplate
-                                </div>
-                            }
+                           if (NoItemsTemplate is not null)
+                           {
+                              <div class="mud-combobox-no-items pa-1">
+                                 @NoItemsTemplate
+                              </div>
+                           }
                         }
                         @PopoverEndContent
                      </div>
@@ -113,8 +131,12 @@
             Modal=@isModal AutoClose=@(!isModal) />
 
 @code {
+   RenderFragment? GetAdornmentEnd() => AdornmentEnd is not null ? AdornmentEnd :
+      @<MudIcon Icon=@CurrentIcon Color=@AdornmentColor Size=@IconSize @onclick="OnAdornmentClick" />;
+
    // An invisible row without height that is as wide as the longest item with its adornments. Like MudSelect, it gives the combobox a minimum content width to fit.
-   RenderFragment FitContentFiller => @<MudStack Row Spacing=1 Class=@(Variant == Variant.Text ? "mud-select-filler d-inline-block invisible mx-2" : "mud-select-filler d-inline-block invisible mx-4")>
+   RenderFragment FitContentFiller => 
+   @<MudStack Row Spacing=1 Class=@($"mud-select-filler d-inline-block invisible {(Variant == Variant.Text ? "mx-2" : "mx-4")}")>
       @{
          var (value, item) = GetLongestItem();
          var defaultText = Label is not null && Placeholder is null && !ShrinkLabel && AdornmentStart is null ? Label : Placeholder;
@@ -153,9 +175,14 @@
 
    RenderFragment PlaceholderContent => @<MudText Typo=@PlaceholderTypo Class="mud-text-secondary mud-placeholder-extended">@Placeholder</MudText>;
 
-   // The key recreates the element when the line height changes, so it starts at the top. A kept scroll position would be off the lines of the new presenter until the next wheel step snaps it.
+   // The key recreates the element when the line height changes, so it starts at the top.
+   // A kept scroll position would be off the lines of the new presenter until the next wheel step snaps it.
    RenderFragment DataVisualiserContent =>
-       @<div @key="@((InputPresenter, EffectiveChipSize, LimitPresenterHeight, ActiveMaxHeight))" class=@DataVisualiserClass style=@DataVisualiserStyle data-mud-wheel-step="@(EffectivePresenterMaxHeight is null ? null : "true")" data-mud-wheel-wrap=@WheelWrapAttribute>
+       @<div @key=@((InputPresenter, EffectiveChipSize, LimitPresenterHeight, ActiveMaxHeight)) 
+             class=@DataVisualiserClass style=@DataVisualiserStyle
+             data-mud-wheel-step=@(EffectivePresenterMaxHeight is null ? null : "true")
+             data-mud-wheel-wrap=@WheelWrapAttribute>
+
           @if (ShowPlaceholder)
           {
              @PlaceholderContent
@@ -181,7 +208,7 @@
                 }
              </MudChipSet>
           }
-          else if (InputPresenter == ValuePresenter.Text && (!Editable || (MultiSelection && Editable)))
+          else if (InputPresenter == ValuePresenter.Text && (!Editable || (Editable && MultiSelection)))
           {
              if (UseClickableText)
              {
@@ -234,9 +261,11 @@
           }
        </div>;
 
-   RenderFragment VirtualizedChipsContent => @<MudChipSet T="T" Class="mud-width-full" AllClosable=@ChipCloseable OnClose=@ChipClosed
-                                                               SelectedValue=@_selectedChip SelectedValueChanged=@ChipSelectionChanged>
-      <MudVirtualize T="T[]" Enabled Items=@GetPresenterChunks() Context="chunk" OverscanCount=@OverscanCount ItemSize=@PresenterChunkHeight>
+   RenderFragment VirtualizedChipsContent =>
+   @<MudChipSet T="T" Class="mud-width-full" AllClosable=@ChipCloseable OnClose=@ChipClosed
+                SelectedValue=@_selectedChip SelectedValueChanged=@ChipSelectionChanged>
+      <MudVirtualize T="T[]" Enabled=@Virtualize Items=@GetPresenterChunks() Context="chunk"
+                     OverscanCount=@OverscanCount ItemSize=@PresenterChunkHeight>
          <span class="mud-combobox-presenter-chunk">
             @foreach (var value in chunk)
             {
@@ -246,154 +275,188 @@
       </MudVirtualize>
    </MudChipSet>;
 
-   RenderFragment VirtualizedTextContent => @<MudVirtualize T="T[]" Enabled Items=@GetPresenterChunks() Context="chunk" OverscanCount=@OverscanCount ItemSize=@PresenterChunkHeight>
-      <span class="mud-combobox-presenter-chunk" style="white-space: break-spaces">@TextValuesContent([.. chunk.Select(x => (x, ConvertSet(x)))], !IsLastPresenterChunk(chunk))</span>
+   RenderFragment VirtualizedTextContent =>
+   @<MudVirtualize T="T[]" Enabled=@Virtualize Items=@GetPresenterChunks() Context="chunk"
+                   OverscanCount=@OverscanCount ItemSize=@PresenterChunkHeight>
+      <span class="mud-combobox-presenter-chunk" style="white-space: break-spaces">
+         @TextValuesContent([.. chunk.Select(x => (x, ConvertSet(x)))], !IsLastPresenterChunk(chunk))
+      </span>
    </MudVirtualize>;
 
-   RenderFragment TextValuesContent(IReadOnlyList<(T? Value, string? Text)> entries, bool endsWithDelimiter) => @<text>@for (var i = 0; i < entries.Count; i++) { var (value, text) = entries[i];
-      @SelectedValueTooltip(value, TextValueContent(value, text))
-      @(i < entries.Count - 1 || endsWithDelimiter ? Delimiter : null)
-   }
-</text>;
+   RenderFragment TextValuesContent(IReadOnlyList<(T? Value, string? Text)> entries, bool endsWithDelimiter) =>
+   @<text>
+      @for (var i = 0; i < entries.Count; i++)
+      {
+         var (value, text) = entries[i];
+         @SelectedValueTooltip(value, TextValueContent(value, text))
+         @(i < entries.Count - 1 || endsWithDelimiter ? Delimiter : null)
+      }
+   </text>;
 
-RenderFragment ChipContent(T? value, string? text) => @<MudChip Class=@ChipClass Value=@value Text=@text OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback Style=@LimitedChipStyle
-                                                        Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant Disabled=@Disabled @onmousedown:stopPropagation />;
+   RenderFragment ChipContent(T? value, string? text) =>
+   @<MudChip Class=@ChipClass Value=@value Text=@text OnClick="@(() => ChipClicked(value))" @onpointerdown=@ValuePointerDownCallback
+             Style=@LimitedChipStyle Color=@Color Size=@EffectiveChipSize Variant=@ChipVariant Disabled=@Disabled @onmousedown:stopPropagation />;
 
-RenderFragment TextValueContent(T? value, string? text) => @<span class="mud-combobox-presenter-value" style="cursor: pointer" @onpointerdown=@ValuePointerDownCallback @onclick="@(() => ChipClicked(value))">@text</span>;
+   RenderFragment TextValueContent(T? value, string? text) => @<span class="mud-combobox-presenter-value" style="cursor: pointer" @onpointerdown=@ValuePointerDownCallback @onclick="@(() => ChipClicked(value))">@text</span>;
 
-// The tooltip of a selected value in the input. Without a template the content is rendered as it is.
-RenderFragment SelectedValueTooltip(T? value, RenderFragment content) => @<text>
-   @if (SelectedValueTooltipTemplate is null)
-   {
-      @content
-   }
-   else
-   {
-      <MudTooltip Delay=@SelectedValueTooltipDelay Placement=@SelectedValueTooltipPlacement Arrow RootClass="mud-combobox-value-tooltip">
-         <ChildContent>@content</ChildContent>
-         <TooltipContent>@SelectedValueTooltipTemplate(value)</TooltipContent>
-      </MudTooltip>
-   }
-</text>;
+   // The tooltip of a selected value in the input. Without a template the content is rendered as it is.
+   RenderFragment SelectedValueTooltip(T? value, RenderFragment content) => @<text>
+      @if (SelectedValueTooltipTemplate is null)
+      {
+         @content
+      }
+      else
+      {
+         <MudTooltip Delay=@SelectedValueTooltipDelay Placement=@SelectedValueTooltipPlacement Arrow RootClass="mud-combobox-value-tooltip">
+            <ChildContent>@content</ChildContent>
+            <TooltipContent>@SelectedValueTooltipTemplate(value)</TooltipContent>
+         </MudTooltip>
+      }
+   </text>;
 
-RenderFragment MultiSelectionHeaderContent => @<div id=@_stickyHeaderId Style="flex: none" @onkeydown:stopPropagation>
-   @{
-      // Without a search box in the popover there is nothing to put the checkbox next to, so it stays a row.
-      var rowPosition = SelectAllPosition == SelectAllPosition.NextToSearchBox && !UsesPopoverSearch ? SelectAllPosition.AfterSearchBox : SelectAllPosition;
-      var checkboxNextToSearch = MultiSelection && SelectAll && SelectAllPosition == SelectAllPosition.NextToSearchBox && UsesPopoverSearch;
-   }
-   @if (rowPosition == SelectAllPosition.BeforeSearchBox)
-   {
-      @SelectAllRowContent
-   }
+   RenderFragment MultiSelectionHeaderContent => @<div id=@StickyHeaderId Style="flex: none" @onkeydown:stopPropagation>
+      @{
+         // Without a search box in the popover there is nothing to put the checkbox next to, so it stays a row.
+         var rowPosition = SelectAllPosition == SelectAllPosition.NextToSearchBox && !UsesPopoverSearch ? SelectAllPosition.AfterSearchBox : SelectAllPosition;
+         var checkboxNextToSearch = MultiSelection && SelectAll && SelectAllPosition == SelectAllPosition.NextToSearchBox && UsesPopoverSearch;
+      }
+      @if (rowPosition == SelectAllPosition.BeforeSearchBox)
+      {
+         @SelectAllRowContent
+      }
 
-   @if (UsesPopoverSearch)
-   {
-      <div class="pa-2 d-flex align-center">
-         @if (checkboxNextToSearch)
-         {
-            <div class="d-flex align-center" @onclick="SelectAllClickedAsync" @onclick:stopPropagation>
-               <MudCheckBox Class="me-1" Dense
+      @if (UsesPopoverSearch)
+      {
+         <div class="pa-2 d-flex align-center">
+            @if (checkboxNextToSearch)
+            {
+               <div class="d-flex align-center" @onclick="SelectAllClickedAsync" @onclick:stopPropagation>
+                  <MudCheckBox Class="me-1" Dense
+                               @bind-Value=@_allSelected @onclick=@SelectAllClickedAsync
+                               IndeterminateIcon=@IndeterminateIcon
+                               Size=@CheckBoxSize
+                               Color=@EffectiveCheckBoxCheckedColor
+                               UnCheckedColor=@EffectiveCheckBoxUnCheckedColor
+                               title=@SelectAllDisplayText />
+               </div>
+            }
+            <div class="flex-grow-1">
+               <MudTextFieldExtended id="@($"{_elementId}-autocomplete")" @ref=@_searchbox T="string" @bind-Value=@SearchString Margin=Margin.Dense
+                                     Variant=Variant.Outlined Immediate OnKeyDown=@SearchBoxHandleKeyDown OnKeyUp=@SearchBoxHandleKeyUp
+                                     Clearable=@SearchBoxClearable Placeholder=@SearchBoxPlaceholder>
+                  <AdornmentEnd>
+                     <MudIcon Icon=@Icons.Material.Filled.Search Color=@Color />
+                  </AdornmentEnd>
+               </MudTextFieldExtended>
+            </div>
+         </div>
+      }
+
+      @if (rowPosition == SelectAllPosition.AfterSearchBox)
+      {
+         @SelectAllRowContent
+      }
+
+      @if (BeforeItemsTemplate is not null && HasEligibleItems())
+      {
+         <div class="mud-combobox-before-items pa-1">
+            @BeforeItemsTemplate
+         </div>
+      }
+   </div>;
+
+   RenderFragment SelectAllRowContent => @<text>
+      @if (MultiSelection && SelectAll)
+      {
+         <div class=@SelectAllClassname @onclick="SelectAllClickedAsync" @onclick:stopPropagation>
+            @if (SelectAllTemplate is not null)
+            {
+               @SelectAllTemplate
+            }
+            else
+            {
+               <MudCheckBox Class="mx-4" Dense
                             @bind-Value=@_allSelected @onclick=@SelectAllClickedAsync
                             IndeterminateIcon=@IndeterminateIcon
                             Size=@CheckBoxSize
                             Color=@EffectiveCheckBoxCheckedColor
-                            UnCheckedColor=@EffectiveCheckBoxUnCheckedColor
-                            title=@SelectAllDisplayText />
-            </div>
-         }
-         <div class="flex-grow-1">
-            <MudTextFieldExtended id="@($"{_elementId}-autocomplete")" @ref=@_searchbox T="string" @bind-Value=@SearchString Margin=Margin.Dense
-                                  Variant=Variant.Outlined Immediate OnKeyDown=@SearchBoxHandleKeyDown OnKeyUp=@SearchBoxHandleKeyUp
-                                  Clearable=@SearchBoxClearable Placeholder=@SearchBoxPlaceholder>
-               <AdornmentEnd>
-                  <MudIcon Icon=@Icons.Material.Filled.Search Color=@Color />
-               </AdornmentEnd>
-            </MudTextFieldExtended>
+                            UnCheckedColor=@EffectiveCheckBoxUnCheckedColor />
+
+               <MudText Typo=@GetTypo() Color=@TextColor>@SelectAllDisplayText</MudText>
+            }
          </div>
-      </div>
-   }
+         <MudDivider />
+      }
+   </text>;
 
-   @if (rowPosition == SelectAllPosition.AfterSearchBox)
+   RenderFragment? ItemsContent
    {
-      @SelectAllRowContent
+      get { return ItemCollection is null ? ChildContent : GroupBy is null ? CollectionItemsContent : GroupedCollectionItemsContent; }
    }
 
-   @if (BeforeItemsTemplate is not null && HasEligibleItems())
-   {
-      <div class="mud-combobox-before-items pa-1">
-         @BeforeItemsTemplate
-      </div>
-   }
-</div>;
+   RenderFragment CollectionItemsContent =>
+   @<MudVirtualize T="T"
+                   Enabled=@Virtualize
+                   Items=@GetEligibleCollection()
+                   Context="item"
+                   OverscanCount=@OverscanCount
+                   ItemSize=@GetEffectiveItemSize()>
+      <MudComboBoxItem T="T" Value=@item Disabled=@(ItemDisabledFunc?.Invoke(item) == true)
+                       SecondaryText=@ItemSecondaryTextFunc?.Invoke(item)
+                       Icon=@ItemIconFunc?.Invoke(item) IconSize=@ItemIconSize
+                       IconColor=@(ItemIconColorFunc?.Invoke(item) ?? ItemIconColor) />
+   </MudVirtualize>;
 
-RenderFragment SelectAllRowContent => @<text>
-   @if (MultiSelection && SelectAll)
-   {
-      <div class=@SelectAllClassname @onclick="SelectAllClickedAsync" @onclick:stopPropagation>
-         @if (SelectAllTemplate is not null)
-         {
-            @SelectAllTemplate
-         }
-         else
-         {
-            <MudCheckBox Class="mx-4" Dense
-                         @bind-Value=@_allSelected @onclick=@SelectAllClickedAsync
-                         IndeterminateIcon=@IndeterminateIcon
-                         Size=@CheckBoxSize
-                         Color=@EffectiveCheckBoxCheckedColor
-                         UnCheckedColor=@EffectiveCheckBoxUnCheckedColor />
+   // Headers are rows of the virtualized list. They keep the height of the density, also when the items with a checkbox are taller.
+   RenderFragment GroupedCollectionItemsContent =>
+   @<MudVirtualize T="CollectionRow" 
+                   Enabled=@Virtualize 
+                   Items=@GetDisplayRows() 
+                   Context="row"
+                   OverscanCount=@OverscanCount 
+                   ItemSize=@GetEffectiveItemSize()>
+      @if (row.IsHeader)
+      {
+         <MudComboBoxItemGroup T="T" Text=@row.Header Gutters=@GroupGutters Sticky=@(GroupSticky && !Virtualize)
+                               ShowCount=@GroupShowCount TotalCount=@row.TotalCount
+                               Style=@GroupHeaderStyle Values=@row.Values Expandable=@GroupExpandable
+                               Expanded=@row.Expanded ExpandedChanged=@(e => SetGroupExpanded(row.Header, e)) />
+      }
+      else
+      {
+         <MudComboBoxItem T="T" Value=@row.Value Disabled=@(ItemDisabledFunc?.Invoke(row.Value) == true) 
+                          SecondaryText=@ItemSecondaryTextFunc?.Invoke(row.Value)
+                          CheckBoxCheckedColor=Color.Success CheckBoxUnCheckedColor=Color.Error
+                          Icon=@ItemIconFunc?.Invoke(row.Value) IconSize=@ItemIconSize
+                          IconColor=@(ItemIconColorFunc?.Invoke(row.Value) ?? ItemIconColor)
+                          Style=@(row.InGroup ? $"padding-inline-start: {MudComboBoxItemGroup<T>.ItemIndent};" : null) data-mud-group=@row.Group />
+      }
+   </MudVirtualize>;
 
-            <MudText Typo="GetTypo()" Color=@TextColor>@SelectAllDisplayText</MudText>
-         }
-      </div>
-      <MudDivider />
-   }
-</text>;
-
-RenderFragment? ItemsContent
-{
-   get { return ItemCollection is null ? ChildContent : GroupBy is null ? CollectionItemsContent : GroupedCollectionItemsContent; }
-}
-
-RenderFragment CollectionItemsContent => @<MudVirtualize T="T" Enabled=@Virtualize Items=@GetEligibleCollection() Context="item" OverscanCount=@OverscanCount ItemSize=@GetEffectiveItemSize()>
-   <MudComboBoxItem T="T" Value=@item Disabled="@(ItemDisabledFunc?.Invoke(item) == true)" Icon="@ItemIconFunc?.Invoke(item)" SecondaryText="@ItemSecondaryTextFunc?.Invoke(item)" IconColor="@(ItemIconColorFunc?.Invoke(item) ?? ItemIconColor)" IconSize=@ItemIconSize />
-</MudVirtualize>;
-
-// Headers are rows of the virtualized list. They keep the height of the density, also when the items with a checkbox are taller.
-RenderFragment GroupedCollectionItemsContent => @<MudVirtualize T="CollectionRow" Enabled=@Virtualize Items=@GetDisplayRows() Context="row" OverscanCount=@OverscanCount ItemSize=@GetEffectiveItemSize()>
-   @if (row.IsHeader)
-   {
-      <MudComboBoxItemGroup T="T" Text=@row.Header Sticky=@(GroupSticky && !Virtualize) ShowCount=@GroupShowCount TotalCount=@row.TotalCount Style=@GroupHeaderStyle Values=@row.Values Expandable=@GroupExpandable Expanded=@row.Expanded ExpandedChanged="@(e => SetGroupExpanded(row.Header, e))" />
-   }
-   else
-   {
-      <MudComboBoxItem T="T" Value=@row.Value Disabled="@(ItemDisabledFunc?.Invoke(row.Value) == true)" Icon="@ItemIconFunc?.Invoke(row.Value)" SecondaryText="@ItemSecondaryTextFunc?.Invoke(row.Value)" IconColor="@(ItemIconColorFunc?.Invoke(row.Value) ?? ItemIconColor)" IconSize=@ItemIconSize Style="@(row.InGroup ? $"padding-inline-start: {MudComboBoxItemGroup<T>.ItemIndent};" : null)" data-mud-group=@row.Group />
-   }
-</MudVirtualize>;
-
-@* A virtualized list removes the header row of a group once it is scrolled far out of the rendered range, and with it the sticky header. A sticky header inside the range is also a problem: after a long jump of the scroll position it stays at the top of the viewport,
-   far away from its row, so the virtualizer measures the rendered rows as being thousands of pixels high and corrupts its item size. So the rows of a virtualized list are not sticky, and the header of the group at the top is pinned here instead.
+   @* A virtualized list removes the header row of a group once it is scrolled far out of the rendered range, and with it the sticky header.
+   A sticky header inside the range is also a problem: after a long jump of the scroll position it stays at the top of the viewport,
+   far away from its row, so the virtualizer measures the rendered rows as being thousands of pixels high and corrupts its item size.
+   So the rows of a virtualized list are not sticky, and the header of the group at the top is pinned here instead.
    It is a sticky element without height placed before the rows, so a real header that reaches the top is drawn over it. *@
-RenderFragment? PinnedGroupHeaderContent
-{
-   get
+   RenderFragment? PinnedGroupHeaderContent
    {
-      if (!UsesPinnedGroupHeader || _pinnedGroup is null)
-         return null;
+      get
+      {
+         if (!UsesPinnedGroupHeader || _pinnedGroup is null)
+            return null;
 
-      var row = GetDisplayRows().Find(x => x.IsHeader && x.Header == _pinnedGroup);
-      if (row is null)
-         return null;
+         var row = GetDisplayRows().Find(x => x.IsHeader && x.Header == _pinnedGroup);
+         if (row is null)
+            return null;
 
-      return @<div class="mud-combobox-pinned-group" style="position: sticky; top: var(--mud-combobox-sticky-top, 0px); height: 0; z-index: 1">
-         <MudComboBoxItemGroup T="T" Text=@row.Header Sticky=@false ShowCount=@GroupShowCount TotalCount=@row.TotalCount Style=@(GroupHeaderStyle + " background-color: var(--mud-palette-surface);") Values=@row.Values Expandable=@GroupExpandable Expanded=@row.Expanded ExpandedChanged="@(e => SetGroupExpanded(row.Header, e))" />
-      </div>;
+         return @<div class="mud-combobox-pinned-group" style="position: sticky; top: var(--mud-combobox-sticky-top, 0px); height: 0; z-index: 1">
+            <MudComboBoxItemGroup T="T" Sticky=@false ShowCount=@GroupShowCount TotalCount=@row.TotalCount
+                                  Values=@row.Values Text=@row.Header
+                                  Style=@(GroupHeaderStyle + " background-color: var(--mud-palette-surface);") 
+                                  Expandable=@GroupExpandable Expanded=@row.Expanded ExpandedChanged=@(e => SetGroupExpanded(row.Header, e)) />
+         </div>;
+      }
    }
-}
 
-string GroupHeaderStyle
-{
-   get { return $"height: {GetDensityItemSize().ToString(System.Globalization.CultureInfo.InvariantCulture)}px; display: flex; align-items: center; padding-top: 0; padding-bottom: 0;"; }
-}
+   string GroupHeaderStyle { get { return $"height: {GetDensityItemSize().ToString(System.Globalization.CultureInfo.InvariantCulture)}px; display: flex; align-items: center; padding-top: 0; padding-bottom: 0;"; } }
 }

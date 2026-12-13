@@ -13,7 +13,7 @@
     <MudMenu Label="Open menu" Variant=Variant.Outlined Color=Color.Secondary PopoverClass="pa-4">
         <MudStack Style="width: 320px;">
             <MudText Typo=Typo.subtitle2>MudComboBox inside a MudMenu</MudText>
-            <MudComboBox MountClosedPopover=@false T="string" Editable Clearable Label="Item" Variant=Variant.Outlined Margin=Margin.Dense @bind-Value=@_menuValue ItemCollection=@_collection />
+            <MudComboBox MountPopover=@false T="string" Editable Clearable Label="Item" Variant=Variant.Outlined Margin=Margin.Dense @bind-Value=@_menuValue ItemCollection=@_collection />
         </MudStack>
     </MudMenu>
 </MudStack>

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudBlazor.Utilities;
+using System.Runtime.InteropServices;
 
 namespace MudExtensions
 {
@@ -48,6 +49,16 @@ namespace MudExtensions
         public RenderFragment? ChildContent { get; set; }
 
         /// <summary>
+        /// Disables the left and right spaces.
+        /// </summary>
+        /// <remarks>
+        /// The default is <c>true</c>.
+        /// </remarks>
+        [Parameter]
+        [Category(CategoryTypes.List.Appearance)]
+        public bool Gutters { get; set; } = true;
+
+        /// <summary>
         /// If true, the header remains on top until the header of the next group comes to top.
         /// </summary>
         [Parameter]
@@ -92,7 +103,7 @@ namespace MudExtensions
         public EventCallback<bool> ExpandedChanged { get; set; }
 
         [CascadingParameter]
-MudComboBox<T>? MudComboBox { get; set; }
+        MudComboBox<T>? MudComboBox { get; set; }
 
         bool _expanded;
 
@@ -180,16 +191,18 @@ MudComboBox<T>? MudComboBox { get; set; }
         {
             get
             {
+                var hasHeaderAction = HasHeaderAction;
+                var hasStickyHeader = Sticky && MudComboBox?.HasStickyHeader == true;
                 return new StyleBuilder()
-                    .AddStyle("display", "flex", HasHeaderAction)
-                    .AddStyle("align-items", "center", HasHeaderAction)
-                    .AddStyle("cursor", "pointer", HasHeaderAction)
+                    .AddStyle("display", "flex", hasHeaderAction)
+                    .AddStyle("align-items", "center", hasHeaderAction)
+                    .AddStyle("cursor", "pointer", hasHeaderAction)
                     // The checkbox or expand icon must not make the header taller than an item.
-                    .AddStyle("padding-top", "0", HasHeaderAction)
-                    .AddStyle("padding-bottom", "0", HasHeaderAction)
+                    .AddStyle("padding-top", "0", hasHeaderAction)
+                    .AddStyle("padding-bottom", "0", hasHeaderAction)
                     // The sticky class of the subheader has top -8px for a list with padding, but the combobox list has none, so the header would stick 8px above the top.
-                    .AddStyle("top", "var(--mud-combobox-sticky-top, 0px)", Sticky && MudComboBox?.HasStickyHeader == true)
-                    .AddStyle("top", "0", Sticky && MudComboBox?.HasStickyHeader != true)
+                    .AddStyle("top", "var(--mud-combobox-sticky-top, 0px)", hasStickyHeader)
+                    .AddStyle("top", "0", hasStickyHeader)
                     .AddStyle(Style)
                     .Build();
             }
@@ -248,7 +261,7 @@ MudComboBox<T>? MudComboBox { get; set; }
             if (Values is not null || MudComboBox is null || !MudComboBox.HasActiveFilter)
                 return true;
 
-            foreach (var item in _items)
+            foreach (var item in CollectionsMarshal.AsSpan(_items))
             {
                 if (item.Eligible)
                     return true;
