@@ -1575,30 +1575,27 @@ namespace MudExtensions
       {
          if (firstRender)
          {
-            var options = new KeyInterceptorOptions(
-                "mud-input-control",
-                [
-                    // prevent scrolling page, toggle open/close
-                    new(" ", preventDown: "key+none"),
-                        // prevent scrolling page, instead highlight previous item
-                        new("ArrowUp", preventDown: "key+none"),
-                        // prevent scrolling page, instead highlight next item
-                        new("ArrowDown", preventDown: "key+none"),
-                        new("Home", preventDown: "key+none"),
-                        new("End", preventDown: "key+none"),
-                        // only prevented while the menu is open (see SetPageKeysPreventedAsync), so a closed combobox still lets the page scroll
-                        new("PageUp"),
-                        new("PageDown"),
-                        new("Escape"),
-                        new("Enter", preventDown: "key+none"),
-                        new("NumpadEnter", preventDown: "key+none"),
-                        // select all items instead of all page text
-                        new("a", preventDown: "key+ctrl"),
-                        // select all items instead of all page text
-                        new("A", preventDown: "key+ctrl"),
-                        // for our users
-                        new("/./", subscribeDown: true, subscribeUp: true)
-                ]);
+            var keyNone = "key+none";
+            var keyCtrl = "key+ctrl";
+            var options = new KeyInterceptorOptions("mud-input-control",
+            [
+               new(" ", preventDown: keyNone),         // Prevent scrolling page, toggle open/close
+               new("ArrowUp", preventDown: keyNone),   // Prevent scrolling page, instead highlight previous item
+               new("ArrowDown", preventDown: keyNone), // Prevent scrolling page, instead highlight next item
+               new("Home", preventDown: keyNone),
+               new("End", preventDown: keyNone),
+
+               // Only prevented while the menu is open (see SetPageKeysPreventedAsync), so a closed combobox still lets the page scroll
+               new("PageUp"),
+               new("PageDown"),
+               new("Escape"),
+               new("Enter", preventDown: keyNone),
+               new("NumpadEnter", preventDown: keyNone),
+
+               new("a", preventDown: keyCtrl), // Select all items instead of all page text
+               new("A", preventDown: keyCtrl), // Select all items instead of all page text
+               new("/./", subscribeDown: true, subscribeUp: true) // For our users
+            ]);
 
             await KeyInterceptorService.SubscribeAsync(_elementId, options, keyDown: HandleKeyDownAsync, keyUp: HandleKeyUpAsync);
 
@@ -1689,7 +1686,7 @@ namespace MudExtensions
          {
             case " ":
                // Only open the ComboBox menu when search string is empty.
-               if (!Editable || SearchString is null || SearchString.Length == 0)
+               if (!Editable || !(SearchString?.Length > 0))
                   await ToggleMenu();
                else
                   // For example: "new jersey"
@@ -2011,37 +2008,25 @@ namespace MudExtensions
       /// Sets the search string to the text typed in the input.
       /// </summary>
       /// <param name="val">The typed text.</param>
-      protected internal void HandleInternalValueChanged(string val)
-      {
-         SearchString = val;
-      }
+      protected internal void HandleInternalValueChanged(string val) => SearchString = val;
 
       /// <summary>
       /// Focuses the component.
       /// </summary>
       /// <returns></returns>
-      public override ValueTask FocusAsync()
-      {
-         return _inputReference.FocusAsync();
-      }
+      public override ValueTask FocusAsync() => _inputReference.FocusAsync();
 
       /// <summary>
       /// Blur from the component.
       /// </summary>
       /// <returns></returns>
-      public override ValueTask BlurAsync()
-      {
-         return _inputReference.BlurAsync();
-      }
+      public override ValueTask BlurAsync() => _inputReference.BlurAsync();
 
       /// <summary>
       /// Focus and select all text.
       /// </summary>
       /// <returns></returns>
-      public override ValueTask SelectAsync()
-      {
-         return _inputReference.SelectAsync();
-      }
+      public override ValueTask SelectAsync() => _inputReference.SelectAsync();
 
       /// <summary>
       /// Focus and select partial text regard of given positions.
@@ -2049,10 +2034,7 @@ namespace MudExtensions
       /// <param name="pos1"></param>
       /// <param name="pos2"></param>
       /// <returns></returns>
-      public override ValueTask SelectRangeAsync(int pos1, int pos2)
-      {
-         return _inputReference.SelectRangeAsync(pos1, pos2);
-      }
+      public override ValueTask SelectRangeAsync(int pos1, int pos2) => _inputReference.SelectRangeAsync(pos1, pos2);
 
       #endregion
 
@@ -2628,7 +2610,7 @@ namespace MudExtensions
       {
          if (MultiSelection)
          {
-            var count = SelectedValues is null ? (int?)null : SelectedCount;
+            var count = SelectedValues is null ? (int?) null : SelectedCount;
             if (count == 0)
                return false;
 

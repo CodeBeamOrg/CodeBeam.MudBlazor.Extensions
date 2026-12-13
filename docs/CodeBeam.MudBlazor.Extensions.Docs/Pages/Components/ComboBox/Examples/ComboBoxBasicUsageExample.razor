@@ -438,8 +438,8 @@
         _selectedValues = _world.Take(15).ToList();
     }
 
-    string? GetCountry(string? city) => city is not null && WorldCities.Countries.TryGetValue(city, out var country) ? country : null;
+    string? GetCountry(string? city) => city is not null && World.CityCountry.TryGetValue(city, out var country) ? country : null;
 
     // The cities of the shared world sample data.
-    readonly ICollection<string> _world = WorldCities.World.Keys.ToList();
+    readonly ICollection<string> _world = World.CityContinent.Keys.ToList();
 }
