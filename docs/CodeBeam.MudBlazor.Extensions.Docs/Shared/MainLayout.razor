@@ -8,6 +8,8 @@
 </style>
 <MudScrollbar Width="8" Color="primary" HoverColor="secondary" />
 
+@if (_themeReady)
+{
 <CascadingValue Value="this" IsFixed="true">
     <MudLayout>
     <MudAppBar Class="background-gradient-animation mud-width-full" Style="background: var(--mud-palette-background) !important;" Dense="true" Elevation="0">
@@ -15,14 +17,14 @@
             <MudText Style="color: var(--mud-palette-text-primary); cursor: pointer" @onclick="@(() => NavigationManager.NavigateTo("/"))"><b>MudExtensions</b></MudText>
             <MudSpacer />
             <div class="d-flex">
-                <MudToggleIconButton @bind-Toggled="IsDarkMode" Style="color: var(--mud-palette-text-primary) !important" Icon="@Icons.Material.Filled.DarkMode" ToggledIcon="@Icons.Material.Filled.LightMode"/>
-                <MudIconButton Style="color: var(--mud-palette-text-primary) !important" Icon="@Icons.Material.Filled.Settings" OnClick="@ToggleOpen"/>
+                <MudToggleIconButton @bind-Toggled=@IsDarkMode Style="color: var(--mud-palette-text-primary) !important" Icon=@Icons.Material.Filled.DarkMode ToggledIcon=@Icons.Material.Filled.LightMode />
+                <MudIconButton Style="color: var(--mud-palette-text-primary) !important" Icon=@Icons.Material.Filled.Settings OnClick=@ToggleOpen />
                 @if (_open == true)
                 {
                     <MudPopover Class="pa-4" Open="_open" AnchorOrigin="Origin.TopLeft" TransformOrigin="Origin.BottomRight" Style="width: 320px; height: 400px">
                         <MudStack Justify="Justify.SpaceBetween">
                             <MudSwitchM3 @bind-Value="_showFontPicker" Color="Color.Secondary" Label="Font Picker"/>
-                            <MudSlider T="int" Value="_borderRadius" ValueChanged="BorderRadiusChanged" Min="0" Max="50" Color="Color.Secondary" ValueLabel="true" />
+                            <MudSlider T="int" Value="_borderRadius" ValueChanged="BorderRadiusChanged" Min=0 Max=50 Color="Color.Secondary" ValueLabel=@true />
                             <MudText Class="mt-n2" Typo="Typo.subtitle2">Border Radius</MudText>
                             <MudButton Class="mud-width-full" OnClick="@ToggleOpen">Close</MudButton>
                         </MudStack>
@@ -56,6 +58,7 @@
     </MudMainContent>
 </MudLayout>
 </CascadingValue>
+}
 
 <style>
     .appbar-style {
@@ -77,14 +80,17 @@
         }
 </style>
 
-<MudThemeProvider Theme="_theme" @bind-IsDarkMode="IsDarkMode" DefaultScrollbar="true" />
+<MudThemeProvider @ref=_themeProvider Theme=@_theme @bind-IsDarkMode=@IsDarkMode DefaultScrollbar=@true />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
 @code {
     MudFontPicker _fontPicker = new();
-    string font = "Roboto";
+    MudThemeProvider? _themeProvider;
+    bool _themeReady = false;
+    const string DefaultFont = "Roboto";
+    string font = DefaultFont;
     internal bool IsDarkMode = false;
     bool _open = false;
     bool _drawerOpen = false;
@@ -96,9 +102,17 @@
         await base.OnAfterRenderAsync(firstRender);
         if (firstRender)
         {
-            if (_fontPicker != null)
+            if (_themeProvider is not null)
             {
-                _fontPicker.Font = "Roboto";
+                IsDarkMode = await _themeProvider.GetSystemDarkModeAsync();
+            }
+
+            _themeReady = true;
+            StateHasChanged();
+
+            if (_fontPicker is not null)
+            {
+                _fontPicker.Font = DefaultFont;
                 FontChanged();
             }
         }
@@ -114,7 +128,7 @@
 
     private void FontChanged()
     {
-        font = _fontPicker?.Font ?? "Roboto";
+        font = _fontPicker?.Font ?? DefaultFont;
 
 
         _theme = new MudTheme()
@@ -128,7 +142,7 @@
             {
                 Default = new DefaultTypography()
                 {
-                    FontFamily = new[] { font, "Roboto", "Poppins", "Helvetica", "sans-serif" }
+                    FontFamily = new[] { font, DefaultFont, "Poppins", "Helvetica", "sans-serif" }
                 },
             }
         };
