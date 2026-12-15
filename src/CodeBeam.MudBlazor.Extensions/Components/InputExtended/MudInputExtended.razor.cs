@@ -290,6 +290,11 @@ namespace MudExtensions
         [Parameter] public bool ForceClearable { get; set; }
 
         /// <summary>
+        /// Inline style applied to the element that wraps the clear button.
+        /// </summary>
+        [Parameter] public string? ClearButtonStyle { get; set; }
+
+        /// <summary>
         /// Button click event for clear button. Called after text and value has been cleared.
         /// </summary>
         [Parameter] public EventCallback<MouseEventArgs> OnClearButtonClick { get; set; }

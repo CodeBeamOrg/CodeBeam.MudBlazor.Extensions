@@ -1,11 +1,11 @@
 @namespace MudExtensions.UnitTests.TestComponents
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox T="string" @bind-Value="value" Editable="@Editable" MultiSelection="@MultiSelection" ShowCheckbox="@ShowCheckbox" Bordered="@Bordered"
+<MudComboBox T="string" @bind-Value="value" Editable="@Editable" Strict="@Strict" MultiSelection="@MultiSelection" ShowCheckbox="@ShowCheckbox" Bordered="@Bordered"
              SearchFunc="@SearchFunc" HighlightClass="@HighlightClass" Highlight="@Highlight">
     <MudComboBoxItem Value="@("apple")" Text="Apple" OnClick="@(() => ClickCount++)" Class="item-apple" />
     <MudComboBoxItem Value="@("banana")" Class="item-banana" Ripple="false" />
-    <MudComboBoxItem Value="@("cherry")" Text="Cherry" Disabled="true" Class="item-cherry" />
+    <MudComboBoxItem Value="@("cherry")" Text="Cherry" Disabled="true" OnClick="@(() => ClickCount++)" Class="item-cherry" />
     <MudComboBoxItem Value="@("date")" Class="item-date" TextColor="Color.Error">
         <span class="item-child-marker">date content</span>
     </MudComboBoxItem>
@@ -17,6 +17,8 @@
     public int ClickCount { get; set; }
 
     [Parameter] public bool Editable { get; set; }
+
+    [Parameter] public bool Strict { get; set; }
 
     [Parameter] public bool MultiSelection { get; set; }
 

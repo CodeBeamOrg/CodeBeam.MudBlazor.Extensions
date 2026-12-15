@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudBlazor.Utilities;
+using MudBlazor.Utilities.Exceptions;
 using MudExtensions.Utilities;
 using System.Globalization;
 
@@ -17,7 +18,28 @@ namespace MudExtensions
         /// </summary>
         public MudDateWheelPicker()
         {
-            Converter = Conversions.From((DateTime? x) => x?.ToString(DateFormat), x => DateTime.TryParseExact(x, DateFormat, null, DateTimeStyles.None, out DateTime dt) ? dt : null);
+            Converter = Conversions.From((DateTime? x) => x?.ToString(DateFormat), ParseText);
+        }
+
+        // Empty text clears the value; text that does not match DateFormat is a conversion error, not a silent null.
+        private DateTime? ParseText(string? text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return null;
+
+            return DateTime.TryParseExact(text, DateFormat, null, DateTimeStyles.None, out DateTime dt)
+                ? dt
+                : throw new ConversionException("Converter_InvalidDateTime", [], new FormatException(text));
+        }
+
+        // Since MudBlazor 9, MudInput.Text only holds the last parameter value; what the user types arrives through TextChanged.
+        private string? _inputText;
+        private bool _inputTextChanged;
+
+        private void HandleInputTextChanged(string? text)
+        {
+            _inputText = text;
+            _inputTextChanged = true;
         }
 
         /// <summary>
@@ -358,7 +380,11 @@ namespace MudExtensions
         /// <returns></returns>
         protected async Task HandleOnBlur()
         {
-            await SetTextAndUpdateValueAsync(InputReference.Text, true);
+            if (!_inputTextChanged)
+                return;
+
+            _inputTextChanged = false;
+            await SetTextAndUpdateValueAsync(_inputText, true);
         }
 
         /// <summary>
