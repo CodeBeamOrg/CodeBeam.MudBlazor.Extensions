@@ -1,0 +1,13 @@
+@namespace MudExtensions.UnitTests.TestComponents
+<MudPopoverProvider></MudPopoverProvider>
+
+<MudComboBox T="string" MultiSelection="true" Editable="true" EnableFilter="true">
+    <MudComboBoxItemGroup T="string" Text="Fruits">
+        <MudComboBoxItem Value="@("apple")">apple</MudComboBoxItem>
+        <MudComboBoxItem Value="@("banana")">banana</MudComboBoxItem>
+        <MudComboBoxItem Value="@("cherry")" Disabled="true">cherry</MudComboBoxItem>
+    </MudComboBoxItemGroup>
+    <MudComboBoxItemGroup T="string" Text="Vegetables">
+        <MudComboBoxItem Value="@("carrot")">carrot</MudComboBoxItem>
+    </MudComboBoxItemGroup>
+</MudComboBox>
