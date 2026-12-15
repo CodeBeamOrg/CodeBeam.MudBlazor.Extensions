@@ -1246,7 +1246,18 @@ namespace MudExtensions
         /// </summary>
         [Parameter]
         [Category(CategoryTypes.FormComponent.Behavior)]
-        public IEqualityComparer<T?>? Comparer { get; set; }
+        public IEqualityComparer<T?>? Comparer
+        {
+            get => _comparer;
+            set
+            {
+                if (_comparer == value)
+                    return;
+                _comparer = value;
+                _selectedValues = CreateSelectionSet(_selectedValues);
+                SelectedValues = _selectedValues;
+            }
+        }
 
         /// <summary>
         /// Defines how values are displayed in the drop-down list
@@ -1302,7 +1313,7 @@ namespace MudExtensions
         /// A set with the combobox comparer, holding the given values.
         /// </summary>
         HashSet<T?> CreateSelectionSet(IEnumerable<T?>? values = null)
-            => values is null ? new HashSet<T?>(_comparer) : new HashSet<T?>(values, _comparer);
+            => values is not null ? new HashSet<T?>(values, _comparer) : new HashSet<T?>(_comparer);
 
         /// <summary>
         /// Sets the selected values. Nothing happens when they are the same as the current ones, otherwise the bound value is updated and the items are refreshed.
@@ -1978,7 +1989,7 @@ namespace MudExtensions
                 return CommitSearchStringToCollectionAsync();
 
             // Check if the user-provided search string is an exact (case-insensitive) match against an item in the collection.
-            var item = Items.FirstOrDefault(x => ConvertSet(x.Value)?.Equals(SearchString, StringComparison.OrdinalIgnoreCase) == true);
+            var item = Items.FirstOrDefault(x => !x.IsDisabled && ConvertSet(x.Value)?.Equals(SearchString, StringComparison.OrdinalIgnoreCase) == true);
             if (item is not null)
                 return ToggleOption(item, true);
 
@@ -2355,6 +2366,7 @@ namespace MudExtensions
         /// </summary>
         async Task ToggleOptionCoreAsync(T? value, bool selected, MudComboBoxItem<T>? item)
         {
+            if (item?.IsDisabled == true) return;
             if (selected == false)
             {
                 if (MultiSelection == false && ReadValue is not null && ValuesEqual(ReadValue, value))

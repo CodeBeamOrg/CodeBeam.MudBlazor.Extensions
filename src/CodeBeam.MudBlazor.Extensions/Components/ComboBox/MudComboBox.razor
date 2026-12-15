@@ -426,7 +426,7 @@
         <MudComboBoxItem T="T" Value=@item Disabled=@disabled
                          SecondaryText=@ItemSecondaryTextFunc?.Invoke(item)
                          Icon=@ItemIconFunc?.Invoke(item)
-                         IconColor=@(disabled ? Color.Inherit : ItemIconColorFunc?.Invoke(item) ?? ItemIconColor)
+                         IconColor=@(ItemIconColorFunc?.Invoke(item) ?? ItemIconColor)
                          IconSize=@(ItemIconSizeFunc?.Invoke(item) ?? ItemIconSize)
                          IconViewBox=@(ItemIconViewBoxFunc?.Invoke(item) ?? ItemIconViewBox) />
     </MudVirtualize>;
@@ -448,7 +448,6 @@
         }
         else
         {
-            var disabled = ItemDisabledFunc?.Invoke(row.Value) == true;
             <MudComboBoxItem T="T" Value=@row.Value Disabled=@(ItemDisabledFunc?.Invoke(row.Value) == true)
                              SecondaryText=@ItemSecondaryTextFunc?.Invoke(row.Value)
                              CheckBoxCheckedColor=Color.Success CheckBoxUnCheckedColor=Color.Error

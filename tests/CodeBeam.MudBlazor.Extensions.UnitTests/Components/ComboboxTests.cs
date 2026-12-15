@@ -289,6 +289,19 @@ namespace MudExtensions.UnitTests.Components
             combobox.Instance.GetState(x => x.Value).Should().BeNullOrEmpty();
         }
 
+        /// <summary>ToggleOption does not select a disabled item.</summary>
+        [Test]
+        public async Task ComboBox_ToggleOptionShouldIgnoreDisabledItem()
+        {
+            var comp = Context.Render<ComboBoxFeatureTest>();
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            var disabledItem = combobox.Instance.Items.Single(x => x.Disabled);
+
+            await comp.InvokeAsync(() => combobox.Instance.ToggleOption(disabledItem, true));
+
+            combobox.Instance.GetState(x => x.Value).Should().BeNullOrEmpty();
+        }
+
         /// <summary>Disabled items are excluded from the enabled and eligible item list.</summary>
         [Test]
         public void ComboBox_DisabledItemShouldNotBeEnabledAndEligible([Values] ItemsMode mode)
