@@ -3,23 +3,23 @@
     @RenderExampleControls()
     @{SetCollection();}
 
-    <MudComboBox T="string" Label=@GetLabel("Item") Variant=Variant.Outlined>
+    <MudComboBox T="string" Label="Item Based" Variant=Variant.Outlined Clearable>
         @foreach (var item in collection)
         {
             <MudComboBoxItem Value=@item />
         }
     </MudComboBox>
 
-    <MudComboBox ItemCollection=@collection Label=@GetLabel("Collection") Variant=Variant.Outlined />
+    <MudComboBox ItemCollection=@collection Label="Collection Based" Variant=Variant.Outlined Clearable />
 </MudStack>
 
 @code {
     int collectionType;
     string[] collection = [];
-    string GetLabel(string type) => $"{type} Based ({collection.Length})";
     void SetCollection() => collection = [.. collectionType == 0 ? World.Continents : World.Countries];
 
-    RenderFragment RenderExampleControls() => @<MudStack Row>
+    RenderFragment RenderExampleControls() =>
+    @<MudStack Row>
         <MudRadioGroup @bind-Value=collectionType>
             <MudRadio Dense Value=0>@($"{nameof(World.Continents)} ({World.Continents.Count})")</MudRadio>
             <MudRadio Dense Value=1 Class="ml-3">@($"{nameof(World.Countries)} ({World.Countries.Count})")</MudRadio>

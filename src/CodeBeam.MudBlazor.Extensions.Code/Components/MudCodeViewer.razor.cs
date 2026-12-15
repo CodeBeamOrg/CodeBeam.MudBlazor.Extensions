@@ -204,7 +204,8 @@ public partial class MudCodeViewer : MudComponentBase
         if (_codeRef.Context is null)
             return;
 
-        await JS.InvokeVoidAsync("MudCode.highlight", _codeRef);
+        try { await JS.InvokeVoidAsync("MudCode.highlight", _codeRef); }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException) { }
     }
 
     /// <summary>
