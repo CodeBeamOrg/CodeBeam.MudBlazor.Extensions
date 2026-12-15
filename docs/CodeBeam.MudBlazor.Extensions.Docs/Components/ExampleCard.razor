@@ -51,11 +51,13 @@ else
                 {
                     <MudDivider Class="mud-width-full mt-8" />
                     <MudExpansionPanel Style="background: var(--mud-palette-background)" Text="Code" Gutters="true">
-                        <MudCodeViewer Code="@_code"
-                                       Language="CodeLanguage.Razor"
-                                       ShowLineNumbers="true"
-                                       EnableDefaultBackground="false"
-                                       ShowHeader="false" />
+                        <ErrorBoundary>
+                            <MudCodeViewer Code="@_code"
+                                           Language="CodeLanguage.Razor"
+                                           ShowLineNumbers="true"
+                                           EnableDefaultBackground="false"
+                                           ShowHeader="false" />
+                        </ErrorBoundary>
                     </MudExpansionPanel>
                 }
             </div>
