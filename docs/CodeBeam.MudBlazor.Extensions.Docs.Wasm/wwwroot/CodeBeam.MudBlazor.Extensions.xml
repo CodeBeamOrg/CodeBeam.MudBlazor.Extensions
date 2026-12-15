@@ -834,11 +834,29 @@
             Function to be invoked to get the icon color of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>. Return null to use <see cref="P:MudExtensions.MudComboBox`1.ItemIconColor"/>.
             </summary>
         </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconSizeFunc">
+            <summary>
+            Function to be invoked to get the icon size of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>. Return null to use <see cref="P:MudExtensions.MudComboBox`1.ItemIconSize"/>.
+            </summary>
+        </member>
         <member name="P:MudExtensions.MudComboBox`1.ItemIconSize">
             <summary>
             The size of the icons of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/> items, see <see cref="P:MudExtensions.MudComboBox`1.ItemIconFunc"/>.
             </summary>
             <remarks>Defaults to <see cref="F:MudBlazor.Size.Medium"/>.</remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconViewBoxFunc">
+            <summary>
+            Function to be invoked to get the icon viewbox of an item of the <see cref="P:MudExtensions.MudComboBox`1.ItemCollection"/>. Return null to use <see cref="P:MudExtensions.MudComboBox`1.ItemIconViewBox"/>.
+            </summary>
+        </member>
+        <member name="P:MudExtensions.MudComboBox`1.ItemIconViewBox">
+            <summary>
+            For SVG icons, the size of the SVG viewbox.
+            </summary>
+            <remarks>
+            Defaults to <c>"0 0 24 24"</c>.  Applies when using the <see cref="T:MudBlazor.Icons"/> class to set the icon.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBox`1.TemplateClass">
             <summary>
@@ -1612,14 +1630,21 @@
             Converts a value to text using <see cref="P:MudExtensions.MudComboBox`1.ToStringFunc"/> when set, otherwise the converter.
             </summary>
         </member>
+        <member name="M:MudExtensions.MudComboBox`1.GetAriaAttributes">
+            <summary>
+            Extracts ARIA attributes from UserAttributes that should be applied to the visible control.
+            These attributes belong on the visible MudInputControl, not the hidden MudInputExtended.
+            </summary>
+            <returns>A dictionary containing only ARIA attributes</returns>
+        </member>
         <member name="T:MudExtensions.MudComboBoxEntry">
             <summary>
-            
+            Represents an entry in a MudComboBox with optional icon, text, and disabled state.
             </summary>
         </member>
-        <member name="M:MudExtensions.MudComboBoxEntry.#ctor(System.String,System.String,MudBlazor.Color,System.Nullable{MudBlazor.Size},System.String,System.Nullable{System.Boolean})">
+        <member name="M:MudExtensions.MudComboBoxEntry.#ctor(System.String,System.String,System.Nullable{MudBlazor.Color},System.Nullable{MudBlazor.Size},System.Nullable{System.Boolean},System.String)">
             <summary>
-            
+            Represents an entry in a MudComboBox with optional icon, text, and disabled state.
             </summary>
         </member>
         <member name="T:MudExtensions.MudComboBoxItem`1">
@@ -1713,6 +1738,14 @@
             The size of the <see cref="P:MudExtensions.MudComboBoxItem`1.Icon"/>.
             </summary>
             <remarks>Defaults to <see cref="F:MudBlazor.Size.Medium"/>.</remarks>
+        </member>
+        <member name="P:MudExtensions.MudComboBoxItem`1.IconViewBox">
+            <summary>
+            For SVG icons, the size of the SVG viewbox.
+            </summary>
+            <remarks>
+            Defaults to <c>"0 0 24 24"</c>.  Applies when using the <see cref="T:MudBlazor.Icons"/> class to set the icon.
+            </remarks>
         </member>
         <member name="P:MudExtensions.MudComboBoxItem`1.TextColor">
             <summary>

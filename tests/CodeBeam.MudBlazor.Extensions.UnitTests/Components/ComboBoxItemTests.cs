@@ -9,6 +9,7 @@ using MudBlazor;
 using MudBlazor.Extensions;
 using MudExtensions.UnitTests.Extensions;
 using MudExtensions.UnitTests.TestComponents;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace MudExtensions.UnitTests.Components
 {
@@ -111,6 +112,48 @@ namespace MudExtensions.UnitTests.Components
             ItemElement(comp, "banana").Click();
 
             comp.WaitForAssertion(() => Combobox(comp).GetState(x => x.Value).Should().Be("banana"));
+        }
+
+        /// <summary>Clicking a disabled item does not invoke its OnClick callback.</summary>
+        [Test]
+        public void ComboBoxItem_DisabledClickShouldNotInvokeOnClick()
+        {
+            var comp = Context.Render<ComboBoxItemTest>();
+            OpenMenu(comp);
+
+            comp.Find("div.item-cherry").Click();
+
+            comp.Instance.ClickCount.Should().Be(0);
+        }
+
+        /// <summary>In multi selection, clicking a disabled item does not select it.</summary>
+        [Test]
+        public void ComboBoxItem_MultiSelectionDisabledClickShouldNotSelect()
+        {
+            var comp = Context.Render<ComboBoxItemTest>(p => p.Add(x => x.MultiSelection, true));
+            OpenMenu(comp);
+
+            comp.Find("div.item-cherry").Click();
+
+            comp.FindComponent<MudComboBox<string>>().Instance.SelectedValues.Should().BeEmpty();
+        }
+
+        /// <summary>In strict mode, blurring with a disabled item's text does not select it and clears the text.</summary>
+        [Test]
+        public async Task ComboBoxItem_StrictBlurShouldNotSelectDisabledItem()
+        {
+            var comp = Context.Render<ComboBoxItemTest>(p =>
+            {
+                p.Add(x => x.Editable, true);
+                p.Add(x => x.Strict, true);
+            });
+            var combobox = comp.FindComponent<MudComboBox<string>>();
+            await FilterAsync(comp, "Cherry");
+
+            await comp.InvokeAsync(() => combobox.Instance.HandleOnBlur(new FocusEventArgs()));
+
+            combobox.Instance.Value.Should().BeNull();
+            combobox.Instance.GetSearchString().Should().BeNullOrEmpty();
         }
 
         /// <summary>A disabled item gets the disabled CSS class.</summary>

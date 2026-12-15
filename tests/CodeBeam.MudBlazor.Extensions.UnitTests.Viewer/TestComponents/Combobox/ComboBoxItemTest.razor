@@ -2,7 +2,7 @@
 @inherits ComboBoxModeTestBase
 <MudPopoverProvider></MudPopoverProvider>
 
-<MudComboBox T="string" @bind-Value="value" Editable="@Editable" MultiSelection="@MultiSelection" ShowCheckbox="@ShowCheckbox" Bordered="@Bordered"
+<MudComboBox T="string" @bind-Value="value" Editable="@Editable" Strict="@Strict" MultiSelection="@MultiSelection" ShowCheckbox="@ShowCheckbox" Bordered="@Bordered"
              SearchFunc="@SearchFunc" HighlightClass="@HighlightClass" Highlight="@Highlight" ItemPresenter="@ItemPresenter"
              ItemCollection="@ItemValues" ItemDisabledFunc="@DisabledFunc" ToStringFunc="@TextFunc">
     <MudComboBoxItem Value="@("apple")" Text="Apple" OnClick="@(() => ClickCount++)" Class="item-apple" />
@@ -28,6 +28,8 @@
     public int ClickCount { get; set; }
 
     [Parameter] public bool Editable { get; set; }
+
+    [Parameter] public bool Strict { get; set; }
 
     [Parameter] public bool MultiSelection { get; set; }
 

@@ -7,6 +7,7 @@
      @onclick:stopPropagation @onclick=@HandleOnClick
      @ondblclick:stopPropagation @ondblclick=@HandleOnDoubleClick>
 
+    @{var isDisabled = IsDisabled;}
     @if (MudComboBox.MultiSelection && MudComboBox.ShowCheckbox)
     {
         <MudCheckBox Class="me-4" Dense
@@ -14,10 +15,10 @@
                      Size="@(CheckBoxSize ?? MudComboBox.CheckBoxSize)"
                      Color="@(CheckBoxCheckedColor ?? MudComboBox.EffectiveCheckBoxCheckedColor)"
                      UnCheckedColor="@(CheckBoxUnCheckedColor ?? MudComboBox.EffectiveCheckBoxUnCheckedColor)"
-                     Disabled=@IsDisabled />
+                     Disabled=@isDisabled />
     }
 
-    @if (IsDisabled && MudComboBox.ItemDisabledTemplate is not null)
+    @if (isDisabled && MudComboBox.ItemDisabledTemplate is not null)
     {
         @MudComboBox.ItemDisabledTemplate(this)
     }
@@ -29,7 +30,7 @@
     {
         if (!string.IsNullOrWhiteSpace(Icon))
         {
-            <MudIcon Icon=@Icon Disabled=@Disabled Color=@IconColor
+            <MudIcon Icon=@Icon Disabled=@isDisabled Color=@IconColor
                      Size=@IconSize Class="me-2 flex-shrink-0" ViewBox=@IconViewBox />
         }
         if (string.IsNullOrWhiteSpace(SecondaryText))
