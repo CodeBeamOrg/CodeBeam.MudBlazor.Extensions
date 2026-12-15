@@ -9,7 +9,7 @@
                 <MudInput @ref="InputReference" Margin="@Margin" Placeholder="@Placeholder" Label="@Label"
                           Variant="@Variant" InputType="InputType.Text"
                           TextUpdateSuppression="false"
-                          Value="@(ReadText)" Underline="@Underline"
+                          Value="@(ReadText)" TextChanged="HandleInputTextChanged" Underline="@Underline"
                           Disabled="@Disabled" ReadOnly="!Editable" Error="@ErrorState.Value" ErrorId="@ErrorIdState.Value"
                           OnAdornmentClick="HandleAdornmentClick" AdornmentIcon="@InputAdornmentIcon" Adornment="@InputAdornment"
                           AdornmentColor="@AdornmentColor" IconSize="@IconSize" OnBlur="HandleOnBlur"
