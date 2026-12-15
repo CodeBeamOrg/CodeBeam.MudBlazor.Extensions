@@ -4,17 +4,17 @@
 
 @if (MudComboBox is null) return;
 <div tabindex="0" @attributes=@UserAttributes id=@ItemId class=@Classname style=@ItemStyle
-     @onclick:stopPropagation @onclick=@HandleOnClick 
+     @onclick:stopPropagation @onclick=@HandleOnClick
      @ondblclick:stopPropagation @ondblclick=@HandleOnDoubleClick>
 
     @if (MudComboBox.MultiSelection && MudComboBox.ShowCheckbox)
     {
         <MudCheckBox Class="me-4" Dense
-                        @bind-Value=@Selected @onclick=@HandleOnClick
-                        Size="@(CheckBoxSize ?? MudComboBox.CheckBoxSize)"
-                        Color="@(CheckBoxCheckedColor ?? MudComboBox.EffectiveCheckBoxCheckedColor)"
-                        UnCheckedColor="@(CheckBoxUnCheckedColor ?? MudComboBox.EffectiveCheckBoxUnCheckedColor)"
-                        Disabled=@IsDisabled />
+                     @bind-Value=@Selected @onclick=@HandleOnClick
+                     Size="@(CheckBoxSize ?? MudComboBox.CheckBoxSize)"
+                     Color="@(CheckBoxCheckedColor ?? MudComboBox.EffectiveCheckBoxCheckedColor)"
+                     UnCheckedColor="@(CheckBoxUnCheckedColor ?? MudComboBox.EffectiveCheckBoxUnCheckedColor)"
+                     Disabled=@IsDisabled />
     }
 
     @if (IsDisabled && MudComboBox.ItemDisabledTemplate is not null)
@@ -29,7 +29,8 @@
     {
         if (!string.IsNullOrWhiteSpace(Icon))
         {
-            <MudIcon Icon=@Icon Color=@IconColor Size=@IconSize Class="me-2 flex-shrink-0" />
+            <MudIcon Icon=@Icon Disabled=@Disabled Color=@IconColor
+                     Size=@IconSize Class="me-2 flex-shrink-0" ViewBox=@IconViewBox />
         }
         if (string.IsNullOrWhiteSpace(SecondaryText))
         {

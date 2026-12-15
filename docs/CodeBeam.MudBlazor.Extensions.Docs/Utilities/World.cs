@@ -25,8 +25,7 @@ namespace MudExtensions.Docs
         /// <summary>
         /// Gets all countries, optionally filtered by continent.
         /// </summary>
-        public static IReadOnlyList<string> GetCountries(string? continent = null) =>
-            continent is null ? _countries.Value : _countriesDict.Value.TryGetValue(continent, out var countries) ? countries : [];
+        public static IReadOnlyList<string> GetCountries(string? continent = null) => continent is null ? Countries : _countriesDict.Value.TryGetValue(continent, out var countries) ? countries : [];
 
         public static string? GetCountryByCity(string city) => CityCountry.TryGetValue(city, out var country) ? country : null;
 
@@ -37,29 +36,11 @@ namespace MudExtensions.Docs
         /// </summary>
         public static string? GetCity(string? code) => code is not null && _countryCodeCapital.TryGetValue(code, out var city) ? city : null;
 
-        /// <summary>
-        /// Gets all capital cities.
-        /// </summary>
-        public static IReadOnlyList<string> GetCities() => [.. _cities.Value];
-
-        sealed class CaseInsensitiveTupleComparer : IEqualityComparer<(string? Continent, string? Country)>
-        {
-            public bool Equals(
-                (string? Continent, string? Country) x,
-                (string? Continent, string? Country) y) =>
-                Comparer.Equals(x.Continent, y.Continent) &&
-                Comparer.Equals(x.Country, y.Country);
-
-            public int GetHashCode((string? Continent, string? Country) obj) =>
-                HashCode.Combine(
-                    obj.Continent is null ? 0 : Comparer.GetHashCode(obj.Continent),
-                    obj.Country is null ? 0 : Comparer.GetHashCode(obj.Country));
-        }
-
+        
         static readonly (string Continent, Country[] Countries)[] Data =
         [
             ("Europe",
-          [
+            [
             new("Albania", "AL", "Tirana"),
             new("Andorra", "AD", "Andorra la Vella"),
             new("Austria", "AT", "Vienna"),
@@ -275,7 +256,7 @@ namespace MudExtensions.Docs
 
 
         static readonly Lazy<IReadOnlyList<string>> _continents = new(() =>
-            [.. Data.Select(x => x.Continent).OrderBy(x => x, Comparer)]);
+            [.. Data.Select(x => x.Continent).Distinct(Comparer).OrderBy(x => x, Comparer)]);
 
         static readonly Lazy<IReadOnlyList<string>> _countries = new(() =>
             [.. Data.SelectMany(x => x.Countries).Select(c => c.Name).Distinct(Comparer).OrderBy(x => x, Comparer)]);
