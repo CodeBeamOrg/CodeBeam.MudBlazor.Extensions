@@ -113,6 +113,56 @@ ORDER BY CreatedDate DESC;
 Get-Process | Where-Object { $_.CPU -gt 100 }
 """,
 
+            CodeLanguage.NCalc => """
+if(
+    [Invoice Amount] >= 1000.00 and
+    InvoiceDate >= #01/01/2026# and
+    [Customer Status] != 'Cancelled' and
+    IsActive == true and
+    not [IsDeleted],
+
+    if(
+        CustomerType == 'Premium' or [Priority] <= 2,
+
+        Round(
+            Abs([Invoice Amount] - Discount) *
+            (1.0 + [Tax Rate]) +
+            Pow(2, 3) -
+            Sqrt(144) +
+            Max(10, Min(25, Quantity)) +
+            (100 % 3) +
+            ([Shipping Cost] / PackageCount) +
+            [AdditionalFees] +
+            1.25e3 -
+            2.5E-4,
+            2
+        ),
+
+        Quantity > 0 ? [Unit Price] * Quantity : 0
+    ),
+
+    if(
+        IsOverdue == false &&
+        [Payment Required] == true ||
+        ![IsExempt],
+
+        if(
+            ([Flags] & 4) == 4 and
+            ([Permissions] | 2) != 0 and
+            ([Mask] ^ 8) <> 0 and
+            (ShiftValue << 2) > 10 and
+            (ShiftValue >> 1) < 100 and
+            ~[Flags] != 0,
+
+            'Payment required',
+            'Payment pending'
+        ),
+
+        'No payment required'
+    )
+)
+""",
+
             CodeLanguage.Markup => """
 <div class="mud-codeviewer">
     <pre><code>Example</code></pre>
