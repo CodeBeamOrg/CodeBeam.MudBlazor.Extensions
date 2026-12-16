@@ -106,7 +106,12 @@ Add the following to your HTML **body** section
 
 // For MudCodeViewer component only (needs CodeBeam.MudBlazor.Extensions.Code package)
 <script src="_content/CodeBeam.MudBlazor.Extensions.Code/prism/prism.min.js"></script>
+
+// Optional: NCalc syntax highlighting for MudCodeViewer
+<script src="_content/CodeBeam.MudBlazor.Extensions.Code/prism/prism-ncalc.js"></script>
 ```
+
+Load these scripts before the Blazor startup script. For NCalc highlighting, select `Language="CodeLanguage.NCalc"` on `MudCodeViewer`. The Prism grammar highlights expressions; it does not validate or evaluate them.
 
 Add the extension services into `Program.cs`
 
@@ -168,6 +173,8 @@ https://user-images.githubusercontent.com/78308169/195979884-7cf1698c-ce0a-400f-
 ## Contribution
 
 Feel free to contribute.
+
+To run the NCalc Prism grammar tests, use `node --test tests\CodeBeam.MudBlazor.Extensions.UnitTests\PrismNCalc.test.cjs`.
 
 ## Updating css / Compiling from scss
 - If you update or create an new scss file you will need to uncomment MudBlazor.SassCompiler line in `CodeBeam.MudBlazor.Extensions.csproj` otherwise added and changed scss file has no effect on project.
