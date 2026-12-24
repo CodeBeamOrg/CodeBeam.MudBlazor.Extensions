@@ -23,6 +23,23 @@ public class CodeViewerTests : BunitTest
         pre.ClassList.Should().Contain("language-csharp");
     }
 
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void CodeViewer_NCalc_Uses_Language_Class(bool editable, bool showLineNumbers)
+    {
+        var comp = Context.Render<MudCodeViewer>(p => p
+            .Add(x => x.Code, "[Price] * [Quantity] > 100")
+            .Add(x => x.Language, CodeLanguage.NCalc)
+            .Add(x => x.Editable, editable)
+            .Add(x => x.ShowLineNumbers, showLineNumbers)
+        );
+
+        comp.Find("code").ClassList.Should().Contain("language-ncalc");
+        comp.Find("pre").ClassList.Should().Contain("language-ncalc");
+    }
+
     [Test]
     public void CodeViewer_LineNumbers_Class_Test()
     {
