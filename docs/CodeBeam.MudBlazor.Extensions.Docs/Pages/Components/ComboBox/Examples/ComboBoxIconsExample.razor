@@ -1,0 +1,77 @@
+@namespace MudExtensions.Docs.Examples
+<MudStack>
+    @RenderExampleControls()
+
+    <MudComboBox T="string" Label="Item Based" Clearable Variant=Variant.Outlined>
+        @foreach (var entry in myEntries)
+        {
+            <MudComboBoxItem Disabled=@(entry.Disabled == true)
+                             Value=@entry.Name
+                             Text=@(entry.Text ?? entry.Name)
+                             Icon=@(myOptions.EnableIcons ? entry.Icon : null)
+                             IconColor=@(entry.IconColor ?? myOptions.IconColor)
+                             IconSize=@(entry.IconSize ?? myOptions.IconSize) />
+        }
+    </MudComboBox>
+
+    <MudComboBox T="string" Label="Collection Based" Clearable Variant=Variant.Outlined
+                 ItemCollection=@myOptions.Names
+                 ItemDisabledFunc=@IsDisabled
+                 ItemIconFunc=@GetIcon
+                 ItemIconColorFunc=@GetIconColor
+                 ItemIconSizeFunc=@GetIconSize />
+
+    <MudComboBox T="MudComboBoxEntry" Label="Collection Based: MudComboBoxEntry" Clearable Variant=Variant.Outlined
+                 ItemCollection=@myEntries ToStringFunc=@itemName
+                 ItemDisabledFunc=@IsDisabled
+                 ItemIconFunc=@GetIcon
+                 ItemIconColorFunc=@GetIconColor
+                 ItemIconSizeFunc=@GetIconSize />
+</MudStack>
+
+@code {
+    readonly MudComboBoxEntry[] myEntries =
+    [
+        new("Home", Icons.Material.Filled.Home, Color.Primary, IconSize: Size.Large, Text: "My Home Page"),
+        new("Favorite", Icons.Material.Filled.Favorite, Color.Error),
+        new("Star", Icons.Material.Filled.Star, Color.Warning),
+        new("Settings", Icons.Material.Filled.Settings, Color.Info, Disabled: true),
+        new("Done", Icons.Material.Filled.CheckCircle, Color.Success, IconSize: Size.Small)
+    ];
+
+    protected override void OnInitialized() => Reset();
+    Func<MudComboBoxEntry?, string?> itemName = x => x?.Name;
+    MudComboBoxEntry GetEntry(string? name) => myEntries.First(x => x.Name == name);
+    void DisableChanged() => myEntries[3] = myEntries[3] with { Disabled = myOptions.DisableSettings };
+
+    bool IsDisabled(MudComboBoxEntry entry) => IsDisabled(entry.Name);
+    string? GetIcon(MudComboBoxEntry entry) => GetIcon(entry.Name);
+    Color? GetIconColor(MudComboBoxEntry entry) => GetIconColor(entry.Name);
+    Size? GetIconSize(MudComboBoxEntry entry) => GetIconSize(entry.Name);
+
+    bool IsDisabled(string? name) => GetEntry(name).Disabled == true;
+    string? GetIcon(string? name) => GetEntry(name).Icon;
+    Color? GetIconColor(string? name) => GetEntry(name).IconColor;
+    Size? GetIconSize(string? name) => GetEntry(name).IconSize;
+
+    static MudComboBox<string> defaults = new();
+    void Reset() { myOptions = new() { Names = [.. myEntries.Select(x => x.Name)] }; DisableChanged(); }
+    Options myOptions = new();
+    record Options
+    {
+        public string[] Names { get; set; } = [];
+        public bool EnableIcons { get; set; } = true;
+        public bool DisableSettings { get; set; } = true;
+        public Color IconColor { get; set; } = defaults.ItemIconColor;
+        public Size IconSize { get; set; } = defaults.ItemIconSize;
+    }
+
+    RenderFragment RenderExampleControls() =>
+    @<MudStack Row>
+        <MudSwitchM3 @bind-Value=@myOptions.EnableIcons Label="Enable Icons" Color=Color.Secondary />
+        <MudSwitchM3 @bind-Value=@myOptions.DisableSettings @bind-Value:after=@DisableChanged Label="Disable 'Settings'" Color=Color.Secondary />
+        <MudComboBox @bind-Value=@myOptions.IconColor Disabled=(!myOptions.EnableIcons) ItemCollection=@(Enum.GetValues<Color>()) Clearable Label=@nameof(myOptions.IconColor) Variant=Variant.Outlined />
+        <MudComboBox @bind-Value=@myOptions.IconSize Disabled=(!myOptions.EnableIcons) ItemCollection=@(Enum.GetValues<Size>()) Clearable Label=@nameof(myOptions.IconSize) Variant=Variant.Outlined />
+        <MudButton OnClick=@Reset Variant=Variant.Outlined Color=Color.Secondary StartIcon=@Icons.Material.Filled.Refresh>Reset</MudButton>
+    </MudStack>;
+}

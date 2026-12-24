@@ -1,35 +1,34 @@
-﻿@namespace MudExtensions.Docs.Examples
-
+@namespace MudExtensions.Docs.Examples
 <MudGrid>
     <MudItem xs="12" sm="8" Class="d-flex gap-4 justify-center">
-        <MudComboBox @bind-Value="@_value" @bind-SelectedValues="@_selectedValues" Variant="Variant.Filled" Label="Gryffindor" MultiSelection="true" Editable="_editable"
-                     SelectAll="_selectAll" ShowCheckbox="_showCheckbox" Bordered="_bordered" Dense="_dense"
-                     autocomplete="new-password" Color="_color" Clearable="_clearable">
+        <MudComboBox @bind-Value=@_value @bind-SelectedValues=@_selectedValues Variant=Variant.Filled Label="Gryffindor" MultiSelection Editable=@_editable
+                     SelectAll=@_selectAll ShowCheckbox=@_showCheckbox Bordered=@_bordered Dense=@_dense
+                     autocomplete="new-password" Color=@_color Clearable=@_clearable>
             <ChildContent>
                 @foreach (var item in characters)
                 {
-                    <MudComboBoxItem Value="@item" Text="@item"></MudComboBoxItem>
+                    <MudComboBoxItem Value=@item Text=@item></MudComboBoxItem>
                 }
             </ChildContent>
 
             <PopoverEndContent>
-                <div class="d-flex gap-4 pa-4">
-                    <MudIconButton Icon="@Icons.Material.Filled.Add" Variant="Variant.Outlined" Color="_color" OnClick="AddItem" />
-                    <MudTextFieldExtended @bind-Value="_toBeAddedValue" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                </div>
+                <MudStack Row Spacing="4" Class="pa-4">
+                    <MudIconButton Icon=@Icons.Material.Filled.Add Variant=Variant.Outlined Color=@_color OnClick=@AddItem />
+                    <MudTextFieldExtended @bind-Value=@_toBeAddedValue Variant=Variant.Outlined Margin=Margin.Dense />
+                </MudStack>
             </PopoverEndContent>
         </MudComboBox>
     </MudItem>
 
     <MudItem xs="12" sm="4">
         <MudStack Spacing="4">
-            <MudSwitchM3 @bind-Value="@_editable" Label="Editable" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_selectAll" Label="Select All" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_showCheckbox" Label="Show Checkbox" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_bordered" Label="Bordered" Color="Color.Secondary" />
-            <MudSwitchM3 @bind-Value="@_clearable" Label="Clearable" Color="Color.Secondary" />
-            <MudSelectExtended @bind-Value="_dense" ItemCollection="@(Enum.GetValues<Dense>())" Label="Dense" Variant="Variant.Outlined" />
-            <MudSelectExtended @bind-Value="_color" ItemCollection="@(Enum.GetValues<Color>())" Label="Color" Variant="Variant.Outlined" />
+            <MudSwitch Size=Size.Small @bind-Value=@_editable Label="Editable" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_selectAll Label="Select All" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_showCheckbox Label="Show Checkbox" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_bordered Label="Bordered" Color=Color.Secondary />
+            <MudSwitch Size=Size.Small @bind-Value=@_clearable Label="Clearable" Color=Color.Secondary />
+            <MudSelectExtended @bind-Value=@_dense ItemCollection=@(Enum.GetValues<Dense>()) Label="Dense" Variant=Variant.Outlined Margin=Margin.Dense Dense />
+            <MudSelectExtended @bind-Value=@_color ItemCollection=@(Enum.GetValues<Color>()) Label="Color" Variant=Variant.Outlined Margin=Margin.Dense Dense />
         </MudStack>
     </MudItem>
 </MudGrid>
@@ -46,12 +45,12 @@
     bool _clearable;
     string? _toBeAddedValue;
 
-    private List<string> characters = new()
+    List<string> characters = new()
     {
         "Harry Potter", "Ron Weasley", "Hermione Granger", "Seamus Finnigan", "Oliver Wood"
     };
 
-    private void AddItem()
+    void AddItem()
     {
         if (string.IsNullOrEmpty(_toBeAddedValue))
         {

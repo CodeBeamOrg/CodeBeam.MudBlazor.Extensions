@@ -1,4 +1,4 @@
-﻿/*@import '../abstracts/variables';*/
+/*@import '../abstracts/variables';*/
 $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error, dark;
 
 .mud-combobox {
@@ -13,6 +13,40 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
     }
 }
 
+// The height of an item per density. Items and the group headers share it, so a header is never taller than an item.
+.mud-combobox-list,
+.mud-combobox-popover-body {
+    --mud-combobox-item-height: 48px;
+
+    &.mud-combobox-list-comfort {
+        --mud-combobox-item-height: 40px;
+    }
+
+    &.mud-combobox-list-slim {
+        --mud-combobox-item-height: 32px;
+    }
+
+    &.mud-combobox-list-superslim {
+        --mud-combobox-item-height: 24px;
+    }
+}
+
+.mud-combobox-item-group-header {
+    height: var(--mud-combobox-item-height, 48px);
+}
+
+// The headers are expansion panels: a divider separates a panel from the one above it.
+// The first panel has nothing above it (the select all divider is already there), so only a header that follows another header or an item gets the line.
+// This does not depend on the elements before the first header, like the spacer of a virtualized list or the pinned header.
+.mud-combobox-item-group-header-expandable {
+    box-sizing: border-box;
+}
+
+.mud-combobox-list > .mud-combobox-item-group-header-expandable ~ .mud-combobox-item-group-header-expandable,
+.mud-combobox-list > .mud-combobox-item ~ .mud-combobox-item-group-header-expandable {
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
 .mud-combobox-item {
     width: 100%;
     display: flex;
@@ -25,24 +59,21 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
     justify-content: flex-start;
     text-decoration: none;
     outline: none;
-    min-height: 48px;
+    min-height: var(--mud-combobox-item-height, 48px);
 
     &.mud-combobox-item-comfort {
         padding-top: 4px;
         padding-bottom: 4px;
-        min-height: 40px;
     }
 
     &.mud-combobox-item-slim {
         padding-top: 2px;
         padding-bottom: 2px;
-        min-height: 32px;
     }
 
     &.mud-combobox-item-superslim {
         padding-top: 0;
         padding-bottom: 0;
-        min-height: 24px;
     }
 
     &.mud-combobox-item-disabled {
@@ -72,6 +103,11 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
 
     &:hover {
         background-color: var(--mud-palette-action-default-hover);
+    }
+
+    // A selected item is already tinted like the hover color, so it needs a stronger tint to show the hover.
+    &.mud-selected-item:hover {
+        background-color: color-mix(in srgb, currentColor 16%, transparent) !important;
     }
 }
 
@@ -183,6 +219,36 @@ $mud-palette-colors: primary, secondary, tertiary, info, success, warning, error
 
 .mud-combobox-highlighter {
     background-color: transparent;
+    // The mark element is black by default, which is unreadable in dark mode.
+    color: inherit;
     font-weight: bold;
     text-decoration: underline;
+}
+
+// A selected value of the text presenter is clickable, so it is highlighted on hover like a chip is.
+.mud-combobox-presenter-value {
+    border-radius: 4px;
+    transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+
+    &:hover {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+}
+
+// A disabled or read-only combobox does nothing on a click, so it shows no pointer cursor and its selected values and chips don't react to the mouse.
+.mud-combobox-inactive {
+    &,
+    * {
+        cursor: default !important;
+    }
+
+    .mud-combobox-presenter-value,
+    .mud-chip {
+        pointer-events: none;
+    }
+}
+
+// The selected values of a disabled combobox are grayed out like the text of a disabled MudSelect.
+.mud-combobox-disabled .mud-input-slot {
+    color: var(--mud-palette-text-disabled);
 }

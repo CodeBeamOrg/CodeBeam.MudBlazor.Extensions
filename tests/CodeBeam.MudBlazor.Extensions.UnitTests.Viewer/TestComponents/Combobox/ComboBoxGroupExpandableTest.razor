@@ -1,0 +1,17 @@
+@namespace MudExtensions.UnitTests.TestComponents
+<MudPopoverProvider></MudPopoverProvider>
+
+<MudComboBox T="string" MultiSelection="true" Editable="true" EnableFilter="true">
+    <MudComboBoxItemGroup T="string" Text="Fruits" Expandable="true" InitiallyExpanded="@InitiallyExpanded">
+        <MudComboBoxItem Value="@("apple")">apple</MudComboBoxItem>
+        <MudComboBoxItem Value="@("banana")">banana</MudComboBoxItem>
+    </MudComboBoxItemGroup>
+    <MudComboBoxItemGroup T="string" Text="Vegetables" Expandable="true" InitiallyExpanded="true">
+        <MudComboBoxItem Value="@("carrot")">carrot</MudComboBoxItem>
+    </MudComboBoxItemGroup>
+</MudComboBox>
+
+@code {
+    [Parameter]
+    public bool InitiallyExpanded { get; set; }
+}
