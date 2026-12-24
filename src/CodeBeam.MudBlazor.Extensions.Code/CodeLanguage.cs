@@ -22,5 +22,7 @@ public enum CodeLanguage
     [Description("powershell")]
     PowerShell,
     [Description("markup")]
-    Markup
+    Markup,
+    [Description("ncalc")]
+    NCalc
 }
